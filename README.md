@@ -33,3 +33,14 @@ Penguncian PIN (5 salah -> 15 menit, 5 lagi -> sampai reset) ada di tabel `login
 `apps/member/public/ambience/` berisi foto dari `source-assets/public-archive/ASSETS-SAMSARA/ambience`
 (kaca patri = DSC09006, fasad = DSC08635, lounge = DSC08558), diperkecil ke lebar 800 dan 1600 px.
 Daftarnya ada di `src/components/ambience.tsx`.
+
+## Halaman admin (/admin)
+- Admin outlet & superadmin masuk di `/admin/masuk` dengan email + password. Superadmin wajib 2FA (aplikasi authenticator).
+- Akun tim diaktifkan lewat link sekali pakai (72 jam). Sementara dibuat dengan script, sebelum ada layar kelola tim:
+  ```
+  cd apps/member
+  node --env-file=.env.local scripts/dev-staff-setup.mjs "Superadmin Dev" superadmin@samsara.test
+  node --env-file=.env.local scripts/dev-staff-setup.mjs Ayu ayu@samsara.test
+  ```
+- Kode 2FA superadmin uji: `node --env-file=.env.local scripts/dev-totp.mjs` (membaca `DEV_SUPERADMIN_TOTP_SECRET`).
+- Fitur: daftar member (admin outlet hanya outletnya), undang member (QR + salin link), undangan ulang.

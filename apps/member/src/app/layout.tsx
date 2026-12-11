@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Montserrat, Roboto_Mono } from "next/font/google";
+import { HeaderLabel } from "@/components/header-label";
+import { Suspense } from "react";
 import "./globals.css";
 
 const montserrat = Montserrat({ subsets: ["latin"], weight: ["400", "500", "600", "700", "800"], variable: "--font-montserrat" });
@@ -32,7 +34,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/assets/samsara-white.webp" alt="" width={600} height={163} className="h-auto w-[116px]" />
             </a>
-            <span className="label ml-auto !text-warm-sand">Membership</span>
+            <Suspense fallback={<span className="label ml-auto !text-warm-sand">Membership</span>}>
+              <HeaderLabel />
+            </Suspense>
           </div>
         </header>
         {/* Tata letak per halaman: HP, tablet, dan desktop diatur di globals.css */}

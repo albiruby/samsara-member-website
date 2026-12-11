@@ -13,7 +13,8 @@ export const instant = false;
 export default async function MasukPage() {
   const supabase = await sessionClient();
   const { data } = await supabase.auth.getUser();
-  if (data.user) redirect("/beranda");
+  // Hanya sesi member yang diarahkan; sesi akun tim tetap melihat form ini.
+  if (data.user?.app_metadata?.kind === "member") redirect("/beranda");
 
   return (
     <AuthShell photo={PHOTOS.kacaPatri}>
