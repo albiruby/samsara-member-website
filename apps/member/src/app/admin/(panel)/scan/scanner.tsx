@@ -1,0 +1,237 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { rejectMessage } from "@/lib/claims";
+import type { MemberView, ViewBlock, ViewPackage } from "@/lib/scan";
+import { claim, lookupCode, lookupQr, visit, type ClaimResult, type LookupResult } from "./actions";
+import { Camera } from "./camera";
+
+type Screen =
+  | { kind: "scan"; error?: string }
+  | { kind: "member"; session: string; view: MemberView }
+  | { kind: "rejected"; code: string; name?: string }
+  | { kind: "result"; session: string; result: ClaimResult };
+
+const shortDate = (d: string) =>
+  new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${d}T00:00:00Z`));
+
+export function Scanner({ outletId, outletName }: { outletId: string; outletName: string }) {
+  const [screen, setScreen] = useState<Screen>({ kind: "scan" });
+  const [busy, start] = useTransition();
+
+  const handle = (r: LookupResult) => {
+    if ("found" in r) setScreen({ kind: "member", session: r.found.session, view: r.found.view });
+    else if ("rejected" in r) setScreen({ kind: "rejected", ...r.rejected });
+    else setScreen({ kind: "scan", error: r.error });
+  };
+  const run = (job: () => Promise<LookupResult>) => start(async () => {
+    try { handle(await job()); } catch { setScreen({ kind: "scan", error: "Koneksi terputus. Coba lagi." }); }
+  });
+  const next = () => setScreen({ kind: "scan" });
+
+  if (screen.kind === "rejected") {
+    return (
+      <Verdict ok={false} title={screen.name ?? "Tidak dikenali"} detail={rejectMessage(screen.code)}>
+        <button type="button" className="btn btn-dark" onClick={next} autoFocus>Scan berikutnya</button>
+      </Verdict>
+    );
+  }
+
+  if (screen.kind === "result") {
+    const { result, session } = screen;
+    return (
+      <Verdict ok={result.ok} title={result.title}
+        sub={result.view ? `${result.view.name} · ${result.time} WIB` : result.time}
+        detail={result.ok ? result.detail : result.code ? rejectMessage(result.code) : result.detail}>
+        {result.view && (
+          <button type="button" className="btn btn-outline" onClick={() => setScreen({ kind: "member", session, view: result.view! })}>
+            Kembali ke {result.view.name.split(" ")[0]}
+          </button>
+        )}
+        <button type="button" className="btn btn-dark" onClick={next} autoFocus>Scan berikutnya</button>
+      </Verdict>
+    );
+  }
+
+  if (screen.kind === "member") {
+    return (
+      <MemberPanel view={screen.view} busy={busy} onDone={next}
+        onClaim={(a, b, m) => start(async () => {
+          const result = await claim(screen.session, a, b, m).catch(() => null);
+          setScreen(result ? { kind: "result", session: screen.session, result } : { ...screen });
+        })}
+        onVisit={(a, receipt, amount) => start(async () => {
+          const result = await visit(screen.session, a, receipt, amount).catch(() => null);
+          setScreen(result ? { kind: "result", session: screen.session, result } : { ...screen });
+        })} />
+    );
+  }
+
+  return (
+    <div className="grid gap-6 md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] md:gap-10">
+      <div className="flex flex-col gap-3">
+        <Camera active={!busy} onRead={(text) => run(() => lookupQr(outletId, text))} />
+        <p className="label" aria-live="polite">{busy ? "Memeriksa QR..." : `Arahkan kamera ke QR di HP member · ${outletName}`}</p>
+        {screen.error && <p role="alert" className="text-sm text-error">{screen.error}</p>}
+      </div>
+      <ManualForms busy={busy}
+        onPayload={(t) => run(() => lookupQr(outletId, t))}
+        onCode={(p, c) => run(() => lookupCode(outletId, p, c))} />
+    </div>
+  );
+}
+
+function ManualForms({ busy, onPayload, onCode }: { busy: boolean; onPayload: (t: string) => void; onCode: (phone: string, code: string) => void }) {
+  return (
+    <div className="flex flex-col gap-8">
+      <form className="flex flex-col gap-3 border border-outline-variant bg-white p-5"
+        onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); onCode(String(f.get("phone")), String(f.get("code"))); }}>
+        <h2 className="section-title">Kode manual</h2>
+        <p className="text-sm leading-relaxed text-on-surface-variant">Kamera bermasalah? Minta nomor HP member dan 6 angka di bawah QR-nya.</p>
+        <label className="field">
+          <span className="label">Nomor HP member</span>
+          <input name="phone" type="tel" inputMode="tel" autoComplete="off" className="field-input" placeholder="0812..." required />
+        </label>
+        <label className="field">
+          <span className="label">Kode 6 angka</span>
+          <input name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={7} className="field-input field-pin" placeholder="000000" required />
+        </label>
+        <button className="btn btn-dark" disabled={busy}>{busy ? "Memeriksa..." : "Periksa"}</button>
+      </form>
+      {/* Pemindai USB/Bluetooth di kasir mengetik isi QR lalu Enter. */}
+      <form className="flex flex-col gap-2"
+        onSubmit={(e) => { e.preventDefault(); const el = e.currentTarget.elements.namedItem("payload") as HTMLInputElement; onPayload(el.value); el.value = ""; }}>
+        <label className="field">
+          <span className="label">Pemindai kasir</span>
+          <input name="payload" autoComplete="off" spellCheck={false} className="field-input font-mono text-[13px]" placeholder="Klik di sini lalu scan dengan pemindai" />
+        </label>
+      </form>
+    </div>
+  );
+}
+
+function Verdict({ ok, title, sub, detail, children }: { ok: boolean; title: string; sub?: string; detail?: string | null; children: React.ReactNode }) {
+  return (
+    <section role="status" aria-live="assertive" className={`flex flex-col gap-6 p-6 text-white md:p-10 ${ok ? "bg-[#2f5a34]" : "bg-error"}`}>
+      <div className="flex items-start gap-5">
+        <span aria-hidden="true" className="grid size-16 shrink-0 place-items-center border-2 border-white text-[34px] font-bold leading-none">{ok ? "✓" : "✕"}</span>
+        <div className="flex min-w-0 flex-col gap-2">
+          <p className="label !text-white/80">{ok ? "Berhasil" : "Ditolak"}</p>
+          <p className="text-[26px] font-extrabold uppercase leading-[1.05] md:text-[34px]">{title}</p>
+          {sub && <p className="text-white/85">{sub}</p>}
+        </div>
+      </div>
+      {detail && <p className="text-[17px] leading-relaxed">{detail}</p>}
+      <div className="flex flex-col gap-3 sm:flex-row [&_.btn-outline]:border-white [&_.btn-outline]:text-white [&_.btn-dark]:bg-white [&_.btn-dark]:text-on-surface">{children}</div>
+    </section>
+  );
+}
+
+type PanelProps = {
+  view: MemberView; busy: boolean; onDone: () => void;
+  onClaim: (assignmentId: string, blockId: string, menuId: string) => void;
+  onVisit: (assignmentId: string, receipt: string, amount: string) => void;
+};
+
+function MemberPanel({ view, busy, onDone, onClaim, onVisit }: PanelProps) {
+  const usable = view.packages.filter((p) => p.usable);
+  const other = view.packages.filter((p) => !p.usable);
+  return (
+    <div className="flex flex-col gap-8">
+      <header className="flex flex-col gap-4 border-l-4 border-[#2f5a34] bg-white p-5 md:flex-row md:items-center md:justify-between md:p-6">
+        <div>
+          <p className="label label-accent">Member terverifikasi</p>
+          <h2 className="mt-1 text-[28px] font-extrabold uppercase leading-[1.05] md:text-[34px]">{view.name}</h2>
+          <p className="label mt-2">HP ••••{view.phoneTail} · member sejak {shortDate(view.joinedAt)}</p>
+        </div>
+        <button type="button" className="btn btn-outline" onClick={onDone}>Selesai</button>
+      </header>
+
+      {usable.length === 0 && (
+        <p className="border border-dashed border-outline-variant p-5 text-on-surface-variant">
+          Member ini tidak punya paket yang berlaku di outlet ini hari ini.
+        </p>
+      )}
+      {usable.map((p) => <PackageCard key={p.assignmentId} p={p} busy={busy} onClaim={onClaim} onVisit={onVisit} />)}
+
+      {other.length > 0 && (
+        <section className="flex flex-col gap-2">
+          <h3 className="label">Paket lain</h3>
+          <ul className="lined">
+            {other.map((p) => (
+              <li key={p.assignmentId} className="flex items-baseline justify-between gap-4 py-3 text-on-surface-variant">
+                <span className="font-semibold uppercase">{p.name}</span><span className="label">{p.note}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
+}
+
+function PackageCard({ p, busy, onClaim, onVisit }: { p: ViewPackage; busy: boolean } & Pick<PanelProps, "onClaim" | "onVisit">) {
+  const [visitOpen, setVisitOpen] = useState(false);
+  return (
+    <section className="flex flex-col gap-5 border border-outline-variant bg-white p-5 md:p-6">
+      <div className="flex items-baseline justify-between gap-4">
+        <h3 className="text-[20px] font-bold uppercase leading-tight">{p.name} <span className="label">v{p.version}</span></h3>
+        <span className="label shrink-0">{p.endDate ? `S.d. ${shortDate(p.endDate)}` : "Tanpa batas"}</span>
+      </div>
+      {p.blocks.map((b) => <BlockRow key={b.id} b={b} busy={busy} onClaim={(blockId, menuId) => onClaim(p.assignmentId, blockId, menuId)} />)}
+      <div className="border-t border-outline-variant pt-4">
+        {visitOpen ? (
+          <form className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
+            onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); onVisit(p.assignmentId, String(f.get("receipt")), String(f.get("amount"))); }}>
+            <label className="field"><span className="label">No. struk ESB (opsional)</span><input name="receipt" maxLength={40} className="field-input" /></label>
+            <label className="field"><span className="label">Total tagihan (opsional)</span><input name="amount" inputMode="numeric" className="field-input" placeholder="Rp" /></label>
+            <button className="btn btn-dark" disabled={busy}>Catat</button>
+          </form>
+        ) : (
+          <button type="button" className="text-link" onClick={() => setVisitOpen(true)}>Catat kunjungan</button>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function BlockRow({ b, busy, onClaim }: { b: ViewBlock; busy: boolean; onClaim: (blockId: string, menuId: string) => void }) {
+  const [menu, setMenu] = useState<string | null>(null);
+  if (b.type === "discount") {
+    return <p className="flex gap-3 text-[15px]"><span className="label label-accent w-24 shrink-0 pt-0.5">Diskon</span><span>{b.text}. Berikan di kasir.</span></p>;
+  }
+  if (b.type === "privilege") {
+    return <p className="flex gap-3 text-[15px]"><span className="label label-accent w-24 shrink-0 pt-0.5">Privilege</span><span>{b.text}</span></p>;
+  }
+  const chosen = b.menus.find((m) => m.id === menu);
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <p className="label label-accent">Kuota klaim</p>
+        <p className="font-mono text-[13px] tabular-nums">
+          Hari ini <b>{b.today}/{b.maxPerDay}</b>{b.maxTotal !== null && <> · total <b>{b.total}/{b.maxTotal}</b></>}
+        </p>
+      </div>
+      <p className="text-sm text-on-surface-variant">{b.rule}</p>
+      {b.blocked ? (
+        <p className="border-l-4 border-error bg-surface-low p-3 text-[15px] font-semibold">{rejectMessage(b.blocked)}</p>
+      ) : b.menus.length === 0 ? (
+        <p className="text-sm text-on-surface-variant">Belum ada menu aktif untuk blok ini di outlet ini.</p>
+      ) : (
+        <>
+          <div role="radiogroup" aria-label="Pilih menu" className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {b.menus.map((m) => (
+              <button key={m.id} type="button" role="radio" aria-checked={menu === m.id} onClick={() => setMenu(m.id)}
+                className="min-h-14 border border-outline-variant px-3 py-2 text-left text-[15px] font-semibold aria-checked:border-primary aria-checked:bg-primary aria-checked:text-white">
+                {m.name}
+              </button>
+            ))}
+          </div>
+          <button type="button" className="btn btn-dark" disabled={!chosen || busy} onClick={() => chosen && onClaim(b.id, chosen.id)}>
+            {busy ? "Mencatat..." : chosen ? `Klaim ${chosen.name}` : "Pilih menu dulu"}
+          </button>
+        </>
+      )}
+    </div>
+  );
+}

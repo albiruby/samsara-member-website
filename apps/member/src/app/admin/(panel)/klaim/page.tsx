@@ -1,0 +1,108 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { rejectMessage } from "@/lib/claims";
+import { addDays, fmtDate, wibToday } from "@/lib/dates";
+import { manageableOutlets, outletLabel, pickOutlet } from "@/lib/outlets";
+import { rupiah } from "@/lib/packages";
+import { requireStaff } from "@/lib/staff";
+import { adminClient } from "@/lib/supabase/admin";
+import { CancelUsageForm } from "./cancel-form";
+
+export const metadata: Metadata = { title: "Log klaim · Admin Samsara", robots: { index: false } };
+export const instant = false;
+
+type Log = {
+  id: string; kind: "claim" | "visit"; result: "success" | "rejected"; reject_code: string | null;
+  created_at: string; esb_receipt_no: string | null; bill_amount_idr: number | null;
+  cancelled_at: string | null; cancel_reason: string | null;
+  members: { id: string; name: string };
+  assignments: { packages: { name: string } } | null;
+  menu_items: { name: string } | null;
+  staff: { name: string };
+};
+
+// Batas pembatalan admin outlet (cancel_usage tetap memeriksa ulang).
+const cancelCutoff = () => Date.now() - 15 * 60_000;
+
+const hhmm = (iso: string) =>
+  new Intl.DateTimeFormat("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" }).format(new Date(iso));
+
+export default async function KlaimPage({ searchParams }: PageProps<"/admin/klaim">) {
+  const staff = await requireStaff();
+  const sp = await searchParams;
+  const outlets = await manageableOutlets(staff);
+  const outlet = pickOutlet(outlets, sp.outlet);
+  if (!outlet) return <p className="lead">Belum ada outlet aktif.</p>;
+  const today = wibToday();
+  const date = typeof sp.tanggal === "string" && /^\d{4}-\d{2}-\d{2}$/.test(sp.tanggal) && sp.tanggal <= today ? sp.tanggal : today;
+
+  const { data } = await adminClient().from("usage_logs")
+    .select(`id, kind, result, reject_code, created_at, esb_receipt_no, bill_amount_idr, cancelled_at, cancel_reason,
+      members(id, name), assignments(packages(name)), menu_items(name), staff:staff_accounts!usage_logs_staff_id_fkey(name)`)
+    .eq("outlet_id", outlet.id).eq("local_date", date).order("created_at", { ascending: false }).limit(500);
+  const logs = (data ?? []) as unknown as Log[];
+  const ok = logs.filter((l) => l.result === "success" && !l.cancelled_at);
+  const cutoff = cancelCutoff();
+  const canCancel = (l: Log) => l.result === "success" && !l.cancelled_at &&
+    (staff.role === "superadmin" || new Date(l.created_at).getTime() > cutoff);
+  const q = (d: string) => `/admin/klaim?outlet=${outlet.id}&tanggal=${d}`;
+
+  return (
+    <div className="flex flex-col gap-8">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex flex-col gap-2">
+          <p className="label label-accent">{outletLabel(outlet)}</p>
+          <h1 className="page-title">Log klaim</h1>
+          <p className="lead">{fmtDate(date)} · {ok.filter((l) => l.kind === "claim").length} klaim, {ok.filter((l) => l.kind === "visit").length} kunjungan, {logs.filter((l) => l.result === "rejected").length} ditolak</p>
+        </div>
+        <Link href={`/admin/scan?outlet=${outlet.id}`} className="btn btn-dark !w-auto px-6">Scan member</Link>
+      </header>
+
+      <nav aria-label="Pilih tanggal dan outlet" className="flex flex-wrap items-center gap-2">
+        <Link href={q(addDays(date, -1))} className="label border border-outline-variant px-4 py-2.5">← Sebelumnya</Link>
+        {date < today && <Link href={q(addDays(date, 1))} className="label border border-outline-variant px-4 py-2.5">Berikutnya →</Link>}
+        {date < today && <Link href={q(today)} className="label border border-outline-variant px-4 py-2.5">Hari ini</Link>}
+        {outlets.length > 1 && outlets.map((o) => (
+          <Link key={o.id} href={`/admin/klaim?outlet=${o.id}&tanggal=${date}`} aria-current={o.id === outlet.id ? "page" : undefined}
+            className="label border border-outline-variant px-4 py-2.5 aria-[current=page]:border-primary aria-[current=page]:bg-primary aria-[current=page]:text-white md:first-of-type:ml-auto">
+            {o.name}
+          </Link>
+        ))}
+      </nav>
+
+      {logs.length === 0 ? (
+        <p className="border border-dashed border-outline-variant p-6 text-on-surface-variant">Belum ada scan di {outlet.name} pada tanggal ini.</p>
+      ) : (
+        <ul className="lined">
+          {logs.map((l) => (
+            <li key={l.id} className={`grid grid-cols-[3.5rem_1fr_auto] items-baseline gap-x-4 gap-y-1 py-4 ${l.cancelled_at ? "opacity-60" : ""}`}>
+              <span className="font-mono text-[13px] tabular-nums">{hhmm(l.created_at)}</span>
+              <div className="min-w-0">
+                <Link href={`/admin/member/${l.members.id}`} className="font-semibold hover:underline">{l.members.name}</Link>
+                <span className="text-on-surface-variant">
+                  {" · "}{l.kind === "visit" ? "Kunjungan" : l.menu_items?.name ?? (l.result === "rejected" ? "Scan" : "Klaim")}
+                  {l.assignments ? ` · ${l.assignments.packages.name}` : ""}
+                </span>
+                <p className="text-sm text-on-surface-variant">
+                  {l.result === "rejected" ? rejectMessage(l.reject_code) : [
+                    l.esb_receipt_no && `Struk ${l.esb_receipt_no}`,
+                    l.bill_amount_idr !== null && rupiah(l.bill_amount_idr),
+                    `oleh ${l.staff.name}`,
+                  ].filter(Boolean).join(" · ")}
+                  {l.cancelled_at && ` · Dibatalkan: ${l.cancel_reason}`}
+                </p>
+              </div>
+              <span className={`label text-right ${l.result === "rejected" ? "!text-error" : l.cancelled_at ? "" : "!text-[#2f5a34]"}`}>
+                {l.cancelled_at ? "Batal" : l.result === "success" ? "Berhasil" : "Ditolak"}
+              </span>
+              {canCancel(l) && <div className="col-start-2 col-end-4"><CancelUsageForm id={l.id} /></div>}
+            </li>
+          ))}
+        </ul>
+      )}
+      {staff.role !== "superadmin" && (
+        <p className="text-sm text-on-surface-variant">Admin outlet bisa membatalkan dalam 15 menit setelah klaim. Lewat dari itu, minta superadmin.</p>
+      )}
+    </div>
+  );
+}

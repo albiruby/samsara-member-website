@@ -62,7 +62,7 @@ export async function assignPackage(_: AssignState, form: FormData): Promise<Ass
     if (!(file instanceof File) || file.size === 0) return { error: "Lampirkan bukti transfer.", values };
     const ext = PROOF_TYPES[file.type];
     if (!ext) return { error: "Bukti transfer harus JPG, PNG, WEBP, atau PDF.", values };
-    if (file.size > 5 * 1024 * 1024) return { error: "Bukti transfer maksimal 5 MB.", values };
+    if (file.size > 4 * 1024 * 1024) return { error: "Bukti transfer maksimal 4 MB. Kirim foto layar, bukan foto kamera beresolusi penuh.", values };
     proofPath = `${member.id}/${randomUUID()}.${ext}`;
     const { error } = await db.storage.from("payment-proofs").upload(proofPath, file, { contentType: file.type });
     if (error) { console.error("unggah bukti gagal", error); return { error: "Bukti transfer belum terunggah. Coba lagi.", values }; }

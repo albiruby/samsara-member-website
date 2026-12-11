@@ -134,7 +134,7 @@ export function AssignForm({ memberId, today, options, outlets, defaultOutlet }:
               )}
               {method === "bank_transfer" && (
                 <label className="field">
-                  <span className="label">Bukti transfer (JPG/PNG/PDF, maks 5 MB)</span>
+                  <span className="label">Bukti transfer (JPG/PNG/PDF, maks 4 MB)</span>
                   <input type="file" name="proof" accept="image/jpeg,image/png,image/webp,application/pdf"
                     className="field-input py-3 text-sm file:mr-3 file:border-0 file:bg-surface-container file:px-3 file:py-1.5 file:font-mono file:text-xs file:uppercase" />
                   <span className="text-xs text-on-surface-variant">Paket langsung aktif; pembayaran menunggu verifikasi superadmin.</span>

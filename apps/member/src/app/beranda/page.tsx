@@ -4,7 +4,7 @@ import { cache, Suspense } from "react";
 import { AmbienceImage, PHOTOS } from "@/components/ambience";
 import { adminClient } from "@/lib/supabase/admin";
 import { sessionClient } from "@/lib/supabase/server";
-import { logout } from "../masuk/actions";
+import { LogoutButton, MemberQr } from "./member-qr";
 
 export const metadata: Metadata = { title: "Beranda · Samsara Membership" };
 
@@ -95,7 +95,7 @@ async function HomeBody() {
             {tier ? `${tier.packages.name} · ${tier.outlets.name}${tier.outlets.city ? " " + tier.outlets.city : ""}` : "Member"}
           </p>
           <p className="label mt-7">Member sejak {fmt(member.joined_at, "long")}</p>
-          <p className="mt-2 text-[13px] text-on-surface-variant">QR untuk discan staff hadir di tahap berikutnya.</p>
+          <MemberQr />
         </div>
       </section>
 
@@ -120,9 +120,7 @@ async function HomeBody() {
         )}
       </section>
 
-      <form action={logout} className="home-actions">
-        <button className="btn btn-outline">Keluar</button>
-      </form>
+      <LogoutButton />
     </div>
   );
 }

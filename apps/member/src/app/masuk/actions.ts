@@ -85,8 +85,21 @@ export async function login(_: LoginState, form: FormData): Promise<LoginState> 
   return { error: `${WRONG} Sisa ${MAX_FAILS - fails} percobaan sebelum dikunci.`, phone: typed };
 }
 
-export async function logout() {
+// Keluar. Bila form membawa id perangkat QR, QR di HP itu ikut dicabut.
+export async function logout(form?: FormData) {
   const supabase = await sessionClient();
+  const device = String(form?.get("device") ?? "");
+  if (/^[0-9a-f-]{36}$/.test(device)) {
+    const { data } = await supabase.auth.getUser();
+    const db = adminClient();
+    const { data: m } = data.user
+      ? await db.from("members").select("id").eq("auth_user_id", data.user.id).maybeSingle()
+      : { data: null };
+    if (m) {
+      await db.from("member_devices").update({ revoked_at: new Date().toISOString() })
+        .eq("id", device).eq("member_id", m.id).is("revoked_at", null);
+    }
+  }
   await supabase.auth.signOut();
   redirect("/masuk");
 }

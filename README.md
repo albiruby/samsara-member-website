@@ -65,3 +65,38 @@ dari `DEV_SUPERADMIN_TOTP_SECRET`, hanya untuk akun superadmin uji.
 - `/admin/pembayaran`: superadmin memverifikasi/menolak transfer. Superadmin bisa mengakhiri paket aktif atau
   membatalkan paket terjadwal dengan alasan (tercatat di audit log).
 - Migrasi: `20261211000300_package_builder.sql`, `20261211000400_assign_payment.sql`.
+
+## QR member, scan, klaim
+- Beranda member menampilkan QR yang berganti tiap 30 detik, dibuat di HP dari secret per perangkat
+  (`member_devices`, maks 3 HP aktif). Tetap jalan tanpa sinyal setelah dibuka sekali. "Keluar" mencabut QR di HP itu.
+  Di bawah QR ada kode 6 angka cadangan untuk dipakai bersama nomor HP bila kamera staff bermasalah.
+- `/admin/scan`: kamera (BarcodeDetector, cadangan jsQR), pemindai kasir USB, atau kode manual.
+  Token QR sekali pakai (`qr_token_uses`); QR kedaluwarsa, dipakai ulang, atau palsu ditolak dan dicatat.
+  Setelah scan, staff memilih menu lalu `claim_benefit` memeriksa semua aturan dalam satu transaksi
+  (outlet, masa paket, hari, libur nasional, jam, kuota harian/total) dan mengunci assignment supaya dua scan
+  bersamaan tidak melewati kuota. Paket diskon/privilege dicatat sebagai kunjungan (struk dan nominal opsional).
+- `/admin/klaim`: log per outlet per tanggal. Pembatalan: admin outlet dalam 15 menit, setelah itu superadmin.
+- Migrasi: `20261211000500_claims.sql`.
+- Belum: akun staff kasir di perangkat outlet (scan saat ini lewat akun admin outlet/superadmin).
+
+## Deploy ke Vercel
+Proyek Vercel `samsara-member-website` terhubung ke repo ini; setiap push ke `main` = deploy production,
+branch lain = preview.
+- **Root Directory:** `apps/member` (Framework: Next.js). pnpm terdeteksi dari `packageManager`.
+- **Region fungsi:** `sin1` (Singapura) lewat `apps/member/vercel.json`, sebelahan dengan Supabase `ap-southeast-1`.
+- **Node:** 24.x (`engines` di `apps/member/package.json`), sama dengan development.
+- **Environment variables** (Settings > Environment Variables):
+
+  | Nama | Target | Catatan |
+  |---|---|---|
+  | `NEXT_PUBLIC_SUPABASE_URL` | Production, Preview | publik |
+  | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Production, Preview | publik |
+  | `SUPABASE_SECRET_KEY` | Production, Preview | **Sensitive**, isi manual dari Supabase > API Keys |
+  | `NEXT_PUBLIC_SITE_URL` | Production | dasar link undangan; preview memakai host-nya sendiri |
+
+  `NEXT_PUBLIC_*` dibaca saat build: setelah mengubahnya, deploy ulang. `DEV_*` tidak dipakai di production
+  (tombol akun uji hanya muncul di `pnpm dev`).
+- **Batas upload:** fungsi Vercel menerima body maks 4,5 MB, jadi bukti transfer dibatasi 4 MB.
+- **Akses preview:** URL preview dilindungi Vercel Authentication (perlu login Vercel). Domain production
+  `samsara-member-website.vercel.app` terbuka untuk umum.
+- **Database:** migrasi di `supabase/migrations` diterapkan ke Supabase lebih dulu, baru push kode yang memakainya.
