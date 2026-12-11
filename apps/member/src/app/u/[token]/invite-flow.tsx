@@ -35,12 +35,12 @@ export function InviteFlow({ token }: { token: string }) {
       <input type="hidden" name="phone" value={phoneState.phone} />
       <label className="field">
         <span className="label">PIN baru</span>
-        <input name="pin" className="field-input field-pin" type="password" inputMode="numeric"
+        <input name="pin" className="field-input field-pin" placeholder="••••••" type="password" inputMode="numeric"
           autoComplete="new-password" maxLength={6} autoFocus />
       </label>
       <label className="field">
         <span className="label">Ulangi PIN</span>
-        <input name="pin2" className="field-input field-pin" type="password" inputMode="numeric"
+        <input name="pin2" className="field-input field-pin" placeholder="••••••" type="password" inputMode="numeric"
           autoComplete="new-password" maxLength={6} />
       </label>
       <p className="text-sm text-on-surface-variant">Hindari tanggal lahir, 123456, atau angka yang sama semua.</p>

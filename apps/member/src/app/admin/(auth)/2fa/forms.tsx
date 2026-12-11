@@ -8,7 +8,7 @@ function CodeField({ error }: { error?: string }) {
     <>
       <label className="field">
         <span className="label">Kode 6 digit</span>
-        <input name="code" className="field-input field-pin" inputMode="numeric" autoComplete="one-time-code"
+        <input name="code" className="field-input field-pin" placeholder="000000" inputMode="numeric" autoComplete="one-time-code"
           maxLength={7} aria-invalid={error ? true : undefined} autoFocus />
       </label>
       {error && <p role="alert" className="alert">{error}</p>}

@@ -14,7 +14,7 @@ export function LoginForm() {
       </label>
       <label className="field">
         <span className="label">PIN 6 digit</span>
-        <input name="pin" className="field-input field-pin" type="password" inputMode="numeric"
+        <input name="pin" className="field-input field-pin" placeholder="••••••" type="password" inputMode="numeric"
           autoComplete="current-password" maxLength={6} aria-invalid={state.error ? true : undefined} required />
       </label>
       {state.error && <p role="alert" className="alert">{state.error}</p>}

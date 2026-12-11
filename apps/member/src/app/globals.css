@@ -186,3 +186,7 @@ h1, h2, h3 { font-weight: 700; text-transform: uppercase; overflow-wrap: anywher
   .home-grid { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 72px; padding-block: 64px 80px; max-width: 1200px; }
   .home-card { position: sticky; top: calc(var(--header-h) + 32px); align-self: start; }
 }
+
+/* Placeholder PIN: titik samar supaya terlihat jumlah digitnya */
+.field-input::placeholder { color: var(--on-surface-variant); opacity: .55; }
+.field-pin::placeholder { letter-spacing: .4em; }
