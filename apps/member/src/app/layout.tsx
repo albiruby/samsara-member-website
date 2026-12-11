@@ -1,0 +1,43 @@
+import type { Metadata, Viewport } from "next";
+import { Montserrat, Roboto_Mono } from "next/font/google";
+import "./globals.css";
+
+const montserrat = Montserrat({ subsets: ["latin"], weight: ["400", "500", "600", "700", "800"], variable: "--font-montserrat" });
+const robotoMono = Roboto_Mono({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--font-roboto-mono" });
+
+export const metadata: Metadata = {
+  title: "Samsara Membership",
+  description: "Kartu member Samsara Group: paket, masa berlaku, dan undangan acara.",
+  manifest: "/manifest.webmanifest",
+  icons: { icon: "/icons/favicon-32.png", apple: "/icons/apple-touch-icon.png" },
+  appleWebApp: { capable: true, title: "Samsara", statusBarStyle: "black-translucent" },
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#171613",
+};
+
+export default function RootLayout({ children }: LayoutProps<"/">) {
+  return (
+    <html lang="id" className={`${montserrat.variable} ${robotoMono.variable}`}>
+      <body className="min-h-dvh">
+        {/* Bar atas = header landing saat di-scroll: charcoal + logo putih */}
+        <header className="sticky top-0 z-10 bg-charcoal text-white" style={{ paddingTop: "var(--safe-top)" }}>
+          <div className="wrap flex h-[var(--header-h)] items-center">
+            {/* <a>, bukan <Link>: halaman depan adalah HTML statis di luar router aplikasi. */}
+            <a href="/" className="inline-flex min-h-11 items-center" aria-label="Samsara Group, ke halaman depan">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/assets/samsara-white.webp" alt="" width={600} height={163} className="h-auto w-[116px]" />
+            </a>
+            <span className="label ml-auto !text-warm-sand">Membership</span>
+          </div>
+        </header>
+        {/* Tata letak per halaman: HP, tablet, dan desktop diatur di globals.css */}
+        <main>{children}</main>
+      </body>
+    </html>
+  );
+}

@@ -1,0 +1,10 @@
+{
+  "name": "samsara-app",
+  "private": true,
+  "packageManager": "pnpm@10.34.9",
+  "scripts": {
+    "dev": "pnpm --filter member dev",
+    "build": "pnpm --filter member build",
+    "lint": "pnpm --filter member lint"
+  }
+}
