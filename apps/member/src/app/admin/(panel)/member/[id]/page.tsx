@@ -5,6 +5,9 @@ import { formatPhone } from "@/lib/phone";
 import { canManageOutlet, requireStaff } from "@/lib/staff";
 import { adminClient } from "@/lib/supabase/admin";
 import { memberStatus, STATUS_STYLE, type TokenRow } from "../status";
+import { fmtDate } from "@/lib/dates";
+import { rupiah } from "@/lib/packages";
+import { CloseForm } from "./close-form";
 import { Reissue } from "./reissue";
 
 export const metadata: Metadata = { title: "Detail member · Admin Samsara", robots: { index: false } };
@@ -14,14 +17,27 @@ type Member = {
   id: string; name: string; phone: string; activated_at: string | null; account_status: string; joined_at: string;
   invited_outlet_id: string; outlets: { name: string; city: string | null } | null;
   staff_accounts: { name: string } | null; member_tokens: TokenRow[];
-  assignments: { id: string; status: string; start_date: string; end_date: string | null; packages: { name: string } }[];
+  assignments: Assignment[];
 };
+
+type Assignment = {
+  id: string; status: "scheduled" | "active" | "expired" | "ended" | "cancelled"; start_date: string; end_date: string | null;
+  created_at: string; close_reason: string | null;
+  packages: { name: string }; package_versions: { version_no: number };
+  payments: { method: string; amount_idr: number; status: string; esb_receipt_no: string | null } | null;
+};
+
+const ASG_STATUS: Record<Assignment["status"], string> = {
+  active: "Aktif", scheduled: "Terjadwal", expired: "Berakhir", ended: "Diakhiri", cancelled: "Dibatalkan",
+};
+const METHOD: Record<string, string> = { cash: "Tunai", qris: "QRIS", card: "Kartu", bank_transfer: "Transfer", complimentary: "Komplimen", gateway: "Online" };
+const PAY_STATUS: Record<string, string> = { awaiting_verification: "menunggu verifikasi", rejected: "ditolak", refunded: "dikembalikan" };
 
 const fmt = (d: string, time = false) => new Intl.DateTimeFormat("id-ID", {
   day: "numeric", month: "long", year: "numeric", ...(time ? { hour: "2-digit", minute: "2-digit" } : {}), timeZone: "Asia/Jakarta",
 }).format(new Date(d));
 
-export default async function MemberDetailPage({ params }: PageProps<"/admin/member/[id]">) {
+export default async function MemberDetailPage({ params, searchParams }: PageProps<"/admin/member/[id]">) {
   const staff = await requireStaff();
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
@@ -31,14 +47,18 @@ export default async function MemberDetailPage({ params }: PageProps<"/admin/mem
     .select(`id, name, phone, activated_at, account_status, joined_at, invited_outlet_id,
       outlets!members_invited_outlet_id_fkey(name, city), staff_accounts!members_invited_by_fkey(name),
       member_tokens(purpose, expires_at, used_at, revoked_at, created_at),
-      assignments(id, status, start_date, end_date, packages!inner(name))`)
+      assignments(id, status, start_date, end_date, created_at, close_reason, packages!inner(name),
+        package_versions(version_no), payments(method, amount_idr, status, esb_receipt_no))`)
     .eq("id", id)
     .maybeSingle();
   const m = data as unknown as Member | null;
   if (!m || !canManageOutlet(staff, m.invited_outlet_id)) notFound();
 
   const st = memberStatus(m);
-  const current = m.assignments.filter((a) => a.status === "active" || a.status === "scheduled");
+  const justAssigned = (await searchParams).assign === "1";
+  const byDate = [...m.assignments].sort((a, b) => b.start_date.localeCompare(a.start_date) || b.created_at.localeCompare(a.created_at));
+  const current = byDate.filter((a) => a.status === "active" || a.status === "scheduled");
+  const past = byDate.filter((a) => a.status !== "active" && a.status !== "scheduled");
 
   return (
     <div className="grid gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
@@ -70,23 +90,48 @@ export default async function MemberDetailPage({ params }: PageProps<"/admin/mem
           </section>
         )}
         <section className="flex flex-col gap-4" aria-labelledby="paket">
-          <h2 id="paket" className="section-title">Paket</h2>
+          <div className="flex items-center justify-between gap-4">
+            <h2 id="paket" className="section-title">Paket</h2>
+            {m.account_status === "active" && <Link href={`/admin/member/${m.id}/paket`} className="btn btn-dark !w-auto px-6">Assign paket</Link>}
+          </div>
+          {justAssigned && <p role="status" className="border-l-2 border-[#2f5a34] bg-white px-4 py-3 text-sm font-semibold">Paket di-assign dan pembayaran tercatat.</p>}
           {current.length ? (
             <ul className="lined">
-              {current.map((a) => (
-                <li key={a.id} className="grid grid-cols-[1fr_auto] items-baseline gap-4 py-4">
-                  <b className="font-bold uppercase">{a.packages.name}</b>
-                  <span className="label">{a.status === "scheduled" ? `Mulai ${fmt(a.start_date)}` : a.end_date ? `S.d. ${fmt(a.end_date)}` : "Tanpa batas"}</span>
-                </li>
-              ))}
+              {current.map((a) => <AssignmentRow key={a.id} a={a} canClose={staff.role === "superadmin"} />)}
             </ul>
           ) : (
-            <p className="border border-dashed border-outline-variant p-4 text-sm text-on-surface-variant">
-              Belum ada paket. Fitur assign paket menyusul di tahap berikutnya.
-            </p>
+            <p className="border border-dashed border-outline-variant p-4 text-sm text-on-surface-variant">Belum ada paket yang berjalan.</p>
+          )}
+          {past.length > 0 && (
+            <details className="mt-2">
+              <summary className="label cursor-pointer">Riwayat paket · {past.length}</summary>
+              <ul className="lined mt-3">{past.map((a) => <AssignmentRow key={a.id} a={a} canClose={false} />)}</ul>
+            </details>
           )}
         </section>
       </div>
     </div>
+  );
+}
+
+function AssignmentRow({ a, canClose }: { a: Assignment; canClose: boolean }) {
+  const p = a.payments;
+  const period = a.status === "scheduled"
+    ? `Mulai ${fmtDate(a.start_date)}${a.end_date ? " s.d. " + fmtDate(a.end_date) : ""}`
+    : `${fmtDate(a.start_date)} – ${a.end_date ? fmtDate(a.end_date) : "tanpa batas"}`;
+  return (
+    <li className="grid grid-cols-[1fr_auto] items-start gap-x-4 gap-y-1 py-4">
+      <b className="font-bold uppercase">{a.packages.name} <span className="label normal-case">v{a.package_versions.version_no}</span></b>
+      <span className={`label ${a.status === "active" ? "text-[#2f5a34]" : a.status === "scheduled" ? "label-accent" : ""}`}>{ASG_STATUS[a.status]}</span>
+      <span className="text-sm text-on-surface-variant">{period}</span>
+      {canClose && (a.status === "active" || a.status === "scheduled") ? <CloseForm assignmentId={a.id} scheduled={a.status === "scheduled"} /> : <span />}
+      {p && (
+        <span className="col-span-full text-sm text-on-surface-variant">
+          {METHOD[p.method] ?? p.method} · {rupiah(p.amount_idr)}{p.esb_receipt_no ? ` · struk ${p.esb_receipt_no}` : ""}
+          {PAY_STATUS[p.status] && <b className="ml-1 font-semibold text-terracotta-text">· {PAY_STATUS[p.status]}</b>}
+        </span>
+      )}
+      {a.close_reason && <span className="col-span-full text-sm text-on-surface-variant">Alasan: {a.close_reason}</span>}
+    </li>
   );
 }

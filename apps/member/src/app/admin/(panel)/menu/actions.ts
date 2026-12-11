@@ -1,0 +1,75 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { audit, canManageOutlet, requireStaff } from "@/lib/staff";
+import { adminClient } from "@/lib/supabase/admin";
+
+export type MenuFormState = { error?: string; ok?: number; values?: Record<string, string> };
+
+const clean = (v: FormDataEntryValue | null) => String(v ?? "").trim().replace(/\s+/g, " ");
+
+const MenuInput = z.object({
+  name: z.string().min(2, "Nama menu minimal 2 huruf.").max(80, "Nama menu maksimal 80 huruf."),
+  category: z.string().max(40, "Kategori maksimal 40 huruf."),
+  esb: z.string().max(40, "Kode ESB maksimal 40 karakter."),
+});
+
+function read(form: FormData) {
+  const values = { name: clean(form.get("name")), category: clean(form.get("category")), esb: clean(form.get("esb")) };
+  const parsed = MenuInput.safeParse(values);
+  return { values, error: parsed.success ? undefined : parsed.error.issues[0].message };
+}
+
+const duplicate = (e: { code?: string } | null) => e?.code === "23505";
+
+// Tambah menu ke satu outlet. Admin outlet hanya ke outletnya sendiri.
+export async function addMenuItem(prev: MenuFormState, form: FormData): Promise<MenuFormState> {
+  const staff = await requireStaff();
+  const outletId = String(form.get("outlet") ?? "");
+  const { values, error } = read(form);
+  if (error) return { error, values };
+  if (!canManageOutlet(staff, outletId)) return { error: "Outlet tidak boleh dikelola akun ini.", values };
+
+  const { data, error: dbError } = await adminClient().from("menu_items")
+    .insert({ outlet_id: outletId, name: values.name, category: values.category || null, esb_menu_code: values.esb || null })
+    .select("id").single();
+  if (duplicate(dbError)) return { error: `Menu "${values.name}" sudah ada di outlet ini.`, values };
+  if (dbError || !data) { console.error("tambah menu gagal", dbError); return { error: "Menu belum tersimpan. Coba lagi.", values }; }
+
+  await audit(staff, "menu.create", "menu_item", data.id, { outlet_id: outletId, ...values });
+  revalidatePath("/admin/menu");
+  return { ok: (prev.ok ?? 0) + 1 };
+}
+
+async function ownedItem(id: string) {
+  const staff = await requireStaff();
+  const { data } = await adminClient().from("menu_items").select("id, outlet_id, name, category, esb_menu_code, is_active").eq("id", id).maybeSingle();
+  if (!data || !canManageOutlet(staff, data.outlet_id)) return { staff, item: null };
+  return { staff, item: data };
+}
+
+export async function updateMenuItem(_: MenuFormState, form: FormData): Promise<MenuFormState> {
+  const { staff, item } = await ownedItem(String(form.get("id") ?? ""));
+  const { values, error } = read(form);
+  if (!item) return { error: "Menu tidak ditemukan.", values };
+  if (error) return { error, values };
+
+  const after = { name: values.name, category: values.category || null, esb_menu_code: values.esb || null };
+  const { error: dbError } = await adminClient().from("menu_items").update(after).eq("id", item.id);
+  if (duplicate(dbError)) return { error: `Menu "${values.name}" sudah ada di outlet ini.`, values };
+  if (dbError) { console.error("ubah menu gagal", dbError); return { error: "Perubahan belum tersimpan.", values }; }
+
+  await audit(staff, "menu.update", "menu_item", item.id, after);
+  revalidatePath("/admin/menu");
+  return { ok: 1 };
+}
+
+// Menu tidak dihapus (riwayat klaim menunjuk ke sini); hanya dinonaktifkan.
+export async function toggleMenuItem(form: FormData) {
+  const { staff, item } = await ownedItem(String(form.get("id") ?? ""));
+  if (!item) return;
+  await adminClient().from("menu_items").update({ is_active: !item.is_active }).eq("id", item.id);
+  await audit(staff, item.is_active ? "menu.deactivate" : "menu.activate", "menu_item", item.id);
+  revalidatePath("/admin/menu");
+}

@@ -6,6 +6,9 @@ import { usePathname } from "next/navigation";
 const LINKS = [
   { href: "/admin/member", label: "Member" },
   { href: "/admin/member/baru", label: "Undang member" },
+  { href: "/admin/paket", label: "Paket" },
+  { href: "/admin/pembayaran", label: "Pembayaran" },
+  { href: "/admin/menu", label: "Menu" },
 ];
 
 export function AdminNav() {

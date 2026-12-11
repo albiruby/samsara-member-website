@@ -53,3 +53,15 @@ Isi `DEV_MEMBER_PHONE` dan `DEV_MEMBER_PIN` di `apps/member/.env.local` dengan m
 Hal yang sama di `/admin/masuk`: tombol **Superadmin uji** (`DEV_SUPERADMIN_EMAIL`/`DEV_SUPERADMIN_PASSWORD`) dan
 **Admin outlet uji** (`DEV_ADMIN_EMAIL`/`DEV_ADMIN_PASSWORD`). Di `/admin/2fa`, tombol **Isi kode uji** membuat kode
 dari `DEV_SUPERADMIN_TOTP_SECRET`, hanya untuk akun superadmin uji.
+
+## Paket, menu, assign, pembayaran
+- `/admin/menu`: master menu per outlet (admin outlet hanya outletnya). Menu tidak dihapus, hanya dinonaktifkan.
+- `/admin/paket`: superadmin merakit paket dari blok diskon, privilege, dan kuota klaim; mulai dari starter template.
+  Mengubah paket yang sudah terbit membuat draft versi baru; versi terbit dikunci di database (trigger), jadi member
+  lama tetap memakai isi versi saat di-assign. Admin outlet hanya melihat paket yang berlaku di outletnya.
+- `/admin/member/[id]/paket`: assign paket + catat pembayaran dalam satu transaksi (`assign_package`).
+  Paket yang sama tidak boleh tumpang tindih; perpanjangan otomatis dijadwalkan setelah yang berjalan berakhir.
+  Bayar di kasir wajib nomor struk ESB (unik per outlet); transfer wajib bukti (bucket privat `payment-proofs`).
+- `/admin/pembayaran`: superadmin memverifikasi/menolak transfer. Superadmin bisa mengakhiri paket aktif atau
+  membatalkan paket terjadwal dengan alasan (tercatat di audit log).
+- Migrasi: `20261211000300_package_builder.sql`, `20261211000400_assign_payment.sql`.
