@@ -55,3 +55,16 @@ export async function verifyCode(_: CodeState, form: FormData): Promise<CodeStat
   if (error) return { error: BAD_CODE };
   redirect("/admin");
 }
+
+/**
+ * Hanya development: kode 2FA saat ini untuk superadmin uji, dari DEV_SUPERADMIN_TOTP_SECRET.
+ * Ditolak di production dan untuk akun selain DEV_SUPERADMIN_EMAIL.
+ */
+export async function devTotpCode(): Promise<Record<string, string>> {
+  const secret = process.env.DEV_SUPERADMIN_TOTP_SECRET;
+  if (process.env.NODE_ENV !== "development" || !secret) return {};
+  const { staff } = await currentStaff();
+  if (!staff || staff.email !== process.env.DEV_SUPERADMIN_EMAIL) return {};
+  const { totp } = await import("@/lib/dev-totp");
+  return { code: totp(secret) };
+}

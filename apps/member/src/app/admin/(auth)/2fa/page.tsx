@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { AuthShell, PHOTOS } from "@/components/ambience";
 import { currentStaff } from "@/lib/staff";
 import { staffLogout } from "../masuk/actions";
+import { IS_DEV } from "@/lib/dev";
 import { ChallengeForm, EnrollFlow } from "./forms";
 
 export const metadata: Metadata = { title: "Verifikasi 2 langkah · Samsara Membership", robots: { index: false } };
@@ -16,6 +17,8 @@ export default async function DuaFaktorPage() {
   const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
   if (aal?.currentLevel === "aal2") redirect("/admin");
   const enrolled = aal?.nextLevel === "aal2";
+  // Tombol "Isi kode uji" hanya untuk superadmin uji saat `pnpm dev`.
+  const devCode = IS_DEV && !!process.env.DEV_SUPERADMIN_TOTP_SECRET && staff.email === process.env.DEV_SUPERADMIN_EMAIL;
 
   return (
     <AuthShell photo={PHOTOS.lounge}>
@@ -28,7 +31,7 @@ export default async function DuaFaktorPage() {
             : "Akun superadmin wajib memakai kode dari aplikasi authenticator, supaya password saja tidak cukup untuk masuk."}
         </p>
       </header>
-      {enrolled ? <ChallengeForm /> : <EnrollFlow />}
+      {enrolled ? <ChallengeForm dev={devCode} /> : <EnrollFlow />}
       <form action={staffLogout}>
         <button className="text-link">Keluar</button>
       </form>

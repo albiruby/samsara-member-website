@@ -44,3 +44,12 @@ Daftarnya ada di `src/components/ambience.tsx`.
   ```
 - Kode 2FA superadmin uji: `node --env-file=.env.local scripts/dev-totp.mjs` (membaca `DEV_SUPERADMIN_TOTP_SECRET`).
 - Fitur: daftar member (admin outlet hanya outletnya), undang member (QR + salin link), undangan ulang.
+
+## Akun uji member (development)
+Isi `DEV_MEMBER_PHONE` dan `DEV_MEMBER_PIN` di `apps/member/.env.local` dengan member yang sudah aktif
+(misalnya hasil `scripts/dev-invite.mjs`). Saat `pnpm dev`, halaman `/masuk` menampilkan tombol
+**Isi akun uji** yang mengisi form otomatis. Tombol dan nilainya tidak pernah ada di build production.
+
+Hal yang sama di `/admin/masuk`: tombol **Superadmin uji** (`DEV_SUPERADMIN_EMAIL`/`DEV_SUPERADMIN_PASSWORD`) dan
+**Admin outlet uji** (`DEV_ADMIN_EMAIL`/`DEV_ADMIN_PASSWORD`). Di `/admin/2fa`, tombol **Isi kode uji** membuat kode
+dari `DEV_SUPERADMIN_TOTP_SECRET`, hanya untuk akun superadmin uji.

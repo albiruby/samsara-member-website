@@ -1,7 +1,8 @@
 "use client";
 
 import { useActionState, useState, useTransition } from "react";
-import { beginEnroll, verifyCode, verifyEnroll, type CodeState, type EnrollState } from "./actions";
+import { DevFill } from "@/components/dev-fill";
+import { beginEnroll, devTotpCode, verifyCode, verifyEnroll, type CodeState, type EnrollState } from "./actions";
 
 function CodeField({ error }: { error?: string }) {
   return (
@@ -54,10 +55,11 @@ export function EnrollFlow() {
   );
 }
 
-export function ChallengeForm() {
+export function ChallengeForm({ dev }: { dev?: boolean }) {
   const [state, action, pending] = useActionState<CodeState, FormData>(verifyCode, {});
   return (
     <form action={action} className="flex flex-col gap-5" noValidate>
+      {dev && <DevFill load={{ label: "Isi kode uji", action: devTotpCode }} />}
       <CodeField error={state.error} />
       <button className="btn btn-dark" disabled={pending}>{pending ? "Memeriksa..." : "Lanjut"}</button>
     </form>

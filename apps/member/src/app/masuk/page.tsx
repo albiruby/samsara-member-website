@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { AuthShell, PHOTOS } from "@/components/ambience";
 import { sessionClient } from "@/lib/supabase/server";
+import type { DevFillAccount } from "@/components/dev-fill";
+import { IS_DEV } from "@/lib/dev";
 import { LoginForm } from "./login-form";
 
 export const metadata: Metadata = { title: "Masuk · Samsara Membership" };
@@ -16,6 +18,12 @@ export default async function MasukPage() {
   // Hanya sesi member yang diarahkan; sesi akun tim tetap melihat form ini.
   if (data.user?.app_metadata?.kind === "member") redirect("/beranda");
 
+  // Tombol "Isi akun uji" hanya ada saat `pnpm dev`; build production tidak pernah mengirim nilainya.
+  const dev: DevFillAccount[] | undefined =
+    IS_DEV && process.env.DEV_MEMBER_PHONE && process.env.DEV_MEMBER_PIN
+      ? [{ label: "Isi akun uji", values: { phone: process.env.DEV_MEMBER_PHONE, pin: process.env.DEV_MEMBER_PIN } }]
+      : undefined;
+
   return (
     <AuthShell photo={PHOTOS.kacaPatri}>
       <header className="flex flex-col gap-3">
@@ -23,7 +31,7 @@ export default async function MasukPage() {
         <h1 className="page-title">Masuk member</h1>
         <p className="lead">Pakai nomor HP dan PIN yang kamu buat saat menerima undangan.</p>
       </header>
-      <LoginForm />
+      <LoginForm dev={dev} />
       <div className="lined text-sm text-on-surface-variant">
         <p className="py-4"><b className="label block text-on-surface">Lupa PIN?</b>Minta link reset PIN ke admin outlet.</p>
         <p className="py-4"><b className="label block text-on-surface">Belum jadi member?</b>Membership hanya lewat undangan tim Samsara.</p>

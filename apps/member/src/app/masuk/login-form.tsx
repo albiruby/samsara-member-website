@@ -1,12 +1,14 @@
 "use client";
 
 import { useActionState } from "react";
+import { DevFill, type DevFillAccount } from "@/components/dev-fill";
 import { login, type LoginState } from "./actions";
 
-export function LoginForm() {
+export function LoginForm({ dev }: { dev?: DevFillAccount[] }) {
   const [state, action, pending] = useActionState<LoginState, FormData>(login, {});
   return (
     <form action={action} className="flex flex-col gap-5" noValidate>
+      {dev && <DevFill accounts={dev} />}
       <label className="field">
         <span className="label">Nomor HP</span>
         <input name="phone" className="field-input" inputMode="tel" autoComplete="tel" placeholder="08..." defaultValue={state.phone}

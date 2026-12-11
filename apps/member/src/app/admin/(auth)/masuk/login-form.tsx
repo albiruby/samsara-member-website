@@ -1,13 +1,15 @@
 "use client";
 
 import { useActionState } from "react";
+import { DevFill, type DevFillAccount } from "@/components/dev-fill";
 import { staffLogin, type StaffLoginState } from "./actions";
 
-export function StaffLoginForm() {
+export function StaffLoginForm({ dev }: { dev?: DevFillAccount[] }) {
   const [state, action, pending] = useActionState<StaffLoginState, FormData>(staffLogin, {});
   const invalid = state.error ? true : undefined;
   return (
     <form action={action} className="flex flex-col gap-5" noValidate>
+      {dev && <DevFill accounts={dev} />}
       <label className="field">
         <span className="label">Email kerja</span>
         <input name="email" type="email" className="field-input" autoComplete="username" inputMode="email"
