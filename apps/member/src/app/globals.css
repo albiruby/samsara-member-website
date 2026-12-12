@@ -145,7 +145,7 @@ h1, h2, h3 { font-weight: 700; overflow-wrap: anywhere; }
    Tablet: foto lebar, form dalam panel krem yang menumpuk di atas foto.
    Desktop: layar terbagi, foto penuh di kiri, form di kanan. */
 .auth-photo { height: clamp(200px, 34vh, 300px); }
-.auth-body { background: var(--surface-low); padding: 0 16px calc(40px + var(--safe-bottom)); margin-top: -28px; position: relative; z-index: 1; }
+.auth-body { background: var(--surface-low); padding: 16px 16px calc(40px + var(--safe-bottom)); }
 .auth-inner {
   display: flex; flex-direction: column; gap: 28px; width: 100%; max-width: 480px; margin-inline: auto; padding: 28px 22px;
   background: #fff; border: 1px solid var(--outline-variant); border-radius: 20px;
@@ -360,35 +360,49 @@ html:has(.admin-shell)::-webkit-scrollbar-thumb { border-color: var(--surface-lo
 .m-card.lined > :first-child { border-top: 0; }
 
 /* ---------- Intro pembuka ----------
-   Tampil sekali per sesi (lihat INTRO_GATE di components/intro.tsx): kolase foto suasana + logo outlet. */
+   Tampil sekali per sesi (lihat INTRO_GATE di components/intro.tsx). Urutan (total ~4,3 dtk):
+   tirai foto naik -> simbol -> tulisan -> garis -> logo outlet satu per satu -> bilah progres -> tirai terangkat. */
 .intro { display: none; }
 html[data-intro="1"] .intro, html[data-intro="out"] .intro {
   position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; overflow: hidden;
   background: var(--charcoal); color: #fff; cursor: pointer;
 }
 html[data-intro="1"] { overflow: hidden; }
-html[data-intro="out"] .intro { opacity: 0; transition: opacity 400ms ease; pointer-events: none; }
+html[data-intro="out"] .intro { transform: translateY(-100%); transition: transform 750ms cubic-bezier(.76, 0, .24, 1); pointer-events: none; }
+
 .intro-panels { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; }
-.intro-panels img {
-  width: 100%; height: 100%; object-fit: cover; opacity: 0; transform: scale(1.12);
-  animation: intro-panel 2400ms cubic-bezier(.22, 1, .36, 1) forwards;
+.intro-panels > div { overflow: hidden; clip-path: inset(100% 0 0 0); animation: intro-curtain 1100ms cubic-bezier(.76, 0, .24, 1) forwards; }
+.intro-panels img { width: 100%; height: 100%; object-fit: cover; transform: scale(1.22); animation: intro-drift 4600ms cubic-bezier(.22, 1, .36, 1) forwards; }
+.intro-panels::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgba(23,22,19,.86) 0%, rgba(23,22,19,.6) 52%, rgba(23,22,19,.84) 100%); }
+
+.intro-center { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 16px; width: min(86vw, 520px); }
+.intro-mark { width: 60px; height: auto; opacity: 0; filter: blur(10px); transform: scale(.82); animation: intro-reveal 1100ms cubic-bezier(.22, 1, .36, 1) 700ms forwards; }
+.intro-line { font: 500 12px/1.4 var(--font-mono); text-transform: uppercase; color: rgba(255,255,255,.9); opacity: 0; letter-spacing: .7em; margin-right: -.7em; animation: intro-track 1500ms cubic-bezier(.22, 1, .36, 1) 1100ms forwards; }
+.intro-rule { width: 100%; height: 1px; margin-top: 10px; background: rgba(255,255,255,.35); transform: scaleX(0); transform-origin: center; animation: intro-rule 900ms cubic-bezier(.76, 0, .24, 1) 1700ms forwards; }
+.intro-logos { display: flex; flex-wrap: nowrap; align-items: center; justify-content: center; gap: 14px 16px; width: 100%; }
+.intro-logos li { opacity: 0; animation: intro-logo 800ms cubic-bezier(.22, 1, .36, 1) forwards; }
+.intro-logos img { height: 18px; width: auto; }
+.intro-tag { font: 400 12px/1.4 var(--font-sans); letter-spacing: .04em; color: rgba(255,255,255,.75); opacity: 0; animation: intro-reveal 900ms ease 3000ms forwards; }
+.intro-skip { position: absolute; z-index: 1; bottom: calc(22px + var(--safe-bottom, 0px)); left: 0; right: 0; text-align: center; font: 500 10px/1 var(--font-mono); text-transform: uppercase; letter-spacing: .2em; color: rgba(255,255,255,.55); opacity: 0; animation: intro-reveal 600ms ease 1600ms forwards; }
+.intro-bar { position: absolute; z-index: 1; left: 0; bottom: 0; height: 3px; width: 100%; background: var(--warm-sand); transform: scaleX(0); transform-origin: left; animation: intro-bar 4300ms linear forwards; }
+@media (min-width: 768px) {
+  .intro-center { width: min(86vw, 700px); gap: 20px; }
+  .intro-mark { width: 84px; } .intro-line { font-size: 13px; }
+  .intro-logos { gap: 20px 40px; } .intro-logos img { height: 34px; }
 }
-.intro-panels::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgba(23,22,19,.82) 0%, rgba(23,22,19,.55) 55%, rgba(23,22,19,.8) 100%); }
-.intro-center {
-  position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 14px;
-  width: min(86vw, 520px); padding-bottom: var(--safe-bottom, 0px);
-}
-.intro-mark { width: 56px; height: auto; opacity: 0; animation: intro-rise 700ms cubic-bezier(.22, 1, .36, 1) 250ms forwards; }
-.intro-line { font: 500 12px/1.4 var(--font-mono); text-transform: uppercase; letter-spacing: .3em; color: rgba(255,255,255,.85); opacity: 0; animation: intro-rise 700ms cubic-bezier(.22, 1, .36, 1) 450ms forwards; }
-.intro-logos { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 18px 28px; margin-top: 22px; padding-top: 22px; border-top: 1px solid rgba(255,255,255,.22); width: 100%; }
-.intro-logos li { opacity: 0; animation: intro-rise 600ms cubic-bezier(.22, 1, .36, 1) forwards; }
-.intro-logos img { height: 26px; width: auto; }
-@media (min-width: 768px) { .intro-center { width: min(86vw, 680px); } .intro-mark { width: 72px; } .intro-logos img { height: 32px; } .intro-logos { gap: 20px 32px; } }
-@keyframes intro-panel { 0% { opacity: 0; transform: scale(1.12); } 30% { opacity: .9; } 100% { opacity: .9; transform: scale(1); } }
-@keyframes intro-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes intro-curtain { to { clip-path: inset(0 0 0 0); } }
+@keyframes intro-drift { to { transform: scale(1); } }
+@keyframes intro-reveal { to { opacity: 1; filter: blur(0); transform: none; } }
+@keyframes intro-track { to { opacity: 1; letter-spacing: .3em; margin-right: -.3em; } }
+@keyframes intro-rule { to { transform: scaleX(1); } }
+@keyframes intro-logo { from { opacity: 0; transform: translateY(14px) scale(.94); filter: blur(6px); } to { opacity: 1; transform: none; filter: blur(0); } }
+@keyframes intro-bar { to { transform: scaleX(1); } }
 @media (prefers-reduced-motion: reduce) {
-  .intro-panels img, .intro-mark, .intro-line, .intro-logos li { animation: none; opacity: 1; transform: none; }
-  .intro-panels img { opacity: .9; }
+  .intro-panels > div { animation: none; clip-path: none; }
+  .intro-panels img, .intro-mark, .intro-line, .intro-rule, .intro-logos li, .intro-tag, .intro-skip { animation: none; opacity: 1; transform: none; filter: none; }
+  .intro-line { letter-spacing: .3em; margin-right: -.3em; }
+  .intro-bar { animation: none; transform: scaleX(1); }
+  html[data-intro="out"] .intro { transform: none; opacity: 0; transition: opacity 400ms ease; }
 }
 
 /* Kotak placeholder bergaris putus-putus (keadaan kosong): jadi permukaan lembut tanpa garis di seluruh situs */
