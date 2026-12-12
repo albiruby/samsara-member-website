@@ -9,8 +9,6 @@ import type { FormResult } from "@/components/action-form";
 import { adminClient } from "@/lib/supabase/admin";
 import { uploadImage } from "@/lib/upload";
 
-const TEMPLATES = ["daily_subscription", "punch_card", "free_item", "privilege_package", "outlet_discount"] as const;
-
 export type CreateState = { error?: string; values?: { name: string; template: string; outlets: string[] } };
 
 // Paket baru = draft versi 1 dari starter template (atau kosong). Hanya superadmin.
@@ -22,9 +20,12 @@ export async function createPackage(_: CreateState, form: FormData): Promise<Cre
   const values = { name, template, outlets };
 
   if (name.length < 2 || name.length > 60) return { error: "Isi nama paket (2–60 huruf).", values };
-  if (template && !(TEMPLATES as readonly string[]).includes(template)) return { error: "Pilih titik awal paket.", values };
   if (!outlets.length) return { error: "Pilih minimal satu outlet tempat paket berlaku.", values };
   const db = adminClient();
+  if (template) {
+    const { data: known } = await db.from("package_templates").select("code").eq("code", template).maybeSingle();
+    if (!known) return { error: "Pilih titik awal paket.", values };
+  }
   const { data: valid } = await db.from("outlets").select("id").in("id", outlets).neq("status", "inactive");
   if ((valid ?? []).length !== outlets.length) return { error: "Ada outlet yang tidak aktif.", values };
 
@@ -78,6 +79,53 @@ export async function setPackageImage(_: FormResult, form: FormData): Promise<Fo
 }
 
 export type SaveState = { error?: string; problems?: string[]; savedAt?: string };
+
+export type PickMenu = { id: string; outlet_id: string; name: string; category: string | null; is_active: boolean };
+const MENU_MAX_NAMES = 30;
+
+// Menu bebas dari pembuat paket: superadmin mengetik satu atau beberapa nama (pisah koma atau baris baru).
+// Nama yang belum ada dibuat di setiap outlet paket; yang sudah ada dipakai ulang (yang nonaktif diaktifkan lagi).
+export async function addMenuNames(outletIds: string[], raw: string): Promise<{ error?: string; menus?: PickMenu[] }> {
+  const staff = await requireStaff(["superadmin"]);
+  const seen = new Set<string>();
+  const names = raw.split(/[\n,;]+/).map((n) => n.trim().replace(/\s+/g, " ")).filter((n) => {
+    const k = n.toLowerCase();
+    if (!n || seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+  if (!names.length) return { error: "Ketik nama menu dulu." };
+  if (names.length > MENU_MAX_NAMES) return { error: `Maksimal ${MENU_MAX_NAMES} menu sekali tambah.` };
+  if (names.some((n) => n.length < 2 || n.length > 80)) return { error: "Nama menu 2-80 huruf." };
+  if (!outletIds.length) return { error: "Pilih outlet paket dulu di langkah 01." };
+
+  const db = adminClient();
+  const { data: outlets } = await db.from("outlets").select("id").in("id", outletIds).neq("status", "inactive");
+  if ((outlets ?? []).length !== outletIds.length) return { error: "Ada outlet yang tidak aktif." };
+
+  const { data: existing } = await db.from("menu_items").select("id, outlet_id, name, is_active").in("outlet_id", outletIds);
+  const key = (o: string, n: string) => `${o}|${n.toLowerCase()}`;
+  const have = new Map((existing ?? []).map((m) => [key(m.outlet_id, m.name), m]));
+  const toCreate: { outlet_id: string; name: string }[] = [];
+  const toWake: string[] = [];
+  for (const o of outletIds) for (const n of names) {
+    const hit = have.get(key(o, n));
+    if (!hit) toCreate.push({ outlet_id: o, name: n });
+    else if (!hit.is_active) toWake.push(hit.id);
+  }
+  if (toCreate.length) {
+    const { error } = await db.from("menu_items").insert(toCreate);
+    if (error) { console.error("tambah menu gagal", error); return { error: "Menu belum tersimpan. Coba lagi." }; }
+  }
+  if (toWake.length) await db.from("menu_items").update({ is_active: true }).in("id", toWake);
+
+  const { data: all } = await db.from("menu_items").select("id, outlet_id, name, category, is_active").in("outlet_id", outletIds);
+  const wanted = new Set(names.map((n) => n.toLowerCase()));
+  const menus = ((all ?? []) as PickMenu[]).filter((m) => wanted.has(m.name.toLowerCase()));
+  await audit(staff, "menu.create", "menu_item", null, { outlets: outletIds, names, created: toCreate.length, reactivated: toWake.length });
+  revalidatePath("/admin/menu");
+  return { menus };
+}
 
 // Simpan draft (dan terbitkan bila diminta). Isi draft dikirim sebagai JSON dari pembuat paket.
 export async function saveDraft(versionId: string, json: string, publish: boolean): Promise<SaveState> {

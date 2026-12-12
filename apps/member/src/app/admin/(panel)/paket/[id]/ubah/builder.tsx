@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState, useTransition } from "react";
 import {
   BLOCK_HINT, BLOCK_LABEL, DAY_SHORT, PackageDraft, WEEK_ORDER, publishProblems, suggestTerms, type BlockType,
 } from "@/lib/packages";
-import { saveDraft, type SaveState } from "../../actions";
+import { addMenuNames, saveDraft, type SaveState } from "../../actions";
 import { PackagePreview } from "../../package-preview";
 
 type Outlet = { id: string; name: string; city: string | null };
@@ -27,7 +27,12 @@ let seq = 0;
 const newKey = () => `b${++seq}`;
 const int = (s: string) => (s.trim() === "" ? NaN : Number(s));
 
-export function Builder({ init, outlets, menus }: { init: BuilderInit; outlets: Outlet[]; menus: Menu[] }) {
+export function Builder({ init, outlets, menus: initialMenus }: { init: BuilderInit; outlets: Outlet[]; menus: Menu[] }) {
+  const [extraMenus, setExtraMenus] = useState<Menu[]>([]);
+  const menus = useMemo(() => {
+    const ids = new Set(initialMenus.map((m) => m.id));
+    return [...initialMenus, ...extraMenus.filter((m) => !ids.has(m.id))];
+  }, [initialMenus, extraMenus]);
   const [name, setName] = useState(init.name);
   const [description, setDescription] = useState(init.description);
   const [terms, setTerms] = useState(init.terms);
@@ -158,8 +163,9 @@ export function Builder({ init, outlets, menus }: { init: BuilderInit; outlets: 
                   {b.type === "discount" && <DiscountEditor b={b} categories={categories} setParam={setParam} />}
                   {b.type === "privilege" && <PrivilegeEditor b={b} setParam={setParam} />}
                   {b.type === "claim_quota" && (
-                    <QuotaEditor b={b} setParam={setParam} menus={availableMenus} outlets={outlets}
-                      setMenus={(ids) => updateBlock(b.key, { menu_item_ids: ids })} />
+                    <QuotaEditor b={b} setParam={setParam} menus={availableMenus} outlets={outlets} outletIds={outletIds}
+                      setMenus={(ids) => updateBlock(b.key, { menu_item_ids: ids })}
+                      onNewMenus={(created) => setExtraMenus((all) => [...all, ...created])} />
                   )}
                 </div>
               </li>
@@ -305,7 +311,23 @@ function PrivilegeEditor({ b, setParam }: Edit) {
   );
 }
 
-function QuotaEditor({ b, setParam, menus, outlets, setMenus }: Edit & { menus: Menu[]; outlets: Outlet[]; setMenus: (ids: string[]) => void }) {
+function QuotaEditor({ b, setParam, menus, outlets, outletIds, setMenus, onNewMenus }: Edit & {
+  menus: Menu[]; outlets: Outlet[]; outletIds: string[]; setMenus: (ids: string[]) => void; onNewMenus: (created: Menu[]) => void;
+}) {
+  const [typed, setTyped] = useState("");
+  const [menuError, setMenuError] = useState<string | null>(null);
+  const [adding, startAdd] = useTransition();
+  function addTyped() {
+    if (adding || typed.trim() === "") return;
+    startAdd(async () => {
+      const res = await addMenuNames(outletIds, typed);
+      if (res.error || !res.menus) { setMenuError(res.error ?? "Menu belum tersimpan."); return; }
+      setMenuError(null);
+      setTyped("");
+      onNewMenus(res.menus);
+      setMenus([...new Set([...b.menu_item_ids, ...res.menus.map((m) => m.id)])]);
+    });
+  }
   const p = b.params as { max_per_day: number; max_total: number | null; days: number[]; block_public_holidays: boolean; time_from: string | null; time_to: string | null };
   const hours = p.time_from !== null;
   const selected = b.menu_item_ids.filter((id) => menus.some((m) => m.id === id));
@@ -365,7 +387,7 @@ function QuotaEditor({ b, setParam, menus, outlets, setMenus }: Edit & { menus: 
       <fieldset className="field">
         <legend className="label mb-2">Menu yang bisa diklaim · {selected.length} dipilih</legend>
         {menus.length === 0 ? (
-          <p className="text-sm text-on-surface-variant">Belum ada menu aktif di outlet terpilih. Tambahkan di halaman Menu.</p>
+          <p className="text-sm text-on-surface-variant">Belum ada menu aktif di outlet terpilih. Ketik menu di kolom bawah, atau kelola daftarnya di halaman Menu.</p>
         ) : (
           <div className="flex flex-col gap-3">
             {[...groups].map(([g, items]) => {
@@ -390,6 +412,21 @@ function QuotaEditor({ b, setParam, menus, outlets, setMenus }: Edit & { menus: 
             })}
           </div>
         )}
+        <div className="mt-4 flex flex-col gap-2">
+          <label className="field">
+            <span className="label">Tambah menu lain <Opt /></span>
+            <div className="flex gap-2">
+              <input className="field-input flex-1" value={typed} maxLength={600} placeholder="Ketik bebas, mis. Es Kopi Susu, Croissant"
+                onChange={(e) => { setTyped(e.target.value); setMenuError(null); }}
+                onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addTyped(); } }} />
+              <button type="button" className="btn btn-outline md:!w-auto md:px-6" disabled={adding || typed.trim() === ""} onClick={addTyped}>
+                {adding ? "..." : "Tambah"}
+              </button>
+            </div>
+          </label>
+          <p className="text-sm text-on-surface-variant">Pisahkan dengan koma untuk beberapa menu sekaligus. Jumlahnya tidak dibatasi. Menu baru langsung terpilih dan tersimpan di daftar menu outlet.</p>
+          {menuError && <p role="alert" className="alert">{menuError}</p>}
+        </div>
       </fieldset>
     </>
   );
