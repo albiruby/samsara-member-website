@@ -30,10 +30,10 @@ test("riwayat, inbox, undangan, profil bisa dibuka", async ({ page }) => {
 test("ganti PIN dengan PIN lama salah ditolak", async ({ page }) => {
   await page.goto("/profil");
   await page.getByLabel("PIN lama").fill("000001");
-  await page.getByLabel("PIN baru").fill("482915");
+  await page.getByLabel("PIN baru", { exact: true }).fill("482915");
   await page.getByLabel("Ulangi PIN baru").fill("482915");
   await page.getByRole("button", { name: "Ganti PIN" }).click();
-  await expect(page.getByRole("alert")).toContainText("PIN lama salah");
+  await expect(page.getByRole("alert").filter({ hasText: "PIN" })).toContainText("PIN lama salah");
 });
 
 test("tidak ada scroll horizontal di HP", async ({ page }) => {
