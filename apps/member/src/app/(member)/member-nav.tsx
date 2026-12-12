@@ -16,7 +16,7 @@ export function MemberNav({ badge }: { badge: ReactNode }) {
   const path = usePathname();
   return (
     <nav aria-label="Menu member"
-      className="fixed inset-x-0 bottom-0 z-20 border-t border-outline-variant bg-surface/95 backdrop-blur md:static md:border-b md:border-t-0 md:bg-surface-low md:backdrop-blur-none"
+      className="fixed inset-x-0 bottom-0 z-20 border-t border-outline-variant bg-white/95 backdrop-blur md:static md:border-b md:border-t-0 md:bg-white md:backdrop-blur-none"
       style={{ paddingBottom: "var(--safe-bottom)" }}>
       <ul className="wrap grid max-w-[1200px] grid-cols-4 md:flex md:gap-8">
         {LINKS.map((l) => {

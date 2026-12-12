@@ -27,6 +27,7 @@ async function Kasir({ searchParams }: { searchParams: PageProps<"/kasir">["sear
   if (!state) {
     return (
       <main className="wrap flex min-h-dvh max-w-xl flex-col justify-center gap-4 py-10">
+        <div className="m-card flex flex-col gap-4">
         <p className="label label-accent">Perangkat kasir</p>
         <h1 className="page-title">Perangkat belum terdaftar</h1>
         <p className="lead">
@@ -34,6 +35,7 @@ async function Kasir({ searchParams }: { searchParams: PageProps<"/kasir">["sear
           buka menu Perangkat, lalu pilih &quot;Daftarkan perangkat ini&quot;.
         </p>
         <Link href="/admin/perangkat" className="btn btn-dark md:!w-auto md:self-start md:px-8">Buka menu Perangkat</Link>
+        </div>
       </main>
     );
   }
@@ -51,7 +53,7 @@ async function Kasir({ searchParams }: { searchParams: PageProps<"/kasir">["sear
           <p className="label label-accent">{place} · {device.label}</p>
           <h1 className="page-title">Layar kasir terkunci</h1>
         </header>
-        <ShiftLogin people={people} />
+        <div className="m-card"><ShiftLogin people={people} /></div>
       </main>
     );
   }
@@ -61,7 +63,7 @@ async function Kasir({ searchParams }: { searchParams: PageProps<"/kasir">["sear
   return (
     <>
       <IdleLock minutes={IDLE_MINUTES} />
-      <div className="border-b border-outline-variant bg-surface-low">
+      <div className="border-b border-outline-variant bg-white">
         <div className="wrap flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-3">
           <p className="text-sm">
             <b className="font-semibold">{shift.staff.name}</b>

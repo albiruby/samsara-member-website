@@ -11,7 +11,7 @@
   --surface-container: #f1eee5;
   --on-surface: #1c1c17;
   --on-surface-variant: #494740;
-  --outline-variant: #cbc6bd;
+  --outline-variant: #e4dfd4;
   --warm-sand: #c9bda8;
   --terracotta: #a86b52;
   --terracotta-text: #8f573f;
@@ -45,19 +45,19 @@
 html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
-  background: var(--surface);
+  background: var(--surface-low);
   color: var(--on-surface);
   font: 400 16px/1.6 var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
 }
 :focus-visible { outline: 2px solid var(--terracotta); outline-offset: 3px; }
-h1, h2, h3 { font-weight: 700; text-transform: uppercase; overflow-wrap: anywhere; }
+h1, h2, h3 { font-weight: 700; overflow-wrap: anywhere; }
 
 @layer components {
   /* Judul halaman: seperti h1 hero landing, versi aplikasi */
-  .page-title { font-weight: 800; font-size: 30px; line-height: 1.04; text-transform: uppercase; }
-  .section-title { font-weight: 700; font-size: 20px; line-height: 1.1; text-transform: uppercase; }
+  .page-title { font-weight: 800; font-size: 30px; line-height: 1.04; text-transform: none; }
+  .section-title { font-weight: 600; font-size: 19px; line-height: 1.25; text-transform: none; }
   .lead { color: var(--on-surface-variant); line-height: 1.625; }
 
   /* Label mono kapital (kelas .label di landing) */
@@ -145,15 +145,19 @@ h1, h2, h3 { font-weight: 700; text-transform: uppercase; overflow-wrap: anywher
    Tablet: foto lebar, form dalam panel krem yang menumpuk di atas foto.
    Desktop: layar terbagi, foto penuh di kiri, form di kanan. */
 .auth-photo { height: clamp(200px, 34vh, 300px); }
-.auth-body { padding: 32px 20px calc(40px + var(--safe-bottom)); }
-.auth-inner { display: flex; flex-direction: column; gap: 32px; width: 100%; max-width: 480px; margin-inline: auto; }
+.auth-body { background: var(--surface-low); padding: 0 16px calc(40px + var(--safe-bottom)); margin-top: -28px; position: relative; z-index: 1; }
+.auth-inner {
+  display: flex; flex-direction: column; gap: 28px; width: 100%; max-width: 480px; margin-inline: auto; padding: 28px 22px;
+  background: #fff; border: 1px solid var(--outline-variant); border-radius: 20px;
+  box-shadow: 0 1px 2px rgba(23, 22, 19, .04), 0 12px 32px -16px rgba(23, 22, 19, .16);
+}
 
 @media (min-width: 768px) {
   .auth-photo { height: 440px; }
   .auth-photo .ambience-logo { left: 40px; top: 28px; width: 150px; }
   .auth-photo figcaption { left: 40px; bottom: auto; top: 86px; }
-  .auth-body { padding: 0 40px 64px; margin-top: -160px; position: relative; z-index: 1; }
-  .auth-inner { max-width: 600px; background: var(--surface); padding: 48px 56px 40px; border-top: 2px solid var(--terracotta); }
+  .auth-body { padding: 0 40px 64px; margin-top: -120px; background: transparent; }
+  .auth-inner { max-width: 600px; padding: 44px 52px 40px; }
 }
 
 @media (min-width: 1024px) {
@@ -161,8 +165,8 @@ h1, h2, h3 { font-weight: 700; text-transform: uppercase; overflow-wrap: anywher
   .auth-photo { position: sticky; top: var(--header-h); height: calc(100dvh - var(--header-h)); }
   .auth-photo .ambience-logo { left: 56px; top: 40px; width: 180px; }
   .auth-photo figcaption { left: 56px; top: auto; bottom: 40px; font-size: 12px; }
-  .auth-body { margin: 0; display: flex; align-items: center; justify-content: center; padding: 64px 56px; }
-  .auth-inner { max-width: 440px; background: none; padding: 0; border: 0; }
+  .auth-body { margin: 0; display: flex; align-items: center; justify-content: center; padding: 48px 40px; background: var(--surface-low); }
+  .auth-inner { max-width: 480px; padding: 40px; }
   .page-title { font-size: 40px; }
 }
 
@@ -298,15 +302,15 @@ html:has(.admin-shell)::-webkit-scrollbar-thumb { border-color: var(--surface-lo
    Semua halaman admin memakai kelas bersama (.btn, .field-input, .section-title, kotak ber-border),
    jadi sudut bulat dan garis halus cukup diatur di sini. Di dalam layer components dan dengan
    :where() supaya utilitas Tailwind per elemen (rounded-full, border-primary, dst.) tetap menang. */
-.admin-shell, .member-shell { --outline-variant: #e4dfd4; }
+:root { --outline-variant: #e4dfd4; }
 
 @layer components {
-  :where(.admin-shell, .member-shell) .btn { border-radius: 10px; font: 600 14px/1.2 var(--font-sans); text-transform: none; letter-spacing: 0; }
-  :where(.admin-shell, .member-shell) .btn-outline { background: #fff; border-color: rgba(23, 22, 19, .25); }
-  :where(.admin-shell, .member-shell) .field-input { border-radius: 10px; font-size: 16px; }
-  :where(.admin-shell, .member-shell) .alert { border-left-width: 1px; border: 1px solid rgba(158, 51, 40, .25); border-radius: 12px; }
-  :where(.admin-shell, .member-shell) .text-link { font: 600 14px/1.4 var(--font-sans); text-transform: none; letter-spacing: 0; text-underline-offset: 4px; }
-  :where(.admin-shell, .member-shell) .label-accent { color: var(--terracotta-text); }
+  :where(body) .btn { border-radius: 10px; font: 600 14px/1.2 var(--font-sans); text-transform: none; letter-spacing: 0; }
+  :where(body) .btn-outline { background: #fff; border-color: rgba(23, 22, 19, .25); }
+  :where(body) .field-input { border-radius: 10px; font-size: 16px; }
+  :where(body) .alert { border-left-width: 1px; border: 1px solid rgba(158, 51, 40, .25); border-radius: 12px; }
+  :where(body) .text-link { font: 600 14px/1.4 var(--font-sans); text-transform: none; letter-spacing: 0; text-underline-offset: 4px; }
+  :where(body) .label-accent { color: var(--terracotta-text); }
 
   /* Kotak ber-border penuh jadi bulat; kotak putih mendapat bayangan halus seperti kartu */
   :where(.admin-shell) [class~="border"]:not([class*="rounded"]) { border-radius: 14px; }
@@ -385,4 +389,9 @@ html[data-intro="out"] .intro { opacity: 0; transition: opacity 400ms ease; poin
 @media (prefers-reduced-motion: reduce) {
   .intro-panels img, .intro-mark, .intro-line, .intro-logos li { animation: none; opacity: 1; transform: none; }
   .intro-panels img { opacity: .9; }
+}
+
+/* Kotak placeholder bergaris putus-putus (keadaan kosong): jadi permukaan lembut tanpa garis di seluruh situs */
+@layer components {
+  [class~="border-dashed"] { border-style: solid; border-color: transparent; background: var(--surface-container); border-radius: 14px; }
 }
