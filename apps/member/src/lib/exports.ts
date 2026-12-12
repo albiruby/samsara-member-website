@@ -1,4 +1,5 @@
 import "server-only";
+import { actionLabel, AUDIT_GROUPS, group } from "@/lib/audit-labels";
 import { rejectMessage } from "@/lib/claims";
 import type { Column } from "@/lib/csv";
 import { addDays, wibToday } from "@/lib/dates";
@@ -141,6 +142,24 @@ export const EXPORTS: Record<string, Dataset> = {
     async rows() {
       const { data } = await adminClient().from("outlets").select("code, name, city, address, status, esb_branch_code").order("name");
       return (data ?? []).map((o) => ({ kode: o.code, nama: o.name, kota: clean(o.city), alamat: clean(o.address), status: o.status, esb: clean(o.esb_branch_code) }));
+    },
+  },
+
+  audit: {
+    title: "log-audit", roles: ["superadmin"],
+    columns: [["waktu", "Waktu (WIB)"], ["pelaku", "Pelaku"], ["aktivitas", "Aktivitas"], ["kode", "Kode aksi"], ["kategori", "Kategori"], ["target", "Target"], ["detail", "Detail"]],
+    async rows(_staff, p) {
+      let q = adminClient().from("audit_logs").select("action, entity, entity_id, before_data, after_data, created_at, staff_accounts(name)")
+        .order("id", { ascending: false }).limit(MAX);
+      if (/^[a-z_]+$/.test(p.g ?? "") && p.g! in AUDIT_GROUPS) q = q.like("action", `${p.g}.%`);
+      if (DATE.test(p.d ?? "")) q = q.gte("created_at", `${p.d}T00:00:00+07:00`).lt("created_at", `${addDays(p.d!, 1)}T00:00:00+07:00`);
+      const { data } = await q;
+      type A = { action: string; entity: string; entity_id: string | null; before_data: unknown; after_data: unknown; created_at: string; staff_accounts: { name: string } | null };
+      return ((data ?? []) as unknown as A[]).map((a) => ({
+        waktu: `${wibDate(a.created_at)} ${wibTime(a.created_at)}`, pelaku: a.staff_accounts?.name ?? "Sistem", aktivitas: actionLabel(a.action), kode: a.action,
+        kategori: AUDIT_GROUPS[group(a.action)] ?? group(a.action), target: a.entity_id ? `${a.entity} ${a.entity_id}` : a.entity,
+        detail: JSON.stringify({ sebelum: a.before_data ?? undefined, sesudah: a.after_data ?? undefined }),
+      }));
     },
   },
 };

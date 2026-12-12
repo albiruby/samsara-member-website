@@ -122,7 +122,7 @@ export default async function OutletPage({ searchParams }: PageProps<"/admin/out
       {rows.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-outline-variant p-6 text-on-surface-variant">{outlets.length ? "Tidak ada outlet yang cocok dengan filter." : "Belum ada outlet."}</p>
       ) : (
-        <section className="card overflow-x-auto p-2 md:p-3" aria-label="Daftar outlet">
+        <section className="card relative overflow-x-auto p-2 md:p-3" aria-label="Daftar outlet">
           <table className="dash-table w-full min-w-[860px] text-left">
             <thead><tr><th>Outlet</th><th>Kode</th><th>Kota</th><th>Jam buka hari ini</th><th>Kode ESB</th><th>Status</th><th className="text-right">Aksi</th></tr></thead>
             <tbody>

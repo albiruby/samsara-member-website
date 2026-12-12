@@ -150,7 +150,7 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
           <section aria-labelledby="pemegang" className="card p-5 md:p-6">
             <h2 id="pemegang" className="text-[19px] font-semibold normal-case">Pemegang aktif per paket</h2>
             {pkgRows.length === 0 ? <p className="mt-4 text-[15px] text-on-surface-variant">Belum ada paket aktif di {scopeLabel.toLowerCase()}.</p> : (
-              <div className="mt-4 overflow-x-auto">
+              <div className="relative mt-4 overflow-x-auto">
                 <table className="dash-table w-full min-w-[480px] text-left">
                   <thead><tr><th>Nama paket</th><th>Jenis</th><th className="text-right">Aktif</th><th className="w-[140px]"><span className="sr-only">Porsi</span></th></tr></thead>
                   <tbody>
@@ -182,7 +182,7 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
                 </p>
               </div>
             ) : (
-              <div className="mt-4 overflow-x-auto">
+              <div className="relative mt-4 overflow-x-auto">
                 <table className="dash-table w-full min-w-[560px] text-left">
                   <thead><tr><th>Waktu</th><th>Member</th><th>Paket</th><th>Outlet</th><th>Status</th></tr></thead>
                   <tbody>
@@ -204,7 +204,7 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
           {isSuper && rows.length > 1 && (
             <section aria-labelledby="outlet" className="card p-5 md:p-6">
               <h2 id="outlet" className="text-[19px] font-semibold normal-case">Per outlet hari ini</h2>
-              <div className="mt-4 overflow-x-auto">
+              <div className="relative mt-4 overflow-x-auto">
                 <table className="dash-table w-full min-w-[420px] text-left">
                   <thead><tr><th>Outlet</th><th className="text-right">Klaim</th><th className="text-right">Kunjungan</th><th className="text-right">Ditolak</th></tr></thead>
                   <tbody>{rows.map((r) => (

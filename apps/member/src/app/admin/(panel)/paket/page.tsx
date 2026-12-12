@@ -91,7 +91,7 @@ export default async function PaketListPage({ searchParams }: PageProps<"/admin/
       {rows.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-outline-variant p-6 text-on-surface-variant">{all.length ? "Tidak ada paket yang cocok dengan filter." : "Belum ada paket."}</p>
       ) : (
-        <section className="card overflow-x-auto p-2 md:p-3" aria-label="Daftar paket">
+        <section className="card relative overflow-x-auto p-2 md:p-3" aria-label="Daftar paket">
           <table className="dash-table w-full min-w-[760px] text-left">
             <thead><tr><th>Nama paket</th><th>Versi</th><th>Status</th><th>Harga &amp; durasi</th><th>Outlet</th><th className="text-right">Aksi</th></tr></thead>
             <tbody>

@@ -323,3 +323,18 @@ html:has(.admin-shell)::-webkit-scrollbar-thumb { border-color: var(--surface-lo
 @media (max-width: 420px) { .admin-btn { padding: 0 10px; gap: 6px; font-size: 13.5px; } }
 .card.lined > :first-child { border-top: 0; }
 .card.lined > :last-child { border-bottom: 0; }
+
+/* Log audit: susunan baris mengikuti lebar kartu (bukan lebar layar), karena sidebar memakan 272px di desktop. */
+.audit-card { container: audit / inline-size; }
+.audit-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "time cat" "actor actor" "act act" "det det"; align-items: center; gap: 10px 16px; }
+.audit-time { grid-area: time; } .audit-actor { grid-area: actor; } .audit-act { grid-area: act; }
+.audit-cat { grid-area: cat; justify-self: end; } .audit-det { grid-area: det; justify-self: end; }
+.audit-head { display: none; }
+@container audit (min-width: 620px) {
+  .audit-row { grid-template-columns: 120px minmax(0, 1fr) auto 80px; grid-template-areas: "time actor cat det" "act act act act"; }
+  .audit-cat { justify-self: start; }
+}
+@container audit (min-width: 940px) {
+  .audit-row, .audit-head { grid-template-columns: 120px 200px minmax(0, 1fr) 130px 90px; grid-template-areas: "time actor act cat det"; }
+  .audit-head { display: grid; gap: 16px; }
+}

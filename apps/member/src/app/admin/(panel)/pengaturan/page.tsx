@@ -6,6 +6,7 @@ import { requireStaff } from "@/lib/staff";
 import { adminClient } from "@/lib/supabase/admin";
 import { Icon } from "../admin-icons";
 import { addHoliday, removeHoliday, saveNotifTemplates, savePrivacy, saveTexts } from "./actions";
+import { TeksEditor } from "./teks-editor";
 
 export const metadata: Metadata = { title: "Pengaturan · Admin Samsara", robots: { index: false } };
 export const instant = false;
@@ -25,13 +26,20 @@ export default async function PengaturanPage({ searchParams }: PageProps<"/admin
   const today = wibToday();
   const [{ data: holidays }, { data: settings }] = await Promise.all([
     db.from("public_holidays").select("holiday_date, name").gte("holiday_date", `${today.slice(0, 4)}-01-01`).order("holiday_date"),
-    db.from("app_settings").select("key, value"),
+    db.from("app_settings").select("key, value, updated_at, updated_by"),
   ]);
+  const latest = (settings ?? []).filter((r) => r.key === "welcome_message" || r.key === "invite_message")
+    .sort((a, b) => String(b.updated_at).localeCompare(String(a.updated_at)))[0];
+  const editor = latest?.updated_by ? (await db.from("staff_accounts").select("name").eq("id", latest.updated_by).maybeSingle()).data?.name : null;
+  const savedLabel = latest?.updated_at
+    ? `Terakhir disimpan${editor ? ` oleh ${editor}` : ""} • ${fmtDate(String(latest.updated_at).slice(0, 10))}`
+    : "Belum pernah disimpan.";
   const s = Object.fromEntries((settings ?? []).map((r) => [r.key, typeof r.value === "string" ? r.value : ""]));
 
   return (
     <div className="flex flex-col gap-8">
       <header className="flex flex-col gap-2 border-b border-black/8 pb-6">
+        <p className="text-[15px] text-on-surface-variant"><Link href="/admin/pengaturan" className="hover:underline">Pengaturan</Link> <span aria-hidden="true">/</span> <span className="text-on-surface">{SECTIONS.find(([k]) => k === part)?.[1]}</span></p>
         <h1 className="page-title">Pengaturan</h1>
         <p className="lead max-w-2xl">Kalender libur, teks untuk member, teks notifikasi, dan kebijakan privasi.</p>
       </header>
@@ -88,16 +96,7 @@ export default async function PengaturanPage({ searchParams }: PageProps<"/admin
         </div>
       </section>}
 
-      {part === "teks" && <section className="card flex flex-col gap-3 p-5 md:p-6" aria-labelledby="teks">
-        <h2 id="teks" className="section-title">Teks untuk member</h2>
-        <ActionForm action={saveTexts} submit="Simpan teks">
-          <label className="field"><span className="label">Sambutan setelah aktivasi</span>
-            <textarea name="welcome_message" rows={3} maxLength={500} className="field-input !h-auto py-3" defaultValue={s.welcome_message} /></label>
-          <label className="field"><span className="label">Teks pendamping link undangan</span>
-            <textarea name="invite_message" rows={3} maxLength={500} className="field-input !h-auto py-3" defaultValue={s.invite_message} />
-            <span className="text-sm text-on-surface-variant">Ikut tersalin bersama link undangan. {"{nama}"} diganti nama member, {"{link}"} diganti link.</span></label>
-        </ActionForm>
-      </section>}
+      {part === "teks" && <TeksEditor action={saveTexts} welcome={s.welcome_message ?? ""} invite={s.invite_message ?? ""} savedLabel={savedLabel} />}
 
       {part === "notif" && <section className="card flex flex-col gap-3 p-5 md:p-6" aria-labelledby="notif">
         <h2 id="notif" className="section-title">Teks notifikasi otomatis</h2>

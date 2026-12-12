@@ -61,7 +61,7 @@ export default async function LaporanPage({ searchParams }: PageProps<"/admin/la
           </div>
           {kind === "events" && range.outlet && <p className="text-sm text-on-surface-variant">Laporan event mencakup semua outlet.</p>}
           {rows.length === 0 ? <p className="text-on-surface-variant">Tidak ada data di rentang ini.</p> : (
-            <div className="overflow-x-auto">
+            <div className="relative overflow-x-auto">
               <table className="dash-table w-full min-w-[640px] text-left">
                 <thead><tr>{COLUMNS[kind].map(([k, l]) => <th key={k}>{l}</th>)}</tr></thead>
                 <tbody>{rows.slice(0, 200).map((r, i) => (
