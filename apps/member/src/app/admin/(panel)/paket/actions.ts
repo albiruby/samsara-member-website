@@ -5,7 +5,9 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { PackageDraft, publishProblems } from "@/lib/packages";
 import { audit, requireStaff } from "@/lib/staff";
+import type { FormResult } from "@/components/action-form";
 import { adminClient } from "@/lib/supabase/admin";
+import { uploadImage } from "@/lib/upload";
 
 const TEMPLATES = ["daily_subscription", "punch_card", "free_item", "privilege_package", "outlet_discount"] as const;
 
@@ -41,6 +43,38 @@ export async function openDraft(form: FormData) {
   const { error } = await adminClient().rpc("package_draft_open", { p_package: id });
   if (error) { console.error("buka draft gagal", error); redirect(`/admin/paket/${id}`); }
   redirect(`/admin/paket/${id}/ubah`);
+}
+
+// Salin paket jadi paket baru (draft). Pemegang paket asli tidak ikut.
+export async function duplicatePackage(form: FormData) {
+  const staff = await requireStaff(["superadmin"]);
+  const id = z.uuid().safeParse(form.get("id"));
+  if (!id.success) return;
+  const db = adminClient();
+  const { data: src } = await db.from("packages").select("name").eq("id", id.data).maybeSingle();
+  if (!src) return;
+  const name = `${src.name} (salinan)`.slice(0, 60);
+  const { data: newId, error } = await db.rpc("package_duplicate", { p_package: id.data, p_name: name, p_staff: staff.id });
+  if (error || !newId) { console.error("duplikasi paket gagal", error); redirect(`/admin/paket/${id.data}`); }
+  await audit(staff, "package.duplicate", "package", newId, { from: id.data, name });
+  redirect(`/admin/paket/${newId}/ubah`);
+}
+
+// Gambar paket untuk draft (versi terbit tidak diubah, supaya riwayat versi tetap utuh).
+export async function setPackageImage(_: FormResult, form: FormData): Promise<FormResult> {
+  const staff = await requireStaff(["superadmin"]);
+  const versionId = z.uuid().safeParse(form.get("versionId"));
+  if (!versionId.success) return { error: "Draft tidak ditemukan." };
+  const db = adminClient();
+  const { data: v } = await db.from("package_versions").select("id, package_id, published_at").eq("id", versionId.data).maybeSingle();
+  if (!v || v.published_at) return { error: "Hanya draft yang bisa diubah." };
+  const up = await uploadImage("media", "packages", form.get("image"), 2);
+  if (up && "error" in up) return { error: up.error };
+  if (!up && form.get("remove") !== "on") return { error: "Pilih gambar dulu." };
+  await db.from("package_versions").update({ image_path: up ? up.path : null }).eq("id", v.id);
+  await audit(staff, "package.image", "package", v.package_id, { removed: !up });
+  revalidatePath(`/admin/paket/${v.package_id}/ubah`);
+  return { ok: Date.now(), message: up ? "Gambar tersimpan." : "Gambar dihapus." };
 }
 
 export type SaveState = { error?: string; problems?: string[]; savedAt?: string };

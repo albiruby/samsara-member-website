@@ -1,9 +1,10 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { Avatar } from "@/components/avatar";
 import { rejectMessage } from "@/lib/claims";
 import type { MemberView, ViewBlock, ViewPackage } from "@/lib/scan";
-import { claim, lookupCode, lookupQr, visit, type ClaimResult, type LookupResult } from "./actions";
+import type { ClaimResult, LookupResult } from "@/lib/scan-actions";
 import { Camera } from "./camera";
 
 type Screen =
@@ -15,7 +16,15 @@ type Screen =
 const shortDate = (d: string) =>
   new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${d}T00:00:00Z`));
 
-export function Scanner({ outletId, outletName }: { outletId: string; outletName: string }) {
+export type ScanApi = {
+  lookupQr: (outletId: string, text: string) => Promise<LookupResult>;
+  lookupCode: (outletId: string, phone: string, code: string) => Promise<LookupResult>;
+  claim: (session: string, assignmentId: string, blockId: string, menuId: string) => Promise<ClaimResult>;
+  visit: (session: string, assignmentId: string, receipt: string, amount: string) => Promise<ClaimResult>;
+};
+
+export function Scanner({ outletId, outletName, api }: { outletId: string; outletName: string; api: ScanApi }) {
+  const { claim, lookupCode, lookupQr, visit } = api;
   const [screen, setScreen] = useState<Screen>({ kind: "scan" });
   const [busy, start] = useTransition();
 
@@ -55,7 +64,7 @@ export function Scanner({ outletId, outletName }: { outletId: string; outletName
 
   if (screen.kind === "member") {
     return (
-      <MemberPanel view={screen.view} busy={busy} onDone={next}
+      <MemberPanel view={screen.view} outletName={outletName} busy={busy} onDone={next}
         onClaim={(a, b, m) => start(async () => {
           const result = await claim(screen.session, a, b, m).catch(() => null);
           setScreen(result ? { kind: "result", session: screen.session, result } : { ...screen });
@@ -81,7 +90,7 @@ export function Scanner({ outletId, outletName }: { outletId: string; outletName
   );
 }
 
-function ManualForms({ busy, onPayload, onCode }: { busy: boolean; onPayload: (t: string) => void; onCode: (phone: string, code: string) => void }) {
+export function ManualForms({ busy, onPayload, onCode }: { busy: boolean; onPayload: (t: string) => void; onCode: (phone: string, code: string) => void }) {
   return (
     <div className="flex flex-col gap-8">
       <form className="flex flex-col gap-3 border border-outline-variant bg-white p-5"
@@ -110,7 +119,7 @@ function ManualForms({ busy, onPayload, onCode }: { busy: boolean; onPayload: (t
   );
 }
 
-function Verdict({ ok, title, sub, detail, children }: { ok: boolean; title: string; sub?: string; detail?: string | null; children: React.ReactNode }) {
+export function Verdict({ ok, title, sub, detail, children }: { ok: boolean; title: string; sub?: string; detail?: string | null; children: React.ReactNode }) {
   return (
     <section role="status" aria-live="assertive" className={`flex flex-col gap-6 p-6 text-white md:p-10 ${ok ? "bg-[#2f5a34]" : "bg-error"}`}>
       <div className="flex items-start gap-5">
@@ -128,45 +137,67 @@ function Verdict({ ok, title, sub, detail, children }: { ok: boolean; title: str
 }
 
 type PanelProps = {
-  view: MemberView; busy: boolean; onDone: () => void;
+  view: MemberView; outletName: string; busy: boolean; onDone: () => void;
   onClaim: (assignmentId: string, blockId: string, menuId: string) => void;
   onVisit: (assignmentId: string, receipt: string, amount: string) => void;
 };
 
-function MemberPanel({ view, busy, onDone, onClaim, onVisit }: PanelProps) {
+function MemberPanel({ view, outletName, busy, onDone, onClaim, onVisit }: PanelProps) {
   const usable = view.packages.filter((p) => p.usable);
   const other = view.packages.filter((p) => !p.usable);
   return (
     <div className="flex flex-col gap-8">
       <header className="flex flex-col gap-4 border-l-4 border-[#2f5a34] bg-white p-5 md:flex-row md:items-center md:justify-between md:p-6">
-        <div>
+        <div className="flex items-center gap-4">
+          <Avatar name={view.name} url={view.photoUrl} size={72} />
+          <div>
           <p className="label label-accent">Member terverifikasi</p>
           <h2 className="mt-1 text-[28px] font-extrabold uppercase leading-[1.05] md:text-[34px]">{view.name}</h2>
           <p className="label mt-2">HP ••••{view.phoneTail} · member sejak {shortDate(view.joinedAt)}</p>
+          </div>
         </div>
         <button type="button" className="btn btn-outline" onClick={onDone}>Selesai</button>
       </header>
 
       {usable.length === 0 && (
         <p className="border border-dashed border-outline-variant p-5 text-on-surface-variant">
-          Member ini tidak punya paket yang berlaku di outlet ini hari ini.
+          Member ini tidak punya paket yang bisa dipakai di {outletName} hari ini.
+          {other.some((p) => p.offOutlet) ? " Paketnya berlaku di outlet lain, lihat di bawah." : ""}
         </p>
       )}
       {usable.map((p) => <PackageCard key={p.assignmentId} p={p} busy={busy} onClaim={onClaim} onVisit={onVisit} />)}
 
       {other.length > 0 && (
-        <section className="flex flex-col gap-2">
-          <h3 className="label">Paket lain</h3>
-          <ul className="lined">
-            {other.map((p) => (
-              <li key={p.assignmentId} className="flex items-baseline justify-between gap-4 py-3 text-on-surface-variant">
-                <span className="font-semibold uppercase">{p.name}</span><span className="label">{p.note}</span>
-              </li>
-            ))}
-          </ul>
+        <section className="flex flex-col gap-4">
+          <h3 className="label">Tidak bisa dipakai sekarang</h3>
+          {other.map((p) => <LockedPackage key={p.assignmentId} p={p} outletName={outletName} />)}
         </section>
       )}
     </div>
+  );
+}
+
+// Paket milik member yang tidak bisa dipakai di sini: isinya tetap terlihat, tanpa tombol klaim.
+function LockedPackage({ p, outletName }: { p: ViewPackage; outletName: string }) {
+  const lines = p.blocks.map((b) => b.type === "claim_quota" ? `Kuota klaim · ${b.rule}` : b.text);
+  return (
+    <section className="flex flex-col gap-3 border border-dashed border-outline-variant bg-surface-low p-5">
+      <div className="flex items-baseline justify-between gap-4">
+        <h3 className="text-[18px] font-bold uppercase leading-tight text-on-surface-variant">{p.name} <span className="label">v{p.version}</span></h3>
+        <span className="label shrink-0">{p.endDate ? `S.d. ${shortDate(p.endDate)}` : "Tanpa batas"}</span>
+      </div>
+      <p className="border-l-4 border-error bg-white p-3 text-[15px] font-semibold">
+        {p.offOutlet ? `Tidak bisa dipakai di ${outletName}.` : p.note}
+      </p>
+      {p.offOutlet && p.validAt.length > 0 && (
+        <p className="text-sm text-on-surface-variant">Paket ini hanya berlaku di: <b className="font-semibold text-on-surface">{p.validAt.join(", ")}</b>.</p>
+      )}
+      {lines.length > 0 && (
+        <ul className="flex flex-col gap-1 text-sm text-on-surface-variant">
+          {lines.map((l, i) => <li key={i}>· {l}</li>)}
+        </ul>
+      )}
+    </section>
   );
 }
 
@@ -178,6 +209,11 @@ function PackageCard({ p, busy, onClaim, onVisit }: { p: ViewPackage; busy: bool
         <h3 className="text-[20px] font-bold uppercase leading-tight">{p.name} <span className="label">v{p.version}</span></h3>
         <span className="label shrink-0">{p.endDate ? `S.d. ${shortDate(p.endDate)}` : "Tanpa batas"}</span>
       </div>
+      {p.daysLeft !== null && p.daysLeft <= 5 && (
+        <p role="note" className="border-l-4 border-terracotta bg-surface-low p-3 text-[15px] font-semibold">
+          {p.daysLeft <= 0 ? "Paket berakhir hari ini." : `Paket habis ${p.daysLeft} hari lagi.`} Tawarkan perpanjangan ke member.
+        </p>
+      )}
       {p.blocks.map((b) => <BlockRow key={b.id} b={b} busy={busy} onClaim={(blockId, menuId) => onClaim(p.assignmentId, blockId, menuId)} />)}
       <div className="border-t border-outline-variant pt-4">
         {visitOpen ? (

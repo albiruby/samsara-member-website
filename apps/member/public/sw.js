@@ -1,10 +1,9 @@
 // Service worker Samsara Membership.
-// Landing (/): network first, salinan cache jadi cadangan offline.
 // Halaman aplikasi (login, beranda, undangan) tidak pernah di-cache: datanya pribadi.
 // Gambar, ikon, font: cache first. Naikkan VERSION kalau daftar precache berubah.
-const VERSION = "smg-v2";
-const PRECACHE = ["/", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png",
-  "/assets/hero.webp", "/assets/samsara-white.webp", "/assets/mark-black.webp"];
+const VERSION = "smg-v4";
+const PRECACHE = ["/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png",
+  "/assets/samsara-white.webp", "/assets/samsara-black.webp", "/assets/mark-black.webp"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(VERSION).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
@@ -21,13 +20,8 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
 
-  if (req.mode === "navigate") {
-    if (url.origin !== location.origin || url.pathname !== "/") return;
-    event.respondWith(fetch(req)
-      .then((res) => { const copy = res.clone(); caches.open(VERSION).then((c) => c.put("/", copy)); return res; })
-      .catch(() => caches.match("/")));
-    return;
-  }
+  // Navigasi halaman selalu ke jaringan (tidak ada salinan offline untuk halaman aplikasi).
+  if (req.mode === "navigate") return;
 
   const isFont = url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com";
   const isStatic = url.origin === location.origin && /^\/(assets|icons)\//.test(url.pathname);
@@ -37,4 +31,25 @@ self.addEventListener("fetch", (event) => {
       return res;
     })));
   }
+});
+
+// Web Push: isi sudah dibuat server tanpa data pribadi (tampil di layar kunci).
+self.addEventListener("push", (event) => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch { /* abaikan payload rusak */ }
+  event.waitUntil(self.registration.showNotification(data.title || "Samsara Membership", {
+    body: data.body || "Ada kabar baru di inbox kamu.",
+    icon: "/icons/icon-192.png", badge: "/icons/icon-192.png",
+    tag: data.tag, data: { url: data.url || "/notifikasi" },
+  }));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = new URL((event.notification.data && event.notification.data.url) || "/notifikasi", self.location.origin).href;
+  event.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((wins) => {
+    const open = wins.find((w) => w.url.startsWith(self.location.origin));
+    if (open) return open.focus().then(() => open.navigate(url));
+    return self.clients.openWindow(url);
+  }));
 });

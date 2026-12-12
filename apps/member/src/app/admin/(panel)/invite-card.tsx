@@ -8,7 +8,7 @@ const fmt = (iso: string) =>
 
 // Hasil undangan: QR untuk discan di HP member saat di outlet, atau link untuk disalin.
 export function InviteCard({ invite }: { invite: Invite }) {
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<boolean | "msg">(false);
   return (
     <section aria-label="Undangan siap" className="bg-charcoal p-4 md:p-5">
       <div className="grid gap-6 bg-surface p-6 md:grid-cols-[auto_1fr] md:items-center md:gap-8 md:p-8">
@@ -30,8 +30,14 @@ export function InviteCard({ invite }: { invite: Invite }) {
               className="field-input font-mono text-[13px]" />
             <button type="button" className="btn btn-outline"
               onClick={async () => { await navigator.clipboard.writeText(invite.link); setCopied(true); }}>
-              {copied ? "Link tersalin" : "Salin link"}
+              {copied === true ? "Link tersalin" : "Salin link"}
             </button>
+            {invite.message && (
+              <button type="button" className="btn btn-outline"
+                onClick={async () => { await navigator.clipboard.writeText(invite.message!); setCopied("msg"); }}>
+                {copied === "msg" ? "Pesan tersalin" : "Salin pesan + link"}
+              </button>
+            )}
           </div>
           <p className="text-[13px] text-on-surface-variant">
             Link ini hanya tampil sekarang. Kalau hilang, buat undangan baru dari halaman member.

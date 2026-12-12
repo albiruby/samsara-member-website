@@ -4,10 +4,11 @@ import { useActionState } from "react";
 import { DevFill, type DevFillAccount } from "@/components/dev-fill";
 import { login, type LoginState } from "./actions";
 
-export function LoginForm({ dev }: { dev?: DevFillAccount[] }) {
+export function LoginForm({ dev, next }: { dev?: DevFillAccount[]; next?: string }) {
   const [state, action, pending] = useActionState<LoginState, FormData>(login, {});
   return (
     <form action={action} className="flex flex-col gap-5" noValidate>
+      {next && <input type="hidden" name="next" value={next} />}
       {dev && <DevFill accounts={dev} />}
       <label className="field">
         <span className="label">Nomor HP</span>

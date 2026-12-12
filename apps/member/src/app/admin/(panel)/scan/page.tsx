@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { manageableOutlets, outletLabel, pickOutlet } from "@/lib/outlets";
 import { requireStaff } from "@/lib/staff";
+import { claim, lookupCode, lookupQr, visit } from "./actions";
 import { Scanner } from "./scanner";
 
 export const metadata: Metadata = { title: "Scan member · Admin Samsara", robots: { index: false } };
@@ -34,7 +35,7 @@ export default async function ScanPage({ searchParams }: PageProps<"/admin/scan"
         </nav>
       )}
 
-      <Scanner key={outlet.id} outletId={outlet.id} outletName={outlet.name} />
+      <Scanner key={outlet.id} outletId={outlet.id} outletName={outlet.name} api={{ lookupQr, lookupCode, claim, visit }} />
     </div>
   );
 }

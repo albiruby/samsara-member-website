@@ -3,6 +3,7 @@ import Link from "next/link";
 import { durationLabel, rupiah } from "@/lib/packages";
 import { requireStaff } from "@/lib/staff";
 import { adminClient } from "@/lib/supabase/admin";
+import { ExportLink } from "@/components/export-link";
 
 export const metadata: Metadata = { title: "Paket · Admin Samsara", robots: { index: false } };
 export const instant = false;
@@ -33,6 +34,7 @@ export default async function PaketListPage() {
         <div className="flex flex-col gap-3">
           <p className="label label-accent">{staff.role === "superadmin" ? "Semua outlet" : staff.outlets?.name}</p>
           <h1 className="page-title">Paket</h1>
+          <ExportLink name="paket" />
           <p className="lead max-w-2xl">Paket dirakit dari blok diskon, privilege, dan kuota klaim. Mengubah paket membuat versi baru; member lama tetap memakai versi saat di-assign.</p>
         </div>
         {staff.role === "superadmin" && <Link href="/admin/paket/baru" className="btn btn-dark md:w-auto md:px-8">Paket baru</Link>}

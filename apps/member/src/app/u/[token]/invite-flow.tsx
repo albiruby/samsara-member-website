@@ -1,9 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 import { activate, checkPhone, type InviteState } from "./actions";
 
-export function InviteFlow({ token }: { token: string }) {
+export function InviteFlow({ token, reset = false }: { token: string; reset?: boolean }) {
   const [phoneState, phoneAction, phonePending] = useActionState<InviteState, FormData>(checkPhone, { step: "phone" });
   const [pinState, pinAction, pinPending] = useActionState<InviteState, FormData>(activate, { step: "pin" });
 
@@ -14,7 +15,7 @@ export function InviteFlow({ token }: { token: string }) {
         <p className="label">Langkah 1 dari 2</p>
         <input type="hidden" name="token" value={token} />
         <label className="field">
-          <span className="label">Nomor HP yang didaftarkan admin</span>
+          <span className="label">{reset ? "Nomor HP akun kamu" : "Nomor HP yang didaftarkan admin"}</span>
           <input name="phone" className="field-input" inputMode="tel" autoComplete="tel" placeholder="08..." defaultValue={phoneState.typed}
             aria-invalid={error ? true : undefined} autoFocus />
         </label>
@@ -28,7 +29,7 @@ export function InviteFlow({ token }: { token: string }) {
     <form action={pinAction} className="flex flex-col gap-5" noValidate>
       <div className="flex flex-col gap-2">
         <p className="label">Langkah 2 dari 2</p>
-        <h2 className="section-title">Buat PIN</h2>
+        <h2 className="section-title">{reset ? "PIN baru" : "Buat PIN"}</h2>
         <p className="lead text-[15px]">PIN 6 digit dipakai setiap kali kamu masuk dengan nomor HP.</p>
       </div>
       <input type="hidden" name="token" value={token} />
@@ -44,12 +45,17 @@ export function InviteFlow({ token }: { token: string }) {
           autoComplete="new-password" maxLength={6} />
       </label>
       <p className="text-sm text-on-surface-variant">Hindari tanggal lahir, 123456, atau angka yang sama semua.</p>
-      <label className="flex items-start gap-3 border-y border-outline-variant py-4 text-sm">
-        <input type="checkbox" name="consent" className="mt-0.5 size-5 shrink-0 accent-[var(--primary)]" />
-        <span>Saya setuju data saya diproses Samsara Group sesuai Kebijakan Privasi dan UU PDP.</span>
-      </label>
+      {!reset && (
+        <label className="flex items-start gap-3 border-y border-outline-variant py-4 text-sm">
+          <input type="checkbox" name="consent" className="mt-0.5 size-5 shrink-0 accent-[var(--primary)]" />
+          <span>
+            Saya setuju data saya diproses Samsara Group sesuai{" "}
+            <Link href="/privasi" target="_blank" className="underline underline-offset-2">Kebijakan Privasi</Link> dan UU PDP.
+          </span>
+        </label>
+      )}
       {pinState.error && <p role="alert" className="alert">{pinState.error}</p>}
-      <button className="btn btn-dark" disabled={pinPending}>{pinPending ? "Menyimpan..." : "Simpan PIN"}</button>
+      <button className="btn btn-dark" disabled={pinPending}>{pinPending ? "Menyimpan..." : reset ? "Simpan PIN baru" : "Simpan PIN"}</button>
     </form>
   );
 }

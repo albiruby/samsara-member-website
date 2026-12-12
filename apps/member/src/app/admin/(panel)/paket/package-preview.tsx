@@ -3,13 +3,17 @@ import { BLOCK_LABEL, blockSummary, durationLabel, rupiah, type BlockType } from
 export type PreviewBlock = { type: BlockType; params: Record<string, unknown>; menuNames: string[] };
 export type PreviewData = {
   name: string; description: string | null; terms: string; price_idr: number; duration_days: number | null;
-  outlets: string[]; blocks: PreviewBlock[];
+  outlets: string[]; blocks: PreviewBlock[]; image?: string | null;
 };
 
 // Paket seperti yang akan dilihat member. Dipakai di pembuat paket (langsung berubah) dan di detail paket.
 export function PackagePreview({ p }: { p: PreviewData }) {
   return (
     <article className="flex flex-col bg-white shadow-[0_1px_0_var(--outline-variant)]" aria-label="Pratinjau paket untuk member">
+      {p.image && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={p.image} alt="" className="aspect-[3/2] w-full object-cover" />
+      )}
       <header className="flex flex-col gap-2 bg-charcoal p-5 text-white">
         <p className="label !text-warm-sand">{p.outlets.join(" · ") || "Outlet belum dipilih"}</p>
         <h3 className="text-[26px] font-extrabold uppercase leading-none">{p.name || "Nama paket"}</h3>

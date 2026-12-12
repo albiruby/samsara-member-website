@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { AuthShell, PHOTOS } from "@/components/ambience";
+import { GroupStrip } from "@/components/group-strip";
 import { sessionClient } from "@/lib/supabase/server";
 import type { DevFillAccount } from "@/components/dev-fill";
 import { IS_DEV } from "@/lib/dev";
@@ -12,11 +13,13 @@ export const metadata: Metadata = { title: "Masuk · Samsara Membership" };
 // halaman ini harus menunggu cookie sesi.
 export const instant = false;
 
-export default async function MasukPage() {
+export default async function MasukPage({ searchParams }: PageProps<"/masuk">) {
+  const nextParam = (await searchParams).next;
+  const next = typeof nextParam === "string" ? nextParam : undefined;
   const supabase = await sessionClient();
   const { data } = await supabase.auth.getUser();
   // Hanya sesi member yang diarahkan; sesi akun tim tetap melihat form ini.
-  if (data.user?.app_metadata?.kind === "member") redirect("/beranda");
+  if (data.user?.app_metadata?.kind === "member") redirect(next?.startsWith("/e/") ? next : "/beranda");
 
   // Tombol "Isi akun uji" hanya ada saat `pnpm dev`; build production tidak pernah mengirim nilainya.
   const dev: DevFillAccount[] | undefined =
@@ -31,13 +34,13 @@ export default async function MasukPage() {
         <h1 className="page-title">Masuk member</h1>
         <p className="lead">Pakai nomor HP dan PIN yang kamu buat saat menerima undangan.</p>
       </header>
-      <LoginForm dev={dev} />
+      <LoginForm dev={dev} next={next} />
       <div className="lined text-sm text-on-surface-variant">
         <p className="py-4"><b className="label block text-on-surface">Lupa PIN?</b>Minta link reset PIN ke admin outlet.</p>
         <p className="py-4"><b className="label block text-on-surface">Belum jadi member?</b>Membership hanya lewat undangan tim Samsara.</p>
+        <p className="py-4"><a href="/privasi" className="underline underline-offset-2">Kebijakan privasi</a></p>
       </div>
-      {/* <a>, bukan <Link>: halaman depan adalah HTML statis di luar router aplikasi. */}
-      <a href="/" className="text-link self-start">← Tentang membership</a>
+      <GroupStrip />
     </AuthShell>
   );
 }

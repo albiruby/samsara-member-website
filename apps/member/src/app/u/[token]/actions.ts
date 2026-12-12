@@ -1,8 +1,11 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { clearGuard } from "@/lib/guard";
+import { notifyMember } from "@/lib/notify";
 import { normalizePhone } from "@/lib/phone";
 import { pinProblem } from "@/lib/pin";
+import { IP_BLOCKED_MSG, ipBlocked, logAttempt } from "@/lib/ratelimit";
 import { authEmailFor, hashToken } from "@/lib/tokens";
 import { adminClient } from "@/lib/supabase/admin";
 import { sessionClient } from "@/lib/supabase/server";
@@ -10,57 +13,66 @@ import { sessionClient } from "@/lib/supabase/server";
 export type InviteState = { step: "phone" | "pin"; phone?: string; typed?: string; error?: string };
 
 const MAX_PHONE_TRIES = 5;
-const INVALID = "Undangan ini sudah tidak berlaku. Minta admin outlet membuat undangan baru.";
+const INVALID = "Link ini sudah tidak berlaku. Minta admin outlet membuat link baru.";
 
-type OpenToken = { id: string; member_id: string; failed_attempts: number; members: { phone: string } };
+type OpenToken = {
+  id: string; member_id: string; purpose: "invite" | "pin_reset"; failed_attempts: number;
+  members: { phone: string; birth_date: string | null; auth_user_id: string | null; account_status: string };
+};
 
-// Token yang masih bisa dipakai: undangan, belum dipakai, belum dicabut, belum lewat.
-async function openInvite(token: string): Promise<OpenToken | null> {
+// Token yang masih bisa dipakai: belum dipakai, belum dicabut, belum lewat.
+async function openToken(token: string): Promise<OpenToken | null> {
   const { data } = await adminClient()
     .from("member_tokens")
-    .select("id, member_id, failed_attempts, members!inner(phone)")
+    .select("id, member_id, purpose, failed_attempts, members!inner(phone, birth_date, auth_user_id, account_status)")
     .eq("token_hash", hashToken(token))
-    .eq("purpose", "invite")
     .is("used_at", null)
     .is("revoked_at", null)
     .gt("expires_at", new Date().toISOString())
     .maybeSingle();
-  return (data as unknown as OpenToken) ?? null;
+  const row = data as unknown as OpenToken | null;
+  if (!row) return null;
+  // Reset PIN hanya untuk member yang sudah aktivasi dan tidak diblokir.
+  if (row.purpose === "pin_reset" && (!row.members.auth_user_id || row.members.account_status !== "active")) return null;
+  return row;
 }
 
-// Langkah 1: nomor HP harus sama dengan nomor di undangan. 5 kali salah,
-// undangan dicabut supaya link yang diteruskan tidak bisa dipakai menebak.
+// Langkah 1: nomor HP harus sama dengan nomor member. 5 kali salah, link
+// dicabut supaya link yang diteruskan tidak bisa dipakai menebak.
 export async function checkPhone(_: InviteState, form: FormData): Promise<InviteState> {
   const token = String(form.get("token") ?? "");
-  const phone = normalizePhone(String(form.get("phone") ?? ""));
-  const row = await openInvite(token);
+  const typed = String(form.get("phone") ?? "");
+  const phone = normalizePhone(typed);
+  if (await ipBlocked()) return { step: "phone", typed, error: IP_BLOCKED_MSG };
+  const row = await openToken(token);
   if (!row) return { step: "phone", error: INVALID };
 
   if (phone && phone === row.members.phone) return { step: "pin", phone };
 
+  await logAttempt(row.purpose, row.member_id, false);
   const tries = row.failed_attempts + 1;
   await adminClient()
     .from("member_tokens")
     .update({ failed_attempts: tries, ...(tries >= MAX_PHONE_TRIES ? { revoked_at: new Date().toISOString() } : {}) })
     .eq("id", row.id);
   if (tries >= MAX_PHONE_TRIES) return { step: "phone", error: INVALID };
-  return { step: "phone", typed: String(form.get("phone") ?? ""), error: "Nomor tidak cocok dengan undangan ini. Pakai nomor yang didaftarkan admin." };
+  return { step: "phone", typed, error: "Nomor tidak cocok. Pakai nomor HP yang didaftarkan di outlet." };
 }
 
 // Langkah 2: buat PIN. Token baru dihabiskan di sini (bukan saat link dibuka),
-// supaya pratinjau link di aplikasi chat tidak menghanguskan undangan.
+// supaya pratinjau link di aplikasi chat tidak menghanguskannya.
 export async function activate(_: InviteState, form: FormData): Promise<InviteState> {
   const token = String(form.get("token") ?? "");
   const phone = normalizePhone(String(form.get("phone") ?? ""));
   const pin = String(form.get("pin") ?? "");
   const back = { step: "pin" as const, phone: phone ?? undefined };
 
-  const problem = pinProblem(pin, String(form.get("pin2") ?? ""));
-  if (problem) return { ...back, error: problem };
-  if (form.get("consent") !== "on") return { ...back, error: "Centang persetujuan data pribadi untuk melanjutkan." };
-
-  const row = await openInvite(token);
+  const row = await openToken(token);
   if (!row || phone !== row.members.phone) return { step: "phone", error: INVALID };
+
+  const problem = pinProblem(pin, String(form.get("pin2") ?? ""), row.members.birth_date);
+  if (problem) return { ...back, error: problem };
+  if (row.purpose === "invite" && form.get("consent") !== "on") return { ...back, error: "Centang persetujuan data pribadi untuk melanjutkan." };
 
   const db = adminClient();
   // Satu perintah UPDATE dengan syarat = sekali pakai, aman dari dua tab bersamaan.
@@ -72,6 +84,28 @@ export async function activate(_: InviteState, form: FormData): Promise<InviteSt
     .is("revoked_at", null)
     .select("id");
   if (!consumed?.length) return { step: "phone", error: INVALID };
+  const undo = () => db.from("member_tokens").update({ used_at: null }).eq("id", row.id);
+
+  if (row.purpose === "pin_reset") {
+    const userId = row.members.auth_user_id!;
+    const { error } = await db.auth.admin.updateUserById(userId, { password: pin });
+    if (error) {
+      await undo();
+      console.error("reset PIN gagal", error);
+      return { ...back, error: "PIN belum bisa diganti. Coba lagi sebentar." };
+    }
+    // Semua sesi dan QR di HP lain berhenti; kunci login dibuka.
+    await db.rpc("revoke_auth_sessions", { p_user: userId });
+    await db.from("member_devices").update({ revoked_at: new Date().toISOString() }).eq("member_id", row.member_id).is("revoked_at", null);
+    await clearGuard("member", row.members.phone);
+    await notifyMember(row.member_id, {
+      category: "account", title: "PIN kamu baru saja diganti",
+      body: "PIN diganti lewat link reset dari admin outlet, dan semua HP lain sudah keluar. Kalau ini bukan kamu, segera hubungi outlet.",
+    });
+    const supabase = await sessionClient();
+    await supabase.auth.signInWithPassword({ email: authEmailFor(row.member_id), password: pin });
+    redirect("/beranda");
+  }
 
   const { data: created, error: authError } = await db.auth.admin.createUser({
     email: authEmailFor(row.member_id),
@@ -80,8 +114,7 @@ export async function activate(_: InviteState, form: FormData): Promise<InviteSt
     app_metadata: { kind: "member", member_id: row.member_id },
   });
   if (authError || !created.user) {
-    // Kembalikan token supaya member bisa mencoba lagi.
-    await db.from("member_tokens").update({ used_at: null }).eq("id", row.id);
+    await undo();
     console.error("createUser gagal", authError);
     return { ...back, error: "Akun belum bisa dibuat. Coba lagi sebentar." };
   }

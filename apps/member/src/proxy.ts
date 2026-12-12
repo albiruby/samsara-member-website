@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 // Menyegarkan sesi Supabase di setiap request halaman.
-// Pengunjung tanpa cookie sesi (landing, halaman masuk) dilewatkan tanpa memanggil Supabase.
+// Pengunjung tanpa cookie sesi (halaman masuk) dilewatkan tanpa memanggil Supabase.
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
   if (!request.cookies.getAll().some((c) => c.name.startsWith("sb-"))) return response;

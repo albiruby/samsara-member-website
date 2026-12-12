@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { guardStatus, recordAttempt } from "@/lib/guard";
+import { IP_BLOCKED_MSG, ipBlocked } from "@/lib/ratelimit";
 import { adminClient } from "@/lib/supabase/admin";
 import { sessionClient } from "@/lib/supabase/server";
 
@@ -16,6 +17,7 @@ export async function staffLogin(_: StaffLoginState, form: FormData): Promise<St
   const email = String(form.get("email") ?? "").trim().toLowerCase();
   const password = String(form.get("password") ?? "");
   if (!email || !password) return { error: WRONG, email };
+  if (await ipBlocked()) return { error: IP_BLOCKED_MSG, email };
 
   const status = await guardStatus("staff", email);
   if (status.locked) return { error: lockedMsg(status.hard, status.minutes), email };

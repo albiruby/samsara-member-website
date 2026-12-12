@@ -1,0 +1,81 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import type { FormResult } from "@/components/action-form";
+import { fromWibInput } from "@/lib/dates";
+import { audit, requireStaff } from "@/lib/staff";
+import { adminClient } from "@/lib/supabase/admin";
+import { readTarget } from "@/lib/target";
+import { uploadImage } from "@/lib/upload";
+
+// Buat / ubah pengumuman. "Kirim sekarang" langsung masuk inbox member target;
+// "Jadwalkan" diterbitkan cron tiap 5 menit; "Draf" disimpan saja.
+export async function saveAnnouncement(_: FormResult, form: FormData): Promise<FormResult> {
+  const staff = await requireStaff(["superadmin"]);
+  const id = String(form.get("id") ?? "");
+  const title = String(form.get("title") ?? "").trim();
+  const body = String(form.get("body") ?? "").trim();
+  const when = String(form.get("when") ?? "draft");
+  if (title.length < 3 || title.length > 100) return { error: "Judul 3–100 huruf." };
+  if (body.length < 3 || body.length > 2000) return { error: "Isi pengumuman 3–2000 huruf." };
+  const target = await readTarget(form);
+  if (typeof target === "string") return { error: target };
+
+  let publishAt: string | null = null;
+  if (when === "schedule") {
+    publishAt = fromWibInput(String(form.get("publish_at") ?? ""));
+    if (!publishAt || Date.parse(publishAt) < Date.now() + 60_000) return { error: "Pilih waktu terbit yang akan datang." };
+  }
+  const image = await uploadImage("media", "announcements", form.get("image"), 2);
+  if (image && "error" in image) return { error: image.error };
+  const row: Record<string, unknown> = {
+    title, body, target, send_push: form.get("send_push") === "on",
+    status: when === "schedule" ? "scheduled" : "draft", publish_at: publishAt,
+  };
+  if (image) row.image_path = image.path;
+  else if (form.get("remove_image") === "on") row.image_path = null;
+
+  const db = adminClient();
+  let annId = id;
+  if (id) {
+    const { data: cur } = await db.from("announcements").select("status").eq("id", id).maybeSingle();
+    if (!cur || !["draft", "scheduled"].includes(cur.status)) return { error: "Pengumuman yang sudah terbit tidak bisa diubah. Tarik lalu buat baru." };
+    await db.from("announcements").update(row).eq("id", id);
+  } else {
+    const { data, error } = await db.from("announcements").insert({ ...row, created_by: staff.id }).select("id").single();
+    if (error || !data) { console.error("simpan pengumuman gagal", error); return { error: "Pengumuman belum tersimpan." }; }
+    annId = data.id;
+  }
+  await audit(staff, id ? "announcement.update" : "announcement.create", "announcements", annId, { title, when });
+
+  let message = when === "schedule" ? "Pengumuman dijadwalkan." : "Draf tersimpan.";
+  if (when === "now") {
+    const { data: n, error } = await db.rpc("publish_announcement", { p_id: annId });
+    if (error) { console.error("terbit gagal", error); return { error: "Pengumuman tersimpan sebagai draf, tapi belum terkirim. Coba kirim lagi." }; }
+    await audit(staff, "announcement.publish", "announcements", annId, { recipients: n });
+    message = `Terkirim ke inbox ${n ?? 0} member.`;
+  }
+  revalidatePath("/admin/pengumuman");
+  return { ok: Date.now(), message };
+}
+
+// Kirim draf / jadwal sekarang juga.
+export async function publishNow(form: FormData) {
+  const staff = await requireStaff(["superadmin"]);
+  const id = String(form.get("id") ?? "");
+  const { data: n } = await adminClient().rpc("publish_announcement", { p_id: id });
+  await audit(staff, "announcement.publish", "announcements", id, { recipients: n });
+  revalidatePath("/admin/pengumuman");
+}
+
+// Tarik: hilang dari inbox member (termasuk yang belum dibaca).
+export async function withdrawAnnouncement(form: FormData) {
+  const staff = await requireStaff(["superadmin"]);
+  const id = String(form.get("id") ?? "");
+  if (!/^[0-9a-f-]{36}$/.test(id)) return;
+  const db = adminClient();
+  await db.from("announcements").update({ status: "withdrawn" }).eq("id", id);
+  await db.from("notifications").delete().eq("source_type", "announcement").eq("source_id", id);
+  await audit(staff, "announcement.withdraw", "announcements", id);
+  revalidatePath("/admin/pengumuman");
+}

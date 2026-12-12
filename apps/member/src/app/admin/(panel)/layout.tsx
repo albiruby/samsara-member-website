@@ -21,7 +21,7 @@ export default async function AdminPanelLayout({ children }: LayoutProps<"/admin
               <button className="text-link !min-h-10">Keluar</button>
             </form>
           </div>
-          <AdminNav />
+          <AdminNav superadmin={staff.role === "superadmin"} />
         </div>
       </div>
       <div className="wrap max-w-[1200px] pb-16 pt-8 md:pt-12">{children}</div>

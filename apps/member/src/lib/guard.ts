@@ -1,5 +1,5 @@
 import "server-only";
-import { headers } from "next/headers";
+import { clientIp } from "@/lib/ratelimit";
 import { adminClient } from "@/lib/supabase/admin";
 
 // Penguncian login bersama untuk member (nomor HP) dan akun tim (email):
@@ -24,12 +24,16 @@ export async function guardStatus(kind: Kind, identifier: string): Promise<Guard
   return { locked: false };
 }
 
+// Membuka kunci (setelah reset PIN / password oleh admin).
+export async function clearGuard(kind: Kind, identifier: string) {
+  await adminClient().from("login_guards").delete().eq("subject_kind", kind).eq("identifier", identifier);
+}
+
 // Mencatat hasil percobaan. Mengembalikan sisa percobaan, atau status kunci baru.
 export async function recordAttempt(kind: Kind, identifier: string, success: boolean):
   Promise<{ left: number } | GuardStatus> {
   const db = adminClient();
-  const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() || null;
-  await db.from("login_attempts").insert({ subject_kind: kind, identifier, ip, success });
+  await db.from("login_attempts").insert({ subject_kind: kind, identifier, ip: await clientIp(), success });
   const now = new Date().toISOString();
 
   if (success) {

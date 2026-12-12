@@ -16,9 +16,9 @@ type Log = {
   created_at: string; esb_receipt_no: string | null; bill_amount_idr: number | null;
   cancelled_at: string | null; cancel_reason: string | null;
   members: { id: string; name: string };
-  assignments: { packages: { name: string } } | null;
+  assignments: { package_id: string; packages: { name: string } } | null;
   menu_items: { name: string } | null;
-  staff: { name: string };
+  staff: { id: string; name: string };
 };
 
 // Batas pembatalan admin outlet (cancel_usage tetap memeriksa ulang).
@@ -38,9 +38,17 @@ export default async function KlaimPage({ searchParams }: PageProps<"/admin/klai
 
   const { data } = await adminClient().from("usage_logs")
     .select(`id, kind, result, reject_code, created_at, esb_receipt_no, bill_amount_idr, cancelled_at, cancel_reason,
-      members(id, name), assignments(packages(name)), menu_items(name), staff:staff_accounts!usage_logs_staff_id_fkey(name)`)
+      members(id, name), assignments(package_id, packages(name)), menu_items(name), staff:staff_accounts!usage_logs_staff_id_fkey(id, name)`)
     .eq("outlet_id", outlet.id).eq("local_date", date).order("created_at", { ascending: false }).limit(500);
-  const logs = (data ?? []) as unknown as Log[];
+  const all = (data ?? []) as unknown as Log[];
+  // Pilihan filter diambil dari log hari itu, jadi hanya paket/staff yang memang muncul.
+  const packageOpts = [...new Map(all.filter((l) => l.assignments).map((l) => [l.assignments!.package_id, l.assignments!.packages.name])).entries()].sort((a, b) => a[1].localeCompare(b[1]));
+  const staffOpts = [...new Map(all.map((l) => [l.staff.id, l.staff.name])).entries()].sort((a, b) => a[1].localeCompare(b[1]));
+  const paket = typeof sp.paket === "string" && packageOpts.some(([id]) => id === sp.paket) ? sp.paket : "";
+  const kasir = typeof sp.staff === "string" && staffOpts.some(([id]) => id === sp.staff) ? sp.staff : "";
+  const logs = all.filter((l) => (!paket || l.assignments?.package_id === paket) && (!kasir || l.staff.id === kasir));
+  const exportQs = new URLSearchParams({ outlet: outlet.id, from: date, to: date, ...(paket && { paket }), ...(kasir && { staff: kasir }) });
+  const exportMonth = new URLSearchParams({ outlet: outlet.id, from: addDays(today, -29), to: today });
   const ok = logs.filter((l) => l.result === "success" && !l.cancelled_at);
   const cutoff = cancelCutoff();
   const canCancel = (l: Log) => l.result === "success" && !l.cancelled_at &&
@@ -70,8 +78,29 @@ export default async function KlaimPage({ searchParams }: PageProps<"/admin/klai
         ))}
       </nav>
 
+      <form method="get" action="/admin/klaim" className="flex flex-wrap items-end gap-3" aria-label="Saring log">
+        <input type="hidden" name="outlet" value={outlet.id} />
+        <input type="hidden" name="tanggal" value={date} />
+        <label className="field min-w-[12rem]"><span className="label">Paket</span>
+          <select name="paket" defaultValue={paket} className="field-input">
+            <option value="">Semua paket</option>
+            {packageOpts.map(([id, n]) => <option key={id} value={id}>{n}</option>)}
+          </select></label>
+        <label className="field min-w-[12rem]"><span className="label">Staff</span>
+          <select name="staff" defaultValue={kasir} className="field-input">
+            <option value="">Semua staff</option>
+            {staffOpts.map(([id, n]) => <option key={id} value={id}>{n}</option>)}
+          </select></label>
+        <button className="btn btn-outline !w-auto px-6">Terapkan</button>
+        {(paket || kasir) && <Link href={q(date)} className="text-link self-center">Hapus filter</Link>}
+        <span className="ml-auto flex flex-wrap gap-x-5 gap-y-1 self-center text-sm">
+          <a href={`/admin/ekspor/klaim?${exportQs}`} className="text-link">Unduh CSV tanggal ini</a>
+          <a href={`/admin/ekspor/klaim?${exportMonth}`} className="text-link">CSV 30 hari terakhir</a>
+        </span>
+      </form>
+
       {logs.length === 0 ? (
-        <p className="border border-dashed border-outline-variant p-6 text-on-surface-variant">Belum ada scan di {outlet.name} pada tanggal ini.</p>
+        <p className="border border-dashed border-outline-variant p-6 text-on-surface-variant">{paket || kasir ? "Tidak ada log yang cocok dengan filter." : `Belum ada scan di ${outlet.name} pada tanggal ini.`}</p>
       ) : (
         <ul className="lined">
           {logs.map((l) => (

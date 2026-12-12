@@ -1,0 +1,161 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { clearGuard } from "@/lib/guard";
+import type { ShareLink } from "@/lib/links";
+import { normalizePhone } from "@/lib/phone";
+import { pinProblem } from "@/lib/pin";
+import { audit, requireStaff, type StaffRole } from "@/lib/staff";
+import { issueStaffLink } from "@/lib/staff-links";
+import { hashStaffPin } from "@/lib/staff-pin";
+import { adminClient } from "@/lib/supabase/admin";
+
+export type TeamState = { error?: string; ok?: number; message?: string; link?: ShareLink; values?: Record<string, string> };
+
+const ROLES: StaffRole[] = ["superadmin", "admin", "staff"];
+const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+
+type Target = { id: string; name: string; role: StaffRole; email: string | null; auth_user_id: string | null; status: string; outlet_id: string | null };
+
+async function loadTarget(id: string): Promise<Target | null> {
+  if (!/^[0-9a-f-]{36}$/.test(id)) return null;
+  const { data } = await adminClient().from("staff_accounts")
+    .select("id, name, role, email, auth_user_id, status, outlet_id").eq("id", id).maybeSingle();
+  return (data as Target | null) ?? null;
+}
+
+// Akun baru. Admin & superadmin: email + link aktivasi (password dibuat sendiri).
+// Staff kasir: tanpa email, masuk lewat perangkat kasir dengan PIN 6 angka.
+export async function createStaff(_: TeamState, form: FormData): Promise<TeamState> {
+  const actor = await requireStaff(["superadmin"]);
+  const values = Object.fromEntries(["name", "role", "outlet", "email", "phone"].map((k) => [k, String(form.get(k) ?? "").trim()]));
+  const name = values.name.replace(/\s+/g, " ");
+  const role = values.role as StaffRole;
+  const email = values.email.toLowerCase();
+  const pin = String(form.get("pin") ?? "");
+
+  if (name.length < 2 || name.length > 60) return { error: "Isi nama (2–60 huruf).", values };
+  if (!ROLES.includes(role)) return { error: "Pilih peran.", values };
+  const outletId = role === "superadmin" ? null : values.outlet;
+  const db = adminClient();
+  if (role !== "superadmin" && !outletId) return { error: "Pilih outlet.", values };
+  if (outletId) {
+    const { data: outlet } = await db.from("outlets").select("id").eq("id", outletId).neq("status", "inactive").maybeSingle();
+    if (!outlet) return { error: "Pilih outlet.", values };
+  }
+  if (role !== "staff" && !EMAIL.test(email)) return { error: "Isi email kerja untuk login admin.", values };
+  const phone = values.phone ? normalizePhone(values.phone) : null;
+  if (values.phone && !phone) return { error: "Nomor HP tidak valid.", values };
+  if (role === "staff" || pin) {
+    const problem = pinProblem(pin, String(form.get("pin2") ?? ""));
+    if (problem) return { error: `PIN kasir: ${problem}`, values };
+  }
+
+  const { data: created, error } = await db.from("staff_accounts").insert({
+    name, role, outlet_id: outletId, email: role === "staff" ? null : email, phone,
+    mfa_required: role === "superadmin", created_by: actor.id,
+    switch_pin_hash: pin ? hashStaffPin(pin) : null,
+  }).select("id, name").single();
+  if (error || !created) {
+    if (error?.code === "23505") return { error: "Email atau nomor HP itu sudah dipakai akun lain.", values };
+    console.error("buat akun tim gagal", error);
+    return { error: "Akun belum bisa disimpan. Coba lagi.", values };
+  }
+  await audit(actor, "staff.create", "staff_accounts", created.id, { name, role, outlet_id: outletId });
+  revalidatePath("/admin/tim");
+
+  if (role === "staff") return { ok: Date.now(), message: `${name} bisa langsung masuk di perangkat kasir dengan PIN-nya.` };
+  return { ok: Date.now(), link: await issueStaffLink(actor, created, "setup") };
+}
+
+export async function updateStaff(_: TeamState, form: FormData): Promise<TeamState> {
+  const actor = await requireStaff(["superadmin"]);
+  const t = await loadTarget(String(form.get("id") ?? ""));
+  if (!t) return { error: "Akun tidak ditemukan." };
+  const name = String(form.get("name") ?? "").trim().replace(/\s+/g, " ");
+  const rawPhone = String(form.get("phone") ?? "").trim();
+  const phone = rawPhone ? normalizePhone(rawPhone) : null;
+  if (name.length < 2 || name.length > 60) return { error: "Isi nama (2–60 huruf)." };
+  if (rawPhone && !phone) return { error: "Nomor HP tidak valid." };
+  const patch: Record<string, unknown> = { name, phone };
+  if (t.role !== "superadmin") {
+    const outletId = String(form.get("outlet") ?? "");
+    const { data: outlet } = await adminClient().from("outlets").select("id").eq("id", outletId).neq("status", "inactive").maybeSingle();
+    if (!outlet) return { error: "Pilih outlet." };
+    patch.outlet_id = outletId;
+  }
+  const { error } = await adminClient().from("staff_accounts").update(patch).eq("id", t.id);
+  if (error) return { error: error.code === "23505" ? "Nomor HP itu sudah dipakai akun lain." : "Perubahan belum tersimpan." };
+  await audit(actor, "staff.update", "staff_accounts", t.id, patch);
+  revalidatePath(`/admin/tim/${t.id}`);
+  return { ok: Date.now(), message: "Tersimpan." };
+}
+
+// Nonaktifkan / aktifkan. Nonaktif = tidak bisa login, sesi & shift kasir diakhiri.
+export async function setStaffStatus(_: TeamState, form: FormData): Promise<TeamState> {
+  const actor = await requireStaff(["superadmin"]);
+  const t = await loadTarget(String(form.get("id") ?? ""));
+  if (!t) return { error: "Akun tidak ditemukan." };
+  if (t.id === actor.id) return { error: "Tidak bisa menonaktifkan akun sendiri." };
+  const status = form.get("status") === "blocked" ? "blocked" : "active";
+  const db = adminClient();
+  await db.from("staff_accounts").update({ status }).eq("id", t.id);
+  if (status === "blocked") {
+    if (t.auth_user_id) await db.rpc("revoke_auth_sessions", { p_user: t.auth_user_id });
+    await db.from("device_shifts").update({ ended_at: new Date().toISOString() }).eq("staff_id", t.id).is("ended_at", null);
+    await db.from("staff_tokens").update({ revoked_at: new Date().toISOString() }).eq("staff_id", t.id).is("used_at", null).is("revoked_at", null);
+  }
+  await audit(actor, "staff.status", "staff_accounts", t.id, { status });
+  revalidatePath(`/admin/tim/${t.id}`);
+  return { ok: Date.now(), message: status === "blocked" ? "Akun dinonaktifkan." : "Akun aktif lagi." };
+}
+
+// Link aktivasi baru (belum aktivasi) atau link reset password (sudah aktif).
+export async function staffLink(_: TeamState, form: FormData): Promise<TeamState> {
+  const actor = await requireStaff(["superadmin"]);
+  const t = await loadTarget(String(form.get("id") ?? ""));
+  if (!t || t.role === "staff" || !t.email) return { error: "Akun ini tidak memakai email." };
+  if (t.status !== "active") return { error: "Aktifkan akun dulu." };
+  return { ok: Date.now(), link: await issueStaffLink(actor, t, t.auth_user_id ? "password_reset" : "setup") };
+}
+
+// Reset 2FA: authenticator lama dihapus, pemilik akun menyambungkan ulang saat login berikutnya.
+export async function resetMfa(_: TeamState, form: FormData): Promise<TeamState> {
+  const actor = await requireStaff(["superadmin"]);
+  const t = await loadTarget(String(form.get("id") ?? ""));
+  if (!t?.auth_user_id) return { error: "Akun ini belum aktivasi." };
+  if (t.id === actor.id) return { error: "Reset 2FA akun sendiri harus dilakukan superadmin lain." };
+  const db = adminClient();
+  const { data, error } = await db.auth.admin.mfa.listFactors({ userId: t.auth_user_id });
+  if (error) { console.error("listFactors gagal", error); return { error: "2FA belum bisa direset. Coba lagi." }; }
+  for (const f of data?.factors ?? []) await db.auth.admin.mfa.deleteFactor({ id: f.id, userId: t.auth_user_id });
+  await db.rpc("revoke_auth_sessions", { p_user: t.auth_user_id });
+  await audit(actor, "staff.mfa_reset", "staff_accounts", t.id);
+  return { ok: Date.now(), message: "2FA direset. Saat login berikutnya, pemilik akun menyambungkan authenticator baru." };
+}
+
+// PIN ganti pengguna di perangkat kasir. Dibuat bersama pemilik akun.
+export async function setSwitchPin(_: TeamState, form: FormData): Promise<TeamState> {
+  const actor = await requireStaff(["superadmin"]);
+  const t = await loadTarget(String(form.get("id") ?? ""));
+  if (!t) return { error: "Akun tidak ditemukan." };
+  if (t.role === "superadmin") return { error: "Superadmin tidak memakai perangkat kasir." };
+  const pin = String(form.get("pin") ?? "");
+  const problem = pinProblem(pin, String(form.get("pin2") ?? ""));
+  if (problem) return { error: problem };
+  await adminClient().from("staff_accounts").update({ switch_pin_hash: hashStaffPin(pin) }).eq("id", t.id);
+  await clearGuard("staff", `pin:${t.id}`);
+  await audit(actor, "staff.pin_set", "staff_accounts", t.id);
+  return { ok: Date.now(), message: "PIN kasir tersimpan." };
+}
+
+// Membuka kunci login (setelah 5 password / PIN salah).
+export async function unlockStaff(_: TeamState, form: FormData): Promise<TeamState> {
+  const actor = await requireStaff(["superadmin"]);
+  const t = await loadTarget(String(form.get("id") ?? ""));
+  if (!t) return { error: "Akun tidak ditemukan." };
+  if (t.email) await clearGuard("staff", t.email);
+  await clearGuard("staff", `pin:${t.id}`);
+  await audit(actor, "staff.unlock", "staff_accounts", t.id);
+  return { ok: Date.now(), message: "Kunci login dibuka." };
+}

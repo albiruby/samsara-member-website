@@ -5,6 +5,7 @@ import { rupiah } from "@/lib/packages";
 import { requireStaff } from "@/lib/staff";
 import { adminClient } from "@/lib/supabase/admin";
 import { VerifyForm } from "./verify-form";
+import { ExportLink } from "@/components/export-link";
 
 export const metadata: Metadata = { title: "Pembayaran · Admin Samsara", robots: { index: false } };
 export const instant = false;
@@ -47,6 +48,7 @@ export default async function PembayaranPage() {
       <header className="flex flex-col gap-3">
         <p className="label label-accent">{staff.role === "superadmin" ? "Semua outlet" : staff.outlets?.name}</p>
         <h1 className="page-title">Pembayaran</h1>
+          <ExportLink name="pembayaran" />
         <p className="lead max-w-2xl">Pembayaran tercatat saat paket di-assign. Transfer bank menunggu verifikasi superadmin; paketnya sudah aktif sejak di-assign.</p>
       </header>
 

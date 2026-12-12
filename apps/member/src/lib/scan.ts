@@ -2,7 +2,9 @@ import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { STEP_WINDOW, currentStep, parseQr, qrToken } from "@/lib/qr";
 import { daysLabel, type BlockType } from "@/lib/packages";
+import { quotaBlocked, wibNow, type QuotaParams } from "@/lib/quota";
 import { adminClient } from "@/lib/supabase/admin";
+import { signedUrl } from "@/lib/upload";
 
 // ---------------------------------------------------------------------------
 // Sesi scan: bukti bahwa staff ini baru saja men-scan QR member ini di outlet ini.
@@ -100,20 +102,16 @@ export async function verifyCode(phone: string, code: string): Promise<Verified>
   return { ok: false, code: "CODE_WRONG", memberId: member.id };
 }
 
-export async function logRejection(memberId: string, outletId: string, staffId: string, code: string) {
-  const { error } = await adminClient().rpc("log_rejection", { p_member: memberId, p_outlet: outletId, p_staff: staffId, p_code: code });
+export async function logRejection(memberId: string, outletId: string, staffId: string, code: string): Promise<string | null> {
+  const { data, error } = await adminClient().rpc("log_rejection", { p_member: memberId, p_outlet: outletId, p_staff: staffId, p_code: code });
   if (error) console.error("catat penolakan gagal", error);
+  return (data as string | null) ?? null;
 }
 
 // ---------------------------------------------------------------------------
 // Ringkasan member untuk layar staff: paket, benefit, dan sisa kuota hari ini.
 // Status "bisa diklaim" di sini hanya petunjuk; keputusan akhir di claim_benefit.
 // ---------------------------------------------------------------------------
-type QuotaParams = {
-  max_per_day: number; max_total: number | null; days: number[];
-  block_public_holidays: boolean; time_from: string | null; time_to: string | null;
-};
-
 export type ViewBlock =
   | { id: string; type: "claim_quota"; rule: string; menus: { id: string; name: string }[];
       today: number; maxPerDay: number; total: number; maxTotal: number | null; blocked: string | null }
@@ -122,11 +120,15 @@ export type ViewBlock =
 
 export type ViewPackage = {
   assignmentId: string; name: string; version: number; endDate: string | null;
+  // Sisa hari sampai berakhir (0 = hari ini terakhir); null bila tanpa batas. Staff diminta menawarkan perpanjangan di H-5.
+  daysLeft: number | null;
   usable: boolean; note: string | null; blocks: ViewBlock[];
+  // true bila paket ini tidak berlaku di outlet tempat scan. validAt = outlet yang berlaku.
+  offOutlet: boolean; validAt: string[];
 };
 
 export type MemberView = {
-  id: string; name: string; phoneTail: string; joinedAt: string;
+  id: string; name: string; phoneTail: string; joinedAt: string; photoUrl: string | null;
   problem: string | null; packages: ViewPackage[];
 };
 
@@ -140,14 +142,6 @@ type Row = {
   };
 };
 
-function wibNow() {
-  const parts = Object.fromEntries(new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Jakarta", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", weekday: "short", hourCycle: "h23",
-  }).formatToParts(new Date()).map((p) => [p.type, p.value]));
-  const dow = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(parts.weekday);
-  return { date: `${parts.year}-${parts.month}-${parts.day}`, time: `${parts.hour}:${parts.minute}`, dow };
-}
-
 const shortDate = (d: string) =>
   new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${d}T00:00:00Z`));
 
@@ -155,7 +149,7 @@ export async function memberView(memberId: string, outletId: string): Promise<Me
   const db = adminClient();
   const now = wibNow();
   const [{ data: m }, { data: rows }, { data: holiday }] = await Promise.all([
-    db.from("members").select("id, name, phone, joined_at, account_status, membership_valid_until").eq("id", memberId).maybeSingle(),
+    db.from("members").select("id, name, phone, joined_at, photo_path, account_status, membership_valid_until").eq("id", memberId).maybeSingle(),
     db.from("assignments").select(`id, status, start_date, end_date, packages!inner(name),
       package_versions(version_no, outlet_ids, benefit_blocks(id, type, params, sort_order,
         benefit_block_menu_items(menu_items(id, name, is_active, outlet_id))))`)
@@ -164,6 +158,11 @@ export async function memberView(memberId: string, outletId: string): Promise<Me
   ]);
   if (!m) return null;
   const list = (rows ?? []) as unknown as Row[];
+
+  const { data: outletRows } = list.length
+    ? await db.from("outlets").select("id, name, city").in("id", [...new Set(list.flatMap((r) => r.package_versions.outlet_ids))])
+    : { data: [] as { id: string; name: string; city: string | null }[] };
+  const outletName = new Map((outletRows ?? []).map((o) => [o.id, o.city ? `${o.name} ${o.city}` : o.name]));
 
   const { data: used } = list.length
     ? await db.from("usage_logs").select("assignment_id, block_id, local_date")
@@ -177,6 +176,7 @@ export async function memberView(memberId: string, outletId: string): Promise<Me
     const v = r.package_versions;
     const covered = v.outlet_ids.includes(outletId);
     const started = r.status === "active" && r.start_date <= now.date;
+    const validAt = v.outlet_ids.map((id) => outletName.get(id)).filter((n): n is string => !!n).sort((a, b) => a.localeCompare(b));
     const note = !covered ? "Tidak berlaku di outlet ini" : !started ? `Mulai ${shortDate(r.start_date)}` : null;
     const blocks = [...v.benefit_blocks].sort((a, b) => a.sort_order - b.sort_order).map((b): ViewBlock => {
       if (b.type === "discount") {
@@ -191,12 +191,7 @@ export async function memberView(memberId: string, outletId: string): Promise<Me
       const mine = (used ?? []).filter((u) => u.assignment_id === r.id && u.block_id === b.id);
       const today = mine.filter((u) => u.local_date === now.date).length;
       const hours = p.time_from ? `, ${p.time_from}–${p.time_to}` : "";
-      const blocked =
-        !p.days.includes(now.dow) ? "NOT_ALLOWED_DAY"
-        : p.block_public_holidays && holiday ? "HOLIDAY"
-        : p.time_from && (now.time < p.time_from || now.time >= p.time_to!) ? "OUTSIDE_HOURS"
-        : today >= p.max_per_day ? "DAILY_LIMIT"
-        : p.max_total !== null && mine.length >= p.max_total ? "TOTAL_LIMIT" : null;
+      const blocked = quotaBlocked(p, now, today, mine.length, !!holiday);
       return {
         id: b.id, type: "claim_quota",
         rule: `${p.max_per_day}x per hari · ${daysLabel(p.days)}${hours}${p.block_public_holidays ? " · libur nasional tidak berlaku" : ""}`,
@@ -205,13 +200,15 @@ export async function memberView(memberId: string, outletId: string): Promise<Me
         today, maxPerDay: p.max_per_day, total: mine.length, maxTotal: p.max_total, blocked,
       };
     });
-    return { assignmentId: r.id, name: r.packages.name, version: v.version_no, endDate: r.end_date, usable: covered && started, note, blocks };
+    return { assignmentId: r.id, name: r.packages.name, version: v.version_no, endDate: r.end_date,
+      daysLeft: r.end_date ? Math.round((Date.parse(r.end_date) - Date.parse(now.date)) / 86_400_000) : null, usable: covered && started, note, blocks, offOutlet: !covered, validAt };
   });
   // Yang bisa dipakai di outlet ini tampil lebih dulu.
   packages.sort((a, b) => Number(b.usable) - Number(a.usable));
 
   return {
     id: m.id, name: m.name, phoneTail: m.phone.slice(-4), joinedAt: m.joined_at,
+    photoUrl: await signedUrl("profile-photos", m.photo_path, 600),
     problem, packages,
   };
 }

@@ -5,6 +5,8 @@ import { requireStaff } from "@/lib/staff";
 import { adminClient } from "@/lib/supabase/admin";
 import { discardDraft } from "../../actions";
 import { loadVersion, lookups } from "../../data";
+import { mediaUrl } from "@/lib/upload";
+import { PackageImageForm } from "../../image-form";
 import { Builder } from "./builder";
 
 export const metadata: Metadata = { title: "Pembuat paket · Admin Samsara", robots: { index: false } };
@@ -40,6 +42,7 @@ export default async function UbahPaketPage({ params }: PageProps<"/admin/paket/
           <button className="text-link">{isNew ? "Hapus draft paket" : "Buang perubahan"}</button>
         </form>
       </header>
+      <PackageImageForm versionId={v.id} current={mediaUrl(v.image_path)} />
       {/* key: draft baru = form baru. Next menyimpan state halaman yang baru dikunjungi,
           tanpa key form draft sebelumnya bisa muncul lagi. */}
       <Builder

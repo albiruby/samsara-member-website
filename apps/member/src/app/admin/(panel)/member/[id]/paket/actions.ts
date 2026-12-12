@@ -3,8 +3,9 @@
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { notifyMember } from "@/lib/notify";
 import { z } from "zod";
-import { wibToday } from "@/lib/dates";
+import { fmtDate, wibToday } from "@/lib/dates";
 import { audit, canManageOutlet, requireStaff } from "@/lib/staff";
 import { adminClient } from "@/lib/supabase/admin";
 
@@ -84,6 +85,14 @@ export async function assignPackage(_: AssignState, form: FormData): Promise<Ass
   await audit(staff, "assignment.create", "assignment", assignmentId, {
     member_id: member.id, package: pkg.name, outlet_id: v.outletId, start: v.start, end: v.end || null,
     payment: { method: v.method, amount: v.amount, receipt: v.receipt || null, note: v.amountNote || null },
+  });
+  await notifyMember(member.id, {
+    category: "package",
+    title: `Paket ${pkg.name} sudah aktif`,
+    body: v.start > wibToday()
+      ? `Paket mulai berlaku ${fmtDate(v.start)}${v.end ? ` sampai ${fmtDate(v.end)}` : ""}.`
+      : `Paket bisa dipakai mulai hari ini${v.end ? ` sampai ${fmtDate(v.end)}` : ""}. Tunjukkan QR member di kasir.`,
+    link: `/paket/${assignmentId}`, source: { type: "assignment", id: String(assignmentId) }, dedupe: `assigned:${assignmentId}`,
   });
   revalidatePath(`/admin/member/${member.id}`);
   redirect(`/admin/member/${member.id}?assign=1`);

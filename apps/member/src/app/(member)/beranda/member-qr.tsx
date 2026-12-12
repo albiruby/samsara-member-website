@@ -3,7 +3,7 @@
 import QRCode from "qrcode";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { QR_STEP_SECONDS, currentStep, fromB64url, qrToken } from "@/lib/qr";
-import { logout } from "../masuk/actions";
+import { logout } from "../../masuk/actions";
 import { ensureQrDevice } from "./qr-actions";
 
 const KEY = "samsara.qr.v1";
@@ -60,6 +60,11 @@ export function MemberQr() {
   const [code, setCode] = useState("");
   const [now, setNow] = useState<number | null>(null);
   const step = useRef(-1);
+
+  // Dari tombol "Tampilkan QR member": kartu baru ada setelah data dimuat, jadi gulir manual.
+  useEffect(() => {
+    if (location.hash === "#kartu") document.getElementById("kartu")?.scrollIntoView({ block: "start" });
+  }, []);
 
   useEffect(() => {
     let alive = true;

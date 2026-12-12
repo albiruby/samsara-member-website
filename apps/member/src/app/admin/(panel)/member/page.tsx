@@ -4,6 +4,7 @@ import { formatPhone } from "@/lib/phone";
 import { requireStaff } from "@/lib/staff";
 import { adminClient } from "@/lib/supabase/admin";
 import { memberStatus, STATUS_STYLE, type TokenRow } from "./status";
+import { ExportLink } from "@/components/export-link";
 
 export const metadata: Metadata = { title: "Member · Admin Samsara", robots: { index: false } };
 export const instant = false;
@@ -42,6 +43,7 @@ export default async function MemberListPage({ searchParams }: PageProps<"/admin
         <div className="flex flex-col gap-3">
           <p className="label label-accent">{staff.role === "superadmin" ? "Semua outlet" : staff.outlets?.name}</p>
           <h1 className="page-title">Member</h1>
+          <ExportLink name="member" />
         </div>
         <Link href="/admin/member/baru" className="btn btn-dark md:w-auto md:px-8">Undang member</Link>
       </header>

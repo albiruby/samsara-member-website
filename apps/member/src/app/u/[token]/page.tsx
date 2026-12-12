@@ -26,15 +26,32 @@ async function Invite({ params }: { params: PageProps<"/u/[token]">["params"] })
   const { token } = await params;
   const { data } = await adminClient()
     .from("member_tokens")
-    .select("expires_at, used_at, revoked_at")
+    .select("purpose, expires_at, used_at, revoked_at")
     .eq("token_hash", hashToken(token))
-    .eq("purpose", "invite")
     .maybeSingle();
+  const reset = data?.purpose === "pin_reset";
 
   const valid = !!data && !data.used_at && !data.revoked_at && new Date(data.expires_at) > new Date();
   const until = data
-    ? new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "long", timeZone: "Asia/Jakarta" }).format(new Date(data.expires_at))
+    ? new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" }).format(new Date(data.expires_at))
     : "";
+
+  if (reset) {
+    return (
+      <>
+        <header className="flex flex-col gap-3">
+          <p className="label label-accent">Reset PIN</p>
+          <h1 className="page-title">{valid ? "Buat PIN baru" : "Link tidak berlaku"}</h1>
+          <p className="lead">
+            {valid
+              ? `Link berlaku sampai ${until} WIB dan hanya bisa dipakai sekali. Setelah PIN diganti, kamu keluar dari semua HP lain.`
+              : "Link reset ini sudah dipakai, dicabut, atau lewat 24 jam. Minta admin outlet membuat link baru."}
+          </p>
+        </header>
+        {valid && <InviteFlow token={token} reset />}
+      </>
+    );
+  }
 
   return (
     <>

@@ -33,6 +33,8 @@ export function AuthShell({ photo, children }: { photo: Photo; children: ReactNo
     <div className="auth">
       <figure className="ambience auth-photo">
         <AmbienceImage photo={photo} sizes="(min-width: 1024px) 55vw, 100vw" priority />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/assets/samsara-white.webp" alt="Samsara Group" width={600} height={163} className="ambience-logo" />
         <figcaption>{photo.caption}</figcaption>
       </figure>
       <div className="auth-body">

@@ -4,7 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { durationLabel, rupiah } from "@/lib/packages";
 import { requireStaff } from "@/lib/staff";
 import { adminClient } from "@/lib/supabase/admin";
-import { openDraft, setArchived } from "../actions";
+import { duplicatePackage, openDraft, setArchived } from "../actions";
 import { loadVersion, lookups, toPreview } from "../data";
 import { PackagePreview } from "../package-preview";
 
@@ -75,6 +75,13 @@ export default async function PaketDetailPage({ params, searchParams }: PageProp
               <button className="btn btn-outline">{archived ? "Aktifkan lagi" : "Arsipkan"}</button>
             </form>
           </div>
+        )}
+        {staff.role === "superadmin" && (
+          <form action={duplicatePackage} className="-mt-4 flex flex-wrap items-baseline gap-x-4 gap-y-1">
+            <input type="hidden" name="id" value={pkg.id} />
+            <button className="text-link">Duplikat paket</button>
+            <span className="text-sm text-on-surface-variant">Salinan jadi draft baru. Pemegang paket ini tidak ikut.</span>
+          </form>
         )}
         {staff.role === "superadmin" && !archived && (
           <p className="-mt-4 text-sm text-on-surface-variant">Arsip: paket tidak bisa di-assign lagi, tetapi member yang sudah punya tetap bisa memakainya.</p>
