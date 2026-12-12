@@ -1,144 +1,283 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
+import { rejectMessage } from "@/lib/claims";
 import { addDays, fmtDate, wibToday } from "@/lib/dates";
-import { manageableOutlets, outletLabel } from "@/lib/outlets";
+import { manageableOutlets } from "@/lib/outlets";
 import { requireStaff } from "@/lib/staff";
 import { adminClient } from "@/lib/supabase/admin";
+import { Icon } from "./admin-icons";
+import { OutletPicker } from "./outlet-picker";
 
 export const metadata: Metadata = { title: "Dasbor · Admin Samsara", robots: { index: false } };
 export const instant = false;
 
 type Daily = { outlet_id: string; outlet: string; claims: number; visits: number; rejected: number; cancelled: number; members: number };
 type Expiring = { id: string; end_date: string; members: { id: string; name: string }; packages: { name: string } };
+type PackageRow = { id: string; name: string; package_templates: { name: string } | null; package_outlets: { outlet_id: string }[] };
+type ClaimRow = {
+  id: string; result: "success" | "rejected"; reject_code: string | null; created_at: string; cancelled_at: string | null;
+  members: { name: string } | null; assignments: { packages: { name: string } } | null; outlets: { name: string } | null;
+};
 
-export default async function AdminHome() {
+const RANGES = [1, 7, 30] as const;
+const hhmm = (iso: string) =>
+  new Intl.DateTimeFormat("id-ID", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Jakarta" }).format(new Date(iso)).replace(".", ":");
+
+function Status({ c }: { c: ClaimRow }) {
+  const [label, tone, hint] = c.cancelled_at ? ["Dibatalkan", "bg-stone-100 text-stone-600", undefined]
+    : c.result === "success" ? ["Berhasil", "bg-emerald-50 text-emerald-800", undefined]
+    : ["Ditolak", "bg-red-50 text-error", rejectMessage(c.reject_code)];
+  return <span title={hint} className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-semibold ${tone}`}>
+    <span className="size-1.5 rounded-full bg-current" />{label}</span>;
+}
+
+export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
   const staff = await requireStaff();
+  const sp = await searchParams;
   const isSuper = staff.role === "superadmin";
   const outlets = await manageableOutlets(staff);
-  const outletIds = outlets.map((o) => o.id);
+  // Superadmin boleh mempersempit dasbor ke satu outlet lewat ?outlet=; admin outlet selalu outletnya sendiri.
+  const picked = isSuper ? outlets.find((o) => o.id === sp.outlet) : undefined;
+  const scope = picked ? [picked] : outlets;
+  const scopeIds = scope.map((o) => o.id);
+  const outletArg = isSuper ? (picked?.id ?? null) : staff.outlet_id;
+  const scopeLabel = picked ? picked.name : isSuper ? "Semua outlet" : (outlets[0]?.name ?? "");
+  const range = (RANGES.find((r) => String(r) === sp.range) ?? 1) as 1 | 7 | 30;
   const today = wibToday();
   const db = adminClient();
 
-  const [daily, week, month, holders, members, expiring, payments, feedback, events] = await Promise.all([
-    db.rpc("report_daily", { p_from: today, p_to: today, p_outlet: isSuper ? null : staff.outlet_id }),
-    db.rpc("report_daily", { p_from: addDays(today, -6), p_to: today, p_outlet: isSuper ? null : staff.outlet_id }),
-    db.rpc("report_daily", { p_from: addDays(today, -29), p_to: today, p_outlet: isSuper ? null : staff.outlet_id }),
+  const memberQ = db.from("members").select("id", { count: "exact", head: true }).eq("account_status", "active").not("activated_at", "is", null);
+  const payQ = db.from("payments").select("id", { count: "exact", head: true }).eq("status", "awaiting_verification");
+
+  const [daily, week, month, holders, packages, members, expiring, payments, feedback, events, recent] = await Promise.all([
+    db.rpc("report_daily", { p_from: today, p_to: today, p_outlet: outletArg }),
+    db.rpc("report_daily", { p_from: addDays(today, -6), p_to: today, p_outlet: outletArg }),
+    db.rpc("report_daily", { p_from: addDays(today, -29), p_to: today, p_outlet: outletArg }),
     // Pemegang aktif per paket: dihitung di sini (skala puluhan ribu baris masih ringan).
-    db.from("assignments").select("package_id, packages(name)").eq("status", "active").lte("start_date", today)
-      .or(`end_date.is.null,end_date.gte.${today}`).in("assigned_outlet_id", outletIds).limit(20000),
-    isSuper
-      ? db.from("members").select("id", { count: "exact", head: true }).eq("account_status", "active").not("activated_at", "is", null)
-      : db.from("members").select("id", { count: "exact", head: true }).eq("account_status", "active").not("activated_at", "is", null).eq("invited_outlet_id", staff.outlet_id!),
+    db.from("assignments").select("package_id").eq("status", "active").lte("start_date", today)
+      .or(`end_date.is.null,end_date.gte.${today}`).in("assigned_outlet_id", scopeIds).limit(20000),
+    db.from("packages").select("id, name, package_templates(name), package_outlets(outlet_id)").eq("status", "active").order("name"),
+    outletArg ? memberQ.eq("invited_outlet_id", outletArg) : memberQ,
     db.from("assignments").select("id, end_date, members(id, name), packages(name)").eq("status", "active")
-      .gte("end_date", today).lte("end_date", addDays(today, 5)).in("assigned_outlet_id", outletIds).order("end_date").limit(15),
-    isSuper ? db.from("payments").select("id", { count: "exact", head: true }).eq("status", "awaiting_verification") : Promise.resolve({ count: 0 }),
+      .gte("end_date", today).lte("end_date", addDays(today, 5)).in("assigned_outlet_id", scopeIds).order("end_date").limit(50),
+    isSuper ? (picked ? payQ.eq("outlet_id", picked.id) : payQ) : Promise.resolve({ count: 0 }),
     isSuper ? db.from("feedback").select("id", { count: "exact", head: true }).eq("status", "new") : Promise.resolve({ count: 0 }),
     db.from("events").select("id, title, starts_at, seat_quota").eq("status", "published").gte("ends_at", new Date().toISOString())
-      .in("outlet_id", outletIds).order("starts_at").limit(5),
+      .in("outlet_id", scopeIds).order("starts_at").limit(5),
+    db.from("usage_logs").select("id, result, reject_code, created_at, cancelled_at, members(name), assignments(packages(name)), outlets(name)")
+      .eq("kind", "claim").eq("local_date", today).in("outlet_id", scopeIds).order("created_at", { ascending: false }).limit(8),
   ]);
 
   const rows = (daily.data ?? []) as Daily[];
   const sum = (k: keyof Daily, list: Daily[]) => list.reduce((n, r) => n + Number(r[k]), 0);
-  const weekRows = (week.data ?? []) as Daily[];
-  const monthRows = (month.data ?? []) as Daily[];
+  const claimsByRange = { 1: sum("claims", rows), 7: sum("claims", (week.data ?? []) as Daily[]), 30: sum("claims", (month.data ?? []) as Daily[]) };
   const exp = (expiring.data ?? []) as unknown as Expiring[];
-  const byPackage = new Map<string, number>();
-  for (const h of (holders.data ?? []) as unknown as { packages: { name: string } }[]) {
-    byPackage.set(h.packages.name, (byPackage.get(h.packages.name) ?? 0) + 1);
-  }
-  const holderRows = [...byPackage].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  const claims = (recent.data ?? []) as unknown as ClaimRow[];
 
-  const tiles: [string, string | number, string?][] = [
-    ["Klaim hari ini", sum("claims", rows), "/admin/klaim"],
-    ["Kunjungan hari ini", sum("visits", rows), "/admin/klaim"],
-    ["Ditolak hari ini", sum("rejected", rows), "/admin/klaim"],
-    ["Klaim 7 hari", sum("claims", weekRows)],
-    ["Klaim 30 hari", sum("claims", monthRows)],
-    ["Member aktif", members.count ?? 0, "/admin/member"],
-    ["Paket habis ≤5 hari", exp.length],
-    ...(isSuper ? [["Transfer menunggu cek", payments.count ?? 0, "/admin/pembayaran"], ["Masukan baru", feedback.count ?? 0, "/admin/masukan"]] as [string, number, string][] : []),
+  const holderCount = new Map<string, number>();
+  for (const h of (holders.data ?? []) as { package_id: string }[]) holderCount.set(h.package_id, (holderCount.get(h.package_id) ?? 0) + 1);
+  const pkgRows = ((packages.data ?? []) as unknown as PackageRow[])
+    .filter((p) => !picked && isSuper ? true : p.package_outlets.some((o) => scopeIds.includes(o.outlet_id)))
+    .map((p) => ({ id: p.id, name: p.name, kind: p.package_templates?.name ?? "Kustom", n: holderCount.get(p.id) ?? 0 }))
+    .sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
+  const maxHolders = Math.max(1, ...pkgRows.map((p) => p.n));
+
+  const href = (r: number) => { const q = new URLSearchParams(); if (picked) q.set("outlet", picked.id); if (r !== 1) q.set("range", String(r)); const s = q.toString(); return s ? `/admin?${s}` : "/admin"; };
+
+  const pending: { label: string; n: number; text: string; to: string }[] = [
+    ...(isSuper ? [{ label: "Transfer menunggu cek", n: payments.count ?? 0, text: (payments.count ?? 0) ? "Perlu diverifikasi" : "Semua transfer telah diverifikasi", to: "/admin/pembayaran" }] : []),
+    { label: "Paket habis ≤5 hari", n: exp.length, text: exp.length ? "Tawarkan perpanjangan ke member" : "Tidak ada paket mendekati kedaluwarsa", to: "#habis" },
+    ...(isSuper ? [{ label: "Masukan baru", n: feedback.count ?? 0, text: (feedback.count ?? 0) ? "Belum direspons" : "Semua masukan telah direspons", to: "/admin/masukan" }] : []),
   ];
+  const pendingTotal = pending.reduce((n, p) => n + p.n, 0);
+  const now = hhmm(new Date().toISOString());
 
   return (
-    <div className="flex flex-col gap-12">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex flex-col gap-2">
-          <p className="label label-accent">{fmtDate(today)} · {isSuper ? "Semua outlet" : outlets.map(outletLabel).join(", ")}</p>
+    <div className="flex flex-col gap-6 lg:gap-8">
+      <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
+        <div className="flex min-w-0 flex-col gap-3">
           <h1 className="page-title">Dasbor</h1>
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="text-[15px] text-on-surface-variant">{fmtDate(today)}</p>
+            {isSuper && outlets.length > 1
+              ? <Suspense fallback={<span className="admin-chip">{scopeLabel}</span>}><OutletPicker outlets={outlets.map((o) => ({ id: o.id, name: o.name }))} value={picked?.id ?? ""} /></Suspense>
+              : <span className="admin-chip">{scopeLabel}</span>}
+            <form action="/admin/member" role="search" className="relative">
+              <label className="sr-only" htmlFor="dash-q">Cari member</label>
+              <Icon name="cari" size={18} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant" />
+              <input id="dash-q" name="q" type="search" placeholder="Cari nama atau nomor HP member" className="admin-chip w-[260px] max-w-full cursor-text pl-10" maxLength={60} />
+            </form>
+          </div>
         </div>
-        <div className="flex gap-3">
-          <Link href="/admin/scan" className="btn btn-dark !w-auto px-6">Scan member</Link>
-          <Link href="/admin/member/baru" className="btn btn-outline !w-auto px-6">Undang member</Link>
+        <div className="grid w-full grid-cols-2 gap-3 sm:flex sm:w-auto">
+          <Link href="/admin/member/baru" className="admin-btn admin-btn-outline"><Icon name="tambah" size={18} />Undang member</Link>
+          <Link href="/admin/scan" className="admin-btn admin-btn-dark"><Icon name="scan" size={18} />Scan member</Link>
         </div>
       </header>
 
-      <dl className="grid grid-cols-2 gap-px bg-outline-variant md:grid-cols-4">
-        {tiles.map(([label, value, href]) => {
-          const body = (<><dt className="label">{label}</dt><dd className="mt-2 font-mono text-[32px] font-bold leading-none">{value}</dd></>);
-          return href
-            ? <Link key={label} href={href} className="bg-surface p-5 hover:bg-surface-low">{body}</Link>
-            : <div key={label} className="bg-surface p-5">{body}</div>;
-        })}
+      <dl className="grid grid-cols-2 gap-3 md:gap-5 xl:grid-cols-4">
+        <div className="card flex flex-col gap-1 p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <dt className="text-[16px] font-semibold">Klaim {range === 1 ? "hari ini" : `${range} hari`}</dt>
+            <nav aria-label="Rentang klaim" className="inline-flex items-center rounded-full bg-black/5 p-0.5 text-[12px] font-semibold">
+              {RANGES.map((r) => (
+                <Link key={r} href={href(r)} replace scroll={false} aria-current={r === range ? "true" : undefined}
+                  className="rounded-full px-2.5 py-1 text-on-surface-variant aria-[current=true]:bg-primary aria-[current=true]:text-white">{r}H</Link>
+              ))}
+            </nav>
+          </div>
+          <dd className="mt-1 font-sans text-[34px] font-bold leading-none tabular-nums">{claimsByRange[range]}</dd>
+          <p className="text-[14px] text-on-surface-variant">{claimsByRange[range] ? "Klaim berhasil dan tercatat" : range === 1 ? "Belum ada klaim hari ini" : `Belum ada klaim dalam ${range} hari`}</p>
+        </div>
+        <div className="card flex flex-col gap-1 p-5">
+          <dt className="text-[16px] font-semibold">Kunjungan hari ini</dt>
+          <dd className="mt-1 text-[34px] font-bold leading-none tabular-nums">{sum("visits", rows)}</dd>
+          <p className="text-[14px] text-on-surface-variant">{sum("visits", rows) ? "Member yang datang hari ini" : "Menunggu kedatangan member"}</p>
+        </div>
+        <Link href="/admin/member" className="card flex flex-col gap-1 p-5 transition-shadow hover:shadow-md">
+          <dt className="text-[16px] font-semibold">Member aktif</dt>
+          <dd className="mt-1 text-[34px] font-bold leading-none tabular-nums">{members.count ?? 0}</dd>
+          <p className="text-[14px] text-on-surface-variant">{members.count ?? 0} member terdaftar aktif</p>
+        </Link>
+        <div className="card flex flex-col gap-1 p-5">
+          <dt className="text-[16px] font-semibold">Ditolak hari ini</dt>
+          <dd className="mt-1 text-[34px] font-bold leading-none tabular-nums">{sum("rejected", rows)}</dd>
+          <p className="text-[14px] text-on-surface-variant">{sum("rejected", rows) ? "Lihat alasannya di log klaim" : "Tidak ada klaim ditolak"}</p>
+        </div>
       </dl>
 
-      <section className="flex flex-col gap-3" aria-labelledby="pemegang">
-        <h2 id="pemegang" className="section-title">Pemegang aktif per paket</h2>
-        {holderRows.length === 0 ? <p className="text-sm text-on-surface-variant">Belum ada paket yang sedang berjalan.</p> : (
-          <ul className="lined max-w-xl">
-            {holderRows.map(([name, n]) => (
-              <li key={name} className="flex items-baseline justify-between gap-4 py-3">
-                <span className="font-semibold uppercase">{name}</span>
-                <span className="font-mono text-[15px] tabular-nums">{n} member</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      <div className="grid gap-6 lg:gap-8 xl:grid-cols-[minmax(0,1fr)_360px] xl:items-start">
+        <div className="flex min-w-0 flex-col gap-6 lg:gap-8">
+          <section aria-labelledby="pemegang" className="card p-5 md:p-6">
+            <h2 id="pemegang" className="text-[19px] font-semibold normal-case">Pemegang aktif per paket</h2>
+            {pkgRows.length === 0 ? <p className="mt-4 text-[15px] text-on-surface-variant">Belum ada paket aktif di {scopeLabel.toLowerCase()}.</p> : (
+              <div className="mt-4 overflow-x-auto">
+                <table className="dash-table w-full min-w-[480px] text-left">
+                  <thead><tr><th>Nama paket</th><th>Jenis</th><th className="text-right">Aktif</th><th className="w-[140px]"><span className="sr-only">Porsi</span></th></tr></thead>
+                  <tbody>
+                    {pkgRows.map((p) => (
+                      <tr key={p.id}>
+                        <td><Link href={`/admin/paket/${p.id}`} className="font-medium hover:underline">{p.name}</Link></td>
+                        <td className="text-on-surface-variant">{p.kind}</td>
+                        <td className="text-right tabular-nums">{p.n}</td>
+                        <td><span className="block h-1.5 w-full rounded-full bg-black/8"><span className="block h-full rounded-full bg-primary" style={{ width: `${(p.n / maxHolders) * 100}%` }} /></span></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
 
-      <div className="grid gap-12 lg:grid-cols-2">
-        <section className="flex flex-col gap-3" aria-labelledby="outlet">
-          <h2 id="outlet" className="section-title">Per outlet hari ini</h2>
-          {rows.length === 0 ? <p className="text-on-surface-variant">Belum ada scan hari ini.</p> : (
-            <table className="w-full text-left text-[15px]">
-              <thead className="label"><tr><th className="py-2 font-normal">Outlet</th><th className="font-normal">Klaim</th><th className="font-normal">Kunjungan</th><th className="font-normal">Ditolak</th></tr></thead>
-              <tbody>{rows.map((r) => (
-                <tr key={r.outlet_id} className="border-t border-outline-variant"><td className="py-2">{r.outlet}</td><td>{r.claims}</td><td>{r.visits}</td><td>{r.rejected}</td></tr>
-              ))}</tbody>
-            </table>
+          <section aria-labelledby="log" className="card p-5 md:p-6">
+            <div className="flex items-baseline justify-between gap-4">
+              <h2 id="log" className="text-[19px] font-semibold normal-case">Log klaim terbaru</h2>
+              <Link href="/admin/klaim" className="text-[14px] font-semibold underline underline-offset-4">Lihat semua</Link>
+            </div>
+            {claims.length === 0 ? (
+              <div className="flex flex-col items-center gap-1 px-4 py-10 text-center">
+                <Icon name="inbox" size={30} className="text-on-surface-variant" />
+                <p className="mt-2 font-semibold">Belum ada riwayat klaim hari ini ({fmtDate(today)})</p>
+                <p className="text-[14px] text-on-surface-variant">Menunggu aktivitas scan member di outlet</p>
+              </div>
+            ) : (
+              <div className="mt-4 overflow-x-auto">
+                <table className="dash-table w-full min-w-[560px] text-left">
+                  <thead><tr><th>Waktu</th><th>Member</th><th>Paket</th><th>Outlet</th><th>Status</th></tr></thead>
+                  <tbody>
+                    {claims.map((c) => (
+                      <tr key={c.id}>
+                        <td className="tabular-nums text-on-surface-variant">{hhmm(c.created_at)}</td>
+                        <td className="font-medium">{c.members?.name ?? "—"}</td>
+                        <td>{c.assignments?.packages.name ?? "—"}</td>
+                        <td className="text-on-surface-variant">{c.outlets?.name ?? "—"}</td>
+                        <td><Status c={c} /></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+
+          {isSuper && rows.length > 1 && (
+            <section aria-labelledby="outlet" className="card p-5 md:p-6">
+              <h2 id="outlet" className="text-[19px] font-semibold normal-case">Per outlet hari ini</h2>
+              <div className="mt-4 overflow-x-auto">
+                <table className="dash-table w-full min-w-[420px] text-left">
+                  <thead><tr><th>Outlet</th><th className="text-right">Klaim</th><th className="text-right">Kunjungan</th><th className="text-right">Ditolak</th></tr></thead>
+                  <tbody>{rows.map((r) => (
+                    <tr key={r.outlet_id}><td className="font-medium">{r.outlet}</td><td className="text-right tabular-nums">{r.claims}</td><td className="text-right tabular-nums">{r.visits}</td><td className="text-right tabular-nums">{r.rejected}</td></tr>
+                  ))}</tbody>
+                </table>
+              </div>
+            </section>
           )}
-        </section>
+        </div>
 
-        <section className="flex flex-col gap-3" aria-labelledby="habis">
-          <h2 id="habis" className="section-title">Paket hampir habis</h2>
-          {exp.length === 0 ? <p className="text-on-surface-variant">Tidak ada paket yang habis dalam 5 hari.</p> : (
-            <ul className="lined text-[15px]">
-              {exp.map((a) => (
-                <li key={a.id}>
-                  <Link href={`/admin/member/${a.members.id}`} className="flex justify-between gap-4 py-2 hover:bg-surface-low">
-                    <span>{a.members.name} <span className="text-on-surface-variant">· {a.packages.name}</span></span>
-                    <span className="label">{a.end_date === today ? "Hari ini" : fmtDate(a.end_date)}</span>
-                  </Link>
+        <div className="flex min-w-0 flex-col gap-6 lg:gap-8">
+          <section aria-labelledby="tindakan" className="card p-5 md:p-6">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 id="tindakan" className="text-[19px] font-semibold normal-case">Perlu tindakan</h2>
+                <p className="text-[14px] text-on-surface-variant">Antrean tindakan operasional</p>
+              </div>
+              <span className="rounded-full bg-black/5 px-3 py-1 text-[12px] font-semibold">{pendingTotal} tertunda</span>
+            </div>
+            <ul className="mt-4 flex flex-col gap-3">
+              {pending.map((p) => (
+                <li key={p.label} className="flex items-center justify-between gap-3 rounded-xl border border-black/8 bg-surface-low p-4">
+                  <div className="min-w-0">
+                    <p className="text-[15px] font-semibold">{p.label}</p>
+                    <p className="text-[24px] font-bold leading-tight tabular-nums">{p.n}</p>
+                    <p className="text-[13px] text-on-surface-variant">{p.text}</p>
+                  </div>
+                  <Link href={p.to} className="inline-flex shrink-0 items-center gap-1.5 text-[14px] font-semibold hover:underline">Periksa<Icon name="panah" size={16} /></Link>
                 </li>
               ))}
             </ul>
-          )}
-        </section>
+            <div className="mt-4 border-t border-black/8 pt-4">
+              <p className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[13px] font-semibold ${pendingTotal ? "bg-amber-50 text-amber-900" : "bg-emerald-50 text-emerald-800"}`}>
+                <Icon name="centang" size={14} />{pendingTotal ? `${pendingTotal} hal perlu dicek` : "Semua operasional lancar"}
+              </p>
+              <p className="mt-2 text-[13px] text-on-surface-variant">Terakhir diperbarui: {now} · {scopeLabel}</p>
+            </div>
+          </section>
 
-        <section className="flex flex-col gap-3" aria-labelledby="ev">
-          <h2 id="ev" className="section-title">Event mendatang</h2>
-          {(events.data ?? []).length === 0 ? <p className="text-on-surface-variant">Tidak ada event terjadwal.</p> : (
-            <ul className="lined text-[15px]">
-              {(events.data ?? []).map((e) => (
-                <li key={e.id}>
-                  <Link href={isSuper ? `/admin/event/${e.id}` : "/admin/checkin"} className="flex justify-between gap-4 py-2 hover:bg-surface-low">
-                    <span>{e.title}</span>
-                    <span className="label">{new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" }).format(new Date(e.starts_at))}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+          <section id="habis" aria-labelledby="habis-h" className="card scroll-mt-6 p-5 md:p-6">
+            <h2 id="habis-h" className="text-[19px] font-semibold normal-case">Paket hampir habis</h2>
+            {exp.length === 0 ? <p className="mt-3 text-[15px] text-on-surface-variant">Tidak ada paket yang habis dalam 5 hari.</p> : (
+              <ul className="mt-3 flex flex-col text-[15px]">
+                {exp.slice(0, 8).map((a) => (
+                  <li key={a.id} className="border-t border-black/8 first:border-t-0">
+                    <Link href={`/admin/member/${a.members.id}`} className="flex items-baseline justify-between gap-3 py-2.5 hover:underline">
+                      <span className="min-w-0 truncate">{a.members.name} <span className="text-on-surface-variant">· {a.packages.name}</span></span>
+                      <span className="shrink-0 text-[13px] font-semibold">{a.end_date === today ? "Hari ini" : fmtDate(a.end_date)}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {exp.length > 8 && <p className="mt-2 text-[13px] text-on-surface-variant">dan {exp.length - 8} lainnya</p>}
+          </section>
+
+          <section aria-labelledby="ev" className="card p-5 md:p-6">
+            <h2 id="ev" className="text-[19px] font-semibold normal-case">Event mendatang</h2>
+            {(events.data ?? []).length === 0 ? <p className="mt-3 text-[15px] text-on-surface-variant">Tidak ada event terjadwal.</p> : (
+              <ul className="mt-3 flex flex-col text-[15px]">
+                {(events.data ?? []).map((e) => (
+                  <li key={e.id} className="border-t border-black/8 first:border-t-0">
+                    <Link href={isSuper ? `/admin/event/${e.id}` : "/admin/checkin"} className="flex items-baseline justify-between gap-3 py-2.5 hover:underline">
+                      <span className="min-w-0 truncate">{e.title}</span>
+                      <span className="shrink-0 text-[13px] font-semibold">{new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" }).format(new Date(e.starts_at))}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
       </div>
     </div>
   );

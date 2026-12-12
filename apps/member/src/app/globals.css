@@ -193,3 +193,82 @@ h1, h2, h3 { font-weight: 700; text-transform: uppercase; overflow-wrap: anywher
 /* Placeholder PIN: titik samar supaya terlihat jumlah digitnya */
 .field-input::placeholder { color: var(--on-surface-variant); opacity: .55; }
 .field-pin::placeholder { letter-spacing: .4em; }
+
+@layer components {
+/* ---------- Panel admin ----------
+   Desktop: sidebar gelap tetap di kiri, isi di kanan di atas latar krem.
+   HP & tablet: bilah atas charcoal, sidebar jadi laci yang digeser dari kiri. */
+body:has(.admin-shell) > header { display: none; } /* panel punya logo sendiri di sidebar */
+.admin-shell { min-height: 100dvh; background: var(--surface-low); }
+.admin-main { min-width: 0; }
+.admin-content { max-width: 1360px; margin-inline: auto; padding: 20px 16px 56px; }
+
+.admin-topbar {
+  position: sticky; top: 0; z-index: 30; display: flex; align-items: center;
+  min-height: calc(var(--header-h) + var(--safe-top)); padding: var(--safe-top) 12px 0 20px;
+  background: var(--charcoal); color: #fff;
+}
+.admin-burger { margin-left: auto; display: grid; place-items: center; min-width: 44px; min-height: 44px; border-radius: 10px; color: #fff; }
+.admin-scrim { position: fixed; inset: 0; z-index: 40; border: 0; background: rgba(0, 0, 0, .5); }
+.admin-side {
+  position: fixed; z-index: 50; inset: 0 auto 0 0; width: min(86vw, 300px);
+  display: flex; flex-direction: column; overflow: hidden; padding-top: var(--safe-top);
+  background: var(--charcoal); color: #fff;
+  transform: translateX(-100%); visibility: hidden;
+  transition: transform 240ms var(--ease), visibility 0s linear 240ms;
+}
+.admin-side[data-open="true"] { transform: none; visibility: visible; transition: transform 240ms var(--ease); }
+@media (prefers-reduced-motion: reduce) { .admin-side, .admin-side[data-open="true"] { transition: none; } }
+
+.admin-link {
+  display: flex; align-items: center; gap: 12px; min-height: 42px; padding: 0 12px; border: 0; border-radius: 10px;
+  background: none; color: rgba(255, 255, 255, .72); font: 500 15px/1.2 var(--font-sans); text-align: left; cursor: pointer;
+  transition: background-color 160ms var(--ease), color 160ms var(--ease);
+}
+.admin-link:hover { background: rgba(255, 255, 255, .07); color: #fff; }
+.admin-link[aria-current="page"] { background: rgba(255, 255, 255, .13); color: #fff; font-weight: 600; }
+.admin-side :focus-visible { outline-color: #fff; outline-offset: -2px; }
+
+@media (min-width: 768px) { .admin-content { padding: 32px 32px 64px; } }
+@media (min-width: 1024px) {
+  .admin-shell { display: grid; grid-template-columns: 272px minmax(0, 1fr); }
+  .admin-topbar, .admin-scrim { display: none; }
+  .admin-side { inset: auto; position: sticky; top: 0; width: auto; height: 100dvh; transform: none; visibility: visible; padding-top: 0; transition: none; }
+  .admin-content { padding: 40px 40px 80px; }
+}
+
+/* Kartu putih lembut seperti mockup dasbor */
+.card {
+  background: #fff; border: 1px solid rgba(23, 22, 19, .06); border-radius: 16px;
+  box-shadow: 0 1px 2px rgba(23, 22, 19, .04), 0 8px 24px -12px rgba(23, 22, 19, .10);
+}
+.admin-chip {
+  display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px;
+  border: 1px solid rgba(23, 22, 19, .12); border-radius: 10px; background: #fff; color: var(--on-surface);
+  font: 500 14px/1.2 var(--font-sans);
+}
+select.admin-chip { cursor: pointer; }
+input.admin-chip:focus { outline: none; border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
+.admin-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px;
+  border: 1px solid transparent; border-radius: 10px; font: 600 14px/1.2 var(--font-sans); text-decoration: none;
+  transition: background-color 160ms var(--ease), border-color 160ms var(--ease);
+}
+.admin-btn-dark { background: var(--primary); color: #fff; }
+.admin-btn-outline { background: #fff; color: var(--primary); border-color: rgba(23, 22, 19, .25); }
+@media (hover: hover) {
+  .admin-btn-dark:hover { background: var(--primary-container); }
+  .admin-btn-outline:hover { border-color: var(--primary); }
+}
+.dash-table th {
+  padding: 10px 12px; background: var(--surface-low); color: var(--on-surface-variant);
+  font: 600 11.5px/1.2 var(--font-sans); letter-spacing: .06em; text-transform: uppercase;
+}
+.dash-table th:first-child { border-radius: 10px 0 0 10px; }
+.dash-table th:last-child { border-radius: 0 10px 10px 0; }
+.dash-table td { padding: 14px 12px; border-top: 1px solid rgba(23, 22, 19, .07); font-size: 15px; vertical-align: middle; }
+.dash-table tbody tr:first-child td { border-top: 0; }
+}
+
+/* Judul kartu dasbor: huruf biasa seperti mockup (di luar layer supaya mengalahkan aturan h1-h3 global) */
+.card h2, .card h3 { text-transform: none; }
