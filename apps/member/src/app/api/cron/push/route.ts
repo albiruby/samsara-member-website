@@ -1,7 +1,8 @@
 import { timingSafeEqual } from "node:crypto";
 import { sendDuePush } from "@/lib/push";
 
-// Dipanggil Vercel Cron tiap 5 menit (header Authorization: Bearer CRON_SECRET).
+// Dipanggil pg_cron Supabase tiap 5 menit lewat push_tick() (Authorization: Bearer CRON_SECRET).
+// Bukan Vercel Cron: paket Hobby hanya mengizinkan cron harian.
 export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET;
   const got = Buffer.from(request.headers.get("authorization") ?? "");
