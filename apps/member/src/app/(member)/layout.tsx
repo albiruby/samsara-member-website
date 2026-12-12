@@ -10,7 +10,7 @@ export default function MemberLayout({ children }: LayoutProps<"/">) {
     <>
       <SwRegister />
       <MemberNav badge={<Suspense fallback={null}><UnreadBadge /></Suspense>} />
-      <div className="pb-[calc(60px+var(--safe-bottom))] md:pb-0">{children}</div>
+      <div className="member-shell pb-[calc(60px+var(--safe-bottom))] md:pb-0">{children}</div>
     </>
   );
 }

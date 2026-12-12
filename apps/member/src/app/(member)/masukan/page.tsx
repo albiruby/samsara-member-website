@@ -20,12 +20,12 @@ export default async function MasukanPage() {
   ]);
 
   return (
-    <div className="wrap flex max-w-[760px] flex-col gap-10 pb-12 pt-6 md:pt-12">
+    <div className="wrap flex max-w-[760px] flex-col gap-6 pb-12 pt-6 md:pt-12">
       <header className="flex flex-col gap-2">
         <p className="label label-accent">Dibaca langsung oleh tim Samsara</p>
         <h1 className="page-title">Kirim masukan</h1>
       </header>
-      <ActionForm action={sendFeedback} submit="Kirim masukan" pendingLabel="Mengirim...">
+      <div className="m-card"><ActionForm action={sendFeedback} submit="Kirim masukan" pendingLabel="Mengirim...">
         <div className="grid gap-4 md:grid-cols-2">
           <label className="field"><span className="label">Topik</span>
             <select name="topic" className="field-input" defaultValue="general">
@@ -51,10 +51,10 @@ export default async function MasukanPage() {
           <textarea name="body" rows={5} maxLength={2000} className="field-input !h-auto py-3" /></label>
         <label className="field"><span className="label">Foto <span className="normal-case tracking-normal">(opsional, maks. 4 MB)</span></span>
           <input name="photo" type="file" accept="image/jpeg,image/png,image/webp" className="field-input py-2" /></label>
-      </ActionForm>
+      </ActionForm></div>
 
       {(mine ?? []).length > 0 && (
-        <section className="flex flex-col gap-2" aria-labelledby="riwayat">
+        <section className="m-card flex flex-col gap-2" aria-labelledby="riwayat">
           <h2 id="riwayat" className="section-title">Masukan kamu</h2>
           <ul className="lined">
             {(mine ?? []).map((f) => (

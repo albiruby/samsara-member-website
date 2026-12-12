@@ -29,7 +29,7 @@ export default async function RiwayatPage({ searchParams }: PageProps<"/riwayat"
   ];
 
   return (
-    <div className="wrap flex max-w-[1040px] flex-col gap-10 pb-[calc(48px+var(--safe-bottom))] pt-6 md:pt-12">
+    <div className="wrap flex max-w-[1040px] flex-col gap-6 pb-[calc(48px+var(--safe-bottom))] pt-6 md:pt-12">
       <header className="flex flex-col gap-3">
         <Link href="/beranda" className="label inline-flex min-h-11 w-fit items-center hover:underline">← Beranda</Link>
         <h1 className="page-title">Riwayat</h1>
@@ -42,7 +42,7 @@ export default async function RiwayatPage({ searchParams }: PageProps<"/riwayat"
         <>
           <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
             {tiles.map((t) => (
-              <div key={t.label} className="flex flex-col gap-1 border border-outline-variant bg-white p-4">
+              <div key={t.label} className="m-card flex flex-col gap-1 !p-4">
                 <dt className="label">{t.label}</dt>
                 <dd className="text-[32px] font-extrabold leading-none tabular-nums">{t.value}</dd>
                 {t.sub && <dd className="text-sm text-on-surface-variant">{t.sub}</dd>}
@@ -50,7 +50,7 @@ export default async function RiwayatPage({ searchParams }: PageProps<"/riwayat"
             ))}
           </dl>
 
-          <section aria-labelledby="perpaket" className="flex flex-col gap-2">
+          <section aria-labelledby="perpaket" className="m-card flex flex-col gap-2">
             <h2 id="perpaket" className="section-title">Per paket</h2>
             <ul className="lined">
               {stats.byPackage.map((p) => (
@@ -69,7 +69,7 @@ export default async function RiwayatPage({ searchParams }: PageProps<"/riwayat"
         </>
       )}
 
-      <section aria-labelledby="pemakaian" className="flex flex-col gap-4">
+      <section aria-labelledby="pemakaian" className="m-card flex flex-col gap-4">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
           <h2 id="pemakaian" className="section-title">{picked ? `Riwayat ${picked.name}` : "Riwayat lengkap"}</h2>
           {picked && <Link href="/riwayat" scroll={false} className="text-link">Tampilkan semua paket</Link>}
@@ -80,7 +80,7 @@ export default async function RiwayatPage({ searchParams }: PageProps<"/riwayat"
       </section>
 
       {past.length > 0 && (
-        <section aria-labelledby="lama" className="flex flex-col gap-2">
+        <section aria-labelledby="lama" className="m-card flex flex-col gap-2">
           <h2 id="lama" className="section-title">Paket sebelumnya</h2>
           <ul className="lined">
             {past.map((p) => (

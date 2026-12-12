@@ -13,7 +13,7 @@ function PackageLink({ u }: { u: UsageItem }) {
 // Tabel pemakaian: hari, tanggal, jam, apa yang dipakai, paket, outlet. Di HP jadi daftar bertumpuk.
 export function UsageTable({ items, showPackage = true, empty }: { items: UsageItem[]; showPackage?: boolean; empty: string }) {
   if (!items.length) {
-    return <p className="border border-dashed border-outline-variant p-4 text-sm text-on-surface-variant">{empty}</p>;
+    return <p className="rounded-xl bg-surface-low p-4 text-sm text-on-surface-variant">{empty}</p>;
   }
   return (
     <>

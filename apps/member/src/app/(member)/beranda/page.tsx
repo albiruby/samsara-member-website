@@ -125,15 +125,15 @@ async function HomeBody() {
   return (
     <div className="wrap home-grid">
       {/* Kartu member: gaya .member-card landing di atas band charcoal */}
-      <section id="kartu" aria-label="Kartu member" className="home-card scroll-mt-[calc(var(--header-h)+16px)] bg-charcoal p-4 md:p-5">
-        <div className="bg-surface px-6 pb-7 pt-9 text-center">
+      <section id="kartu" aria-label="Kartu member" className="home-card scroll-mt-[calc(var(--header-h)+16px)] m-card !p-0">
+        <div className="px-6 pb-7 pt-9 text-center">
           {photo ? (
             <div className="mb-[18px] flex justify-center"><Avatar name={member.name} url={photo} size={84} /></div>
           ) : (
             // eslint-disable-next-line @next/next/no-img-element
             <img src="/assets/mark-black.webp" alt="" width={240} height={259} className="mx-auto mb-[18px] h-auto w-11" />
           )}
-          <p className="text-[22px] font-bold uppercase leading-[1.1] lg:text-[26px]">{member.name}</p>
+          <p className="text-[22px] font-bold leading-[1.1] lg:text-[26px]">{member.name}</p>
           <p className="label label-accent mt-2.5">
             {tier ? `${tier.packages.name} · ${tier.outlets.name}${tier.outlets.city ? " " + tier.outlets.city : ""}` : "Member"}
           </p>
@@ -143,9 +143,9 @@ async function HomeBody() {
         </div>
       </section>
 
-      <div className="flex min-w-0 flex-col gap-12">
+      <div className="flex min-w-0 flex-col gap-6">
         <OnboardingCard />
-      <section className="flex flex-col gap-4" aria-labelledby="paket">
+      <section className="m-card flex flex-col gap-4" aria-labelledby="paket">
         <p className="label label-accent">Paket kamu</p>
         <h2 id="paket" className="section-title lg:text-[28px]">Paket aktif</h2>
         {rows.length ? (
@@ -173,7 +173,7 @@ async function HomeBody() {
             ))}
           </ul>
         ) : (
-          <p className="border border-dashed border-outline-variant p-4 text-sm text-on-surface-variant">
+          <p className="rounded-xl bg-surface-low p-4 text-sm text-on-surface-variant">
             Belum ada paket aktif. Paket muncul di sini setelah admin outlet meng-assign-nya untukmu.
           </p>
         )}
@@ -181,7 +181,7 @@ async function HomeBody() {
 
 
         {(nextEvent || (news ?? []).length > 0) && (
-          <section className="flex flex-col gap-4" aria-labelledby="kabar">
+          <section className="m-card flex flex-col gap-4" aria-labelledby="kabar">
             <h2 id="kabar" className="section-title lg:text-[28px]">Kabar untukmu</h2>
             <ul className="lined">
               {nextEvent && (
@@ -209,7 +209,7 @@ async function HomeBody() {
           </section>
         )}
 
-        <section className="flex flex-col gap-4" aria-labelledby="riwayat">
+        <section className="m-card flex flex-col gap-4" aria-labelledby="riwayat">
           <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
             <h2 id="riwayat" className="section-title lg:text-[28px]">Riwayat terbaru</h2>
             {usage.length > 0 && (

@@ -20,8 +20,8 @@ export default async function PengumumanListPage() {
         <h1 className="page-title">Pengumuman</h1>
         <p className="lead">Kabar menu baru, outlet, dan Samsara Group.</p>
       </header>
-      {rows.length === 0 ? <p className="border border-dashed border-outline-variant p-4 text-sm text-on-surface-variant">Belum ada pengumuman.</p> : (
-        <ul className="lined">
+      {rows.length === 0 ? <p className="rounded-xl bg-surface-low p-4 text-sm text-on-surface-variant">Belum ada pengumuman.</p> : (
+        <ul className="m-card !py-1 lined">
           {rows.map((r) => (
             <li key={r.id}>
               <Link href={`/pengumuman/${r.source_id}`} className="flex flex-col gap-1 py-4 hover:bg-surface-low">

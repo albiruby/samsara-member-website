@@ -7,7 +7,7 @@ const timeFmt = new Intl.DateTimeFormat("id-ID", { hour: "2-digit", minute: "2-d
 // Pemakaian dikelompokkan per tanggal (WIB), terbaru di atas.
 export function UsageList({ items, showPackage = true, empty }: { items: UsageItem[]; showPackage?: boolean; empty: string }) {
   if (!items.length) {
-    return <p className="border border-dashed border-outline-variant p-4 text-sm text-on-surface-variant">{empty}</p>;
+    return <p className="rounded-xl bg-surface-low p-4 text-sm text-on-surface-variant">{empty}</p>;
   }
   const groups = new Map<string, UsageItem[]>();
   for (const u of items) {

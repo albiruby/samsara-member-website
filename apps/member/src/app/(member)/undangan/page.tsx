@@ -43,18 +43,18 @@ export default async function UndanganListPage() {
   );
 
   return (
-    <div className="wrap flex max-w-[860px] flex-col gap-10 pb-12 pt-6 md:pt-12">
+    <div className="wrap flex max-w-[860px] flex-col gap-6 pb-12 pt-6 md:pt-12">
       <header className="flex flex-col gap-2">
         <p className="label label-accent">Khusus member yang diundang</p>
         <h1 className="page-title">Undangan</h1>
       </header>
-      <section className="flex flex-col gap-2" aria-labelledby="akan">
+      <section className="m-card flex flex-col gap-2" aria-labelledby="akan">
         <h2 id="akan" className="section-title">Akan datang</h2>
         {upcoming.length === 0 ? <p className="lead">Belum ada undangan. Undangan event baru akan masuk ke inbox kamu.</p>
           : <ul className="lined">{upcoming.map((e) => <Item key={e.id} e={e} />)}</ul>}
       </section>
       {past.length > 0 && (
-        <section className="flex flex-col gap-2" aria-labelledby="lalu">
+        <section className="m-card flex flex-col gap-2" aria-labelledby="lalu">
           <h2 id="lalu" className="section-title">Sebelumnya</h2>
           <ul className="lined text-on-surface-variant">{past.map((e) => <Item key={e.id} e={e} />)}</ul>
         </section>

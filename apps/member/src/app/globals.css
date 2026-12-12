@@ -298,15 +298,15 @@ html:has(.admin-shell)::-webkit-scrollbar-thumb { border-color: var(--surface-lo
    Semua halaman admin memakai kelas bersama (.btn, .field-input, .section-title, kotak ber-border),
    jadi sudut bulat dan garis halus cukup diatur di sini. Di dalam layer components dan dengan
    :where() supaya utilitas Tailwind per elemen (rounded-full, border-primary, dst.) tetap menang. */
-.admin-shell { --outline-variant: #e4dfd4; }
+.admin-shell, .member-shell { --outline-variant: #e4dfd4; }
 
 @layer components {
-  :where(.admin-shell) .btn { border-radius: 10px; font: 600 14px/1.2 var(--font-sans); text-transform: none; letter-spacing: 0; }
-  :where(.admin-shell) .btn-outline { background: #fff; border-color: rgba(23, 22, 19, .25); }
-  :where(.admin-shell) .field-input { border-radius: 10px; font-size: 16px; }
-  :where(.admin-shell) .alert { border-left-width: 1px; border: 1px solid rgba(158, 51, 40, .25); border-radius: 12px; }
-  :where(.admin-shell) .text-link { font: 600 14px/1.4 var(--font-sans); text-transform: none; letter-spacing: 0; text-underline-offset: 4px; }
-  :where(.admin-shell) .label-accent { color: var(--terracotta-text); }
+  :where(.admin-shell, .member-shell) .btn { border-radius: 10px; font: 600 14px/1.2 var(--font-sans); text-transform: none; letter-spacing: 0; }
+  :where(.admin-shell, .member-shell) .btn-outline { background: #fff; border-color: rgba(23, 22, 19, .25); }
+  :where(.admin-shell, .member-shell) .field-input { border-radius: 10px; font-size: 16px; }
+  :where(.admin-shell, .member-shell) .alert { border-left-width: 1px; border: 1px solid rgba(158, 51, 40, .25); border-radius: 12px; }
+  :where(.admin-shell, .member-shell) .text-link { font: 600 14px/1.4 var(--font-sans); text-transform: none; letter-spacing: 0; text-underline-offset: 4px; }
+  :where(.admin-shell, .member-shell) .label-accent { color: var(--terracotta-text); }
 
   /* Kotak ber-border penuh jadi bulat; kotak putih mendapat bayangan halus seperti kartu */
   :where(.admin-shell) [class~="border"]:not([class*="rounded"]) { border-radius: 14px; }
@@ -338,3 +338,19 @@ html:has(.admin-shell)::-webkit-scrollbar-thumb { border-color: var(--surface-lo
   .audit-row, .audit-head { grid-template-columns: 120px 200px minmax(0, 1fr) 130px 90px; grid-template-areas: "time actor act cat det"; }
   .audit-head { display: grid; gap: 16px; }
 }
+
+/* ---------- Gaya lembut area member ----------
+   Sama dengan panel admin: latar krem, satu kartu putih per bagian, isi berupa baris bergaris tipis
+   (bukan kotak di dalam kotak). */
+.member-shell { background: var(--surface-low); min-height: 100dvh; }
+.member-shell .page-title, .member-shell .section-title { text-transform: none; }
+.member-shell .section-title { font-size: 19px; line-height: 1.25; font-weight: 600; }
+.member-shell .lined > * { border-color: var(--outline-variant); }
+.m-card {
+  background: #fff; border: 1px solid var(--outline-variant); border-radius: 16px; padding: 20px;
+  box-shadow: 0 1px 2px rgba(23, 22, 19, .04), 0 8px 24px -14px rgba(23, 22, 19, .12);
+}
+@media (min-width: 768px) { .m-card { padding: 28px; } }
+.m-card .lined > :first-child { border-top: 0; }
+.m-card .lined > :last-child, .m-card.lined > :last-child { border-bottom: 0; }
+.m-card.lined > :first-child { border-top: 0; }

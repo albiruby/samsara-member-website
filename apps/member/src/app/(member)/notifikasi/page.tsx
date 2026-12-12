@@ -20,7 +20,7 @@ export default async function NotifikasiPage() {
   const unread = list.filter((n) => !n.read_at).length;
 
   return (
-    <div className="wrap flex max-w-[760px] flex-col gap-8 pb-12 pt-6 md:pt-12">
+    <div className="wrap flex max-w-[760px] flex-col gap-6 pb-12 pt-6 md:pt-12">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-2">
           <p className="label label-accent">{unread ? `${unread} belum dibaca` : "Semua sudah dibaca"}</p>
@@ -29,8 +29,8 @@ export default async function NotifikasiPage() {
         {unread > 0 && <form action={readAll}><button className="text-link">Tandai semua dibaca</button></form>}
       </header>
 
-      {list.length === 0 && <p className="lead">Belum ada pesan. Info paket, undangan event, dan pengumuman akan muncul di sini.</p>}
-      <ul className="lined">
+      {list.length === 0 && <p className="m-card lead">Belum ada pesan. Info paket, undangan event, dan pengumuman akan muncul di sini.</p>}
+      {list.length > 0 && <ul className="m-card !py-1 lined">
         {list.map((n) => (
           <li key={n.id}>
             <form action={openNotification}>
@@ -48,7 +48,7 @@ export default async function NotifikasiPage() {
             </form>
           </li>
         ))}
-      </ul>
+      </ul>}
     </div>
   );
 }
