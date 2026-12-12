@@ -81,17 +81,11 @@ export default function BerandaPage({ searchParams }: PageProps<"/beranda">) {
   );
 }
 
-// Dipakai selama belum ada outlet yang mengunggah foto. Foto pertama = fallback Suspense.
-const DEFAULT_SLIDES = [
-  { src: "/ambience/lounge-1600.webp", place: "Samsara · Bogor" },
-  { src: "/assets/hero.webp", place: "Samsara · Bogor" },
-  { src: "/assets/strip-svarga-hall.webp", place: "Svarga · Sukabumi" },
-];
-
-// Foto beranda: bergantian dari semua outlet aktif; bila belum ada yang punya foto, pakai foto bawaan.
+// Foto beranda bergantian dari semua outlet; bila daftar kosong, pakai foto lounge bawaan.
 async function HeroPhotos() {
   const slides = await heroPhotos();
-  return <HeroRotator slides={slides.length ? slides : DEFAULT_SLIDES} />;
+  if (!slides.length) return <AmbienceImage photo={PHOTOS.lounge} sizes="100vw" priority />;
+  return <HeroRotator slides={slides} />;
 }
 
 async function Greeting({ searchParams }: { searchParams: PageProps<"/beranda">["searchParams"] }) {

@@ -16,12 +16,30 @@ export async function listOutletPhotos(outletId: string): Promise<{ path: string
 
 export type HeroPhoto = { src: string; place: string };
 
-// Foto beranda: bergantian antar outlet aktif (outlet pertama, kedua, ... lalu ulang). Outlet tanpa foto dilewati.
+// Foto bawaan (5 per outlet) untuk outlet yang belum mengunggah foto. Grove dan Outpace sementara meminjam
+// foto Samsara dan Svarga, jadi keterangannya menyebut lokasi asli foto.
+const SAMSARA = "Samsara · Bogor";
+const SVARGA = "Svarga · Sukabumi";
+const five = (prefix: string, place: string) => [1, 2, 3, 4, 5].map((n) => ({ src: `/hero/${prefix}-${n}.webp`, place }));
+const DEFAULT_PHOTOS: Record<string, HeroPhoto[]> = {
+  Samsara: [{ src: "/ambience/lounge-1600.webp", place: SAMSARA }, ...five("samsara", SAMSARA).slice(1)],
+  Svarga: five("svarga", SVARGA),
+  Grove: five("grove", SAMSARA),
+  Outpace: five("outpace", SVARGA),
+};
+const ORDER = ["Samsara", "Svarga", "Grove", "Outpace"];
+const rank = (name: string) => (ORDER.indexOf(name) + 1) || ORDER.length + 1;
+
+// Foto beranda: bergantian antar outlet (foto pertama tiap outlet, lalu foto kedua, dst). Foto unggahan admin
+// menggantikan foto bawaan outlet tersebut.
 export async function heroPhotos(): Promise<HeroPhoto[]> {
-  const { data } = await adminClient().from("outlets").select("id, name, city").eq("status", "active").order("name");
-  const lists = await Promise.all((data ?? []).map(async (o) => {
+  const { data } = await adminClient().from("outlets").select("id, name, city").in("status", ["active", "coming_soon"]).order("name");
+  const outlets = [...(data ?? [])].sort((a, b) => rank(a.name) - rank(b.name));
+  const lists = await Promise.all(outlets.map(async (o) => {
+    const uploaded = await listOutletPhotos(o.id);
+    if (!uploaded.length) return DEFAULT_PHOTOS[o.name] ?? [];
     const place = o.city ? `${o.name} · ${o.city}` : o.name;
-    return (await listOutletPhotos(o.id)).map((p) => ({ src: p.url, place }));
+    return uploaded.map((p) => ({ src: p.url, place }));
   }));
   const out: HeroPhoto[] = [];
   for (let i = 0; i < MAX_OUTLET_PHOTOS; i++) for (const l of lists) if (l[i]) out.push(l[i]);
