@@ -52,7 +52,7 @@ export default async function PaketDetailPage({ params, searchParams }: PageProp
         </header>
         {justPublished && <p role="status" className="border-l-2 border-[#2f5a34] bg-white px-4 py-3 text-sm font-semibold">Paket diterbitkan. Admin outlet sudah bisa meng-assign versi ini.</p>}
 
-        <dl className="lined text-[15px]">
+        <dl className="card lined px-5 text-[15px]">
           {[
             ["Harga", rupiah(v.price_idr)],
             ["Masa berlaku", durationLabel(v.duration_days)],
@@ -87,7 +87,7 @@ export default async function PaketDetailPage({ params, searchParams }: PageProp
           <p className="-mt-4 text-sm text-on-surface-variant">Arsip: paket tidak bisa di-assign lagi, tetapi member yang sudah punya tetap bisa memakainya.</p>
         )}
 
-        <section className="flex flex-col gap-3" aria-labelledby="riwayat">
+        <section className="card flex flex-col gap-3 p-5 md:p-6" aria-labelledby="riwayat">
           <h2 id="riwayat" className="section-title">Riwayat versi</h2>
           <ul className="lined text-[15px]">
             {versions.map((x) => (

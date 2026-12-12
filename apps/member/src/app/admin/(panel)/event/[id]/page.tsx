@@ -57,7 +57,7 @@ export default async function EventDetailPage({ params }: PageProps<"/admin/even
           <h1 className="page-title">{e.title}</h1>
           <p className="lead">{fmtEventTime(e.starts_at, e.ends_at)}</p>
         </header>
-        <dl className="grid gap-x-8 gap-y-2 text-[15px] md:grid-cols-4">
+        <dl className="card grid gap-x-8 gap-y-2 p-5 text-[15px] md:grid-cols-4">
           {[
             ["Kursi", `${stats.seatsUsed}/${e.seat_quota}`],
             ["Diundang", e.status === "draft" ? "-" : String(invited ?? 0)],
@@ -79,7 +79,7 @@ export default async function EventDetailPage({ params }: PageProps<"/admin/even
               <input type="hidden" name="id" value={e.id} />
             </ActionForm>
           </section>
-          <section className="flex max-w-3xl flex-col gap-4" aria-labelledby="ubah">
+          <section className="card flex max-w-3xl flex-col gap-4 p-5 md:p-6" aria-labelledby="ubah">
             <h2 id="ubah" className="section-title">Ubah draf</h2>
             {/* eslint-disable-next-line @next/next/no-img-element -- gambar dari storage */}
             {image && <img src={image} alt="" className="max-h-48 w-auto self-start" />}
@@ -102,7 +102,7 @@ export default async function EventDetailPage({ params }: PageProps<"/admin/even
       )}
 
       {e.status === "published" && (
-        <section className="grid gap-8 md:grid-cols-2">
+        <section className="card grid gap-8 p-5 md:grid-cols-2 md:p-6">
           <div className="flex flex-col gap-3">
             <h2 className="section-title">Kuota kursi</h2>
             <ActionForm action={setQuota} submit="Simpan kuota">
@@ -127,7 +127,7 @@ export default async function EventDetailPage({ params }: PageProps<"/admin/even
       )}
 
       {e.status !== "draft" && (
-        <section className="grid gap-10 lg:grid-cols-2">
+        <section className="card grid gap-10 p-5 md:p-6 lg:grid-cols-2">
           <div className="flex flex-col gap-2">
             <h2 className="section-title">RSVP hadir ({going.length})</h2>
             <ul className="lined text-[15px]">

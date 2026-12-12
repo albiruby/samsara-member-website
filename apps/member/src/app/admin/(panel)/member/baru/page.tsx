@@ -19,7 +19,7 @@ export default async function UndangMemberPage() {
         <h1 className="page-title">Undang member</h1>
         <p className="lead">Membership hanya lewat undangan. Isi data tamu, lalu tunjukkan QR atau salin link undangannya.</p>
       </header>
-      <InviteForm outlets={outlets} fixedOutlet={fixed} />
+      <div className="card p-5 md:p-6"><InviteForm outlets={outlets} fixedOutlet={fixed} /></div>
     </div>
   );
 }

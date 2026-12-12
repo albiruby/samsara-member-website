@@ -33,7 +33,7 @@ export default async function EventPage() {
         </p>
       </header>
 
-      <section className="flex flex-col gap-2" aria-labelledby="daftar">
+      <section className="card flex flex-col gap-2 p-5 md:p-6" aria-labelledby="daftar">
         <h2 id="daftar" className="section-title">Semua event</h2>
         {events.length === 0 && <p className="text-on-surface-variant">Belum ada event.</p>}
         <ul className="lined">
@@ -51,7 +51,7 @@ export default async function EventPage() {
         </ul>
       </section>
 
-      <section className="flex max-w-3xl flex-col gap-4" aria-labelledby="baru">
+      <section className="card flex max-w-3xl flex-col gap-4 p-5 md:p-6" aria-labelledby="baru">
         <h2 id="baru" className="section-title">Event baru</h2>
         <ActionForm action={saveEvent} submit="Simpan draf"><EventFields opts={opts} /></ActionForm>
       </section>

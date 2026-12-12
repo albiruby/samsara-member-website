@@ -52,7 +52,7 @@ export default async function PembayaranPage() {
         <p className="lead max-w-2xl">Pembayaran tercatat saat paket di-assign. Transfer bank menunggu verifikasi superadmin; paketnya sudah aktif sejak di-assign.</p>
       </header>
 
-      <section className="flex flex-col gap-4" aria-labelledby="menunggu">
+      <section className="card flex flex-col gap-4 p-5 md:p-6" aria-labelledby="menunggu">
         <h2 id="menunggu" className="section-title">Menunggu verifikasi · {waiting.length}</h2>
         {waiting.length === 0 ? (
           <p className="border border-dashed border-outline-variant p-5 text-on-surface-variant">Tidak ada transfer yang menunggu.</p>
@@ -78,7 +78,7 @@ export default async function PembayaranPage() {
         )}
       </section>
 
-      <section className="flex flex-col gap-4" aria-labelledby="riwayat">
+      <section className="card flex flex-col gap-4 p-5 md:p-6" aria-labelledby="riwayat">
         <h2 id="riwayat" className="section-title">Riwayat · 100 terbaru</h2>
         {others.length === 0 ? <p className="text-on-surface-variant">Belum ada pembayaran.</p> : (
           <ul className="lined">

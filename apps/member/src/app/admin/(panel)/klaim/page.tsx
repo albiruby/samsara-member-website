@@ -78,7 +78,7 @@ export default async function KlaimPage({ searchParams }: PageProps<"/admin/klai
         ))}
       </nav>
 
-      <form method="get" action="/admin/klaim" className="flex flex-wrap items-end gap-3" aria-label="Saring log">
+      <form method="get" action="/admin/klaim" className="card flex flex-wrap items-end gap-3 p-4" aria-label="Saring log">
         <input type="hidden" name="outlet" value={outlet.id} />
         <input type="hidden" name="tanggal" value={date} />
         <label className="field min-w-[12rem]"><span className="label">Paket</span>
@@ -102,7 +102,7 @@ export default async function KlaimPage({ searchParams }: PageProps<"/admin/klai
       {logs.length === 0 ? (
         <p className="border border-dashed border-outline-variant p-6 text-on-surface-variant">{paket || kasir ? "Tidak ada log yang cocok dengan filter." : `Belum ada scan di ${outlet.name} pada tanggal ini.`}</p>
       ) : (
-        <ul className="lined">
+        <ul className="card lined px-5">
           {logs.map((l) => (
             <li key={l.id} className={`grid grid-cols-[3.5rem_1fr_auto] items-baseline gap-x-4 gap-y-1 py-4 ${l.cancelled_at ? "opacity-60" : ""}`}>
               <span className="font-mono text-[13px] tabular-nums">{hhmm(l.created_at)}</span>

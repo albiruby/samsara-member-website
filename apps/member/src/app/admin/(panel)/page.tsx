@@ -21,6 +21,8 @@ type ClaimRow = {
 };
 
 const RANGES = [1, 7, 30] as const;
+const shortDate = (iso: string) =>
+  new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Jakarta" }).format(new Date(`${iso}T00:00:00+07:00`));
 const hhmm = (iso: string) =>
   new Intl.DateTimeFormat("id-ID", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Jakarta" }).format(new Date(iso)).replace(".", ":");
 
@@ -95,11 +97,11 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
 
   return (
     <div className="flex flex-col gap-6 lg:gap-8">
-      <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
+      <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4 border-b border-black/8 pb-6">
         <div className="flex min-w-0 flex-col gap-3">
           <h1 className="page-title">Dasbor</h1>
           <div className="flex flex-wrap items-center gap-3">
-            <p className="text-[15px] text-on-surface-variant">{fmtDate(today)}</p>
+            <p className="text-[15px] text-on-surface-variant">{shortDate(today)}</p>
             {isSuper && outlets.length > 1
               ? <Suspense fallback={<span className="admin-chip">{scopeLabel}</span>}><OutletPicker outlets={outlets.map((o) => ({ id: o.id, name: o.name }))} value={picked?.id ?? ""} /></Suspense>
               : <span className="admin-chip">{scopeLabel}</span>}
@@ -116,10 +118,10 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
         </div>
       </header>
 
-      <dl className="grid grid-cols-2 gap-3 md:gap-5 xl:grid-cols-4">
-        <div className="card flex flex-col gap-1 p-5">
+      <dl className="card grid grid-cols-2 overflow-hidden xl:grid-cols-4">
+        <div className="flex flex-col justify-between gap-2 border-b border-r border-black/8 p-5 xl:border-b-0">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <dt className="text-[16px] font-semibold">Klaim {range === 1 ? "hari ini" : `${range} hari`}</dt>
+            <dt className="text-[15px] font-medium">Klaim {range === 1 ? "hari ini" : `${range} hari`}:</dt>
             <nav aria-label="Rentang klaim" className="inline-flex items-center rounded-full bg-black/5 p-0.5 text-[12px] font-semibold">
               {RANGES.map((r) => (
                 <Link key={r} href={href(r)} replace scroll={false} aria-current={r === range ? "true" : undefined}
@@ -127,24 +129,20 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
               ))}
             </nav>
           </div>
-          <dd className="mt-1 font-sans text-[34px] font-bold leading-none tabular-nums">{claimsByRange[range]}</dd>
-          <p className="text-[14px] text-on-surface-variant">{claimsByRange[range] ? "Klaim berhasil dan tercatat" : range === 1 ? "Belum ada klaim hari ini" : `Belum ada klaim dalam ${range} hari`}</p>
+          <dd className="text-[40px] font-bold leading-none tabular-nums">{claimsByRange[range]}</dd>
         </div>
-        <div className="card flex flex-col gap-1 p-5">
-          <dt className="text-[16px] font-semibold">Kunjungan hari ini</dt>
-          <dd className="mt-1 text-[34px] font-bold leading-none tabular-nums">{sum("visits", rows)}</dd>
-          <p className="text-[14px] text-on-surface-variant">{sum("visits", rows) ? "Member yang datang hari ini" : "Menunggu kedatangan member"}</p>
+        <div className="flex flex-col justify-between gap-2 border-b border-black/8 p-5 xl:border-b-0 xl:border-r">
+          <dt className="text-[15px] font-medium">Kunjungan hari ini:</dt>
+          <dd className="text-[40px] font-bold leading-none tabular-nums">{sum("visits", rows)}</dd>
         </div>
-        <Link href="/admin/member" className="card flex flex-col gap-1 p-5 transition-shadow hover:shadow-md">
-          <dt className="text-[16px] font-semibold">Member aktif</dt>
-          <dd className="mt-1 text-[34px] font-bold leading-none tabular-nums">{members.count ?? 0}</dd>
-          <p className="text-[14px] text-on-surface-variant">{members.count ?? 0} member terdaftar aktif</p>
+        <Link href="/admin/member" className="flex flex-col justify-between gap-2 border-r border-black/8 p-5 transition-colors hover:bg-black/[.02]">
+          <dt className="text-[15px] font-medium">Member aktif:</dt>
+          <dd className="text-[40px] font-bold leading-none tabular-nums">{members.count ?? 0}</dd>
         </Link>
-        <div className="card flex flex-col gap-1 p-5">
-          <dt className="text-[16px] font-semibold">Ditolak hari ini</dt>
-          <dd className="mt-1 text-[34px] font-bold leading-none tabular-nums">{sum("rejected", rows)}</dd>
-          <p className="text-[14px] text-on-surface-variant">{sum("rejected", rows) ? "Lihat alasannya di log klaim" : "Tidak ada klaim ditolak"}</p>
-        </div>
+        <Link href="/admin/klaim" className="flex flex-col justify-between gap-2 p-5 transition-colors hover:bg-black/[.02]">
+          <dt className="text-[15px] font-medium">Ditolak hari ini:</dt>
+          <dd className="text-[40px] font-bold leading-none tabular-nums">{sum("rejected", rows)}</dd>
+        </Link>
       </dl>
 
       <div className="grid gap-6 lg:gap-8 xl:grid-cols-[minmax(0,1fr)_360px] xl:items-start">
@@ -176,10 +174,12 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
               <Link href="/admin/klaim" className="text-[14px] font-semibold underline underline-offset-4">Lihat semua</Link>
             </div>
             {claims.length === 0 ? (
-              <div className="flex flex-col items-center gap-1 px-4 py-10 text-center">
-                <Icon name="inbox" size={30} className="text-on-surface-variant" />
-                <p className="mt-2 font-semibold">Belum ada riwayat klaim hari ini ({fmtDate(today)})</p>
-                <p className="text-[14px] text-on-surface-variant">Menunggu aktivitas scan member di outlet</p>
+              <div className="mt-4 flex items-center gap-4 border-t border-black/8 pt-5">
+                <span className="grid size-12 shrink-0 place-items-center rounded-xl border border-black/10 text-on-surface-variant"><Icon name="scan" size={22} /></span>
+                <p className="min-w-0">
+                  <span className="block font-semibold">Belum ada riwayat klaim hari ini ({fmtDate(today)})</span>
+                  <span className="block text-[14px] text-on-surface-variant">Menunggu aktivitas scan member di outlet</span>
+                </p>
               </div>
             ) : (
               <div className="mt-4 overflow-x-auto">
@@ -225,24 +225,22 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
               </div>
               <span className="rounded-full bg-black/5 px-3 py-1 text-[12px] font-semibold">{pendingTotal} tertunda</span>
             </div>
-            <ul className="mt-4 flex flex-col gap-3">
-              {pending.map((p) => (
-                <li key={p.label} className="flex items-center justify-between gap-3 rounded-xl border border-black/8 bg-surface-low p-4">
-                  <div className="min-w-0">
-                    <p className="text-[15px] font-semibold">{p.label}</p>
-                    <p className="text-[24px] font-bold leading-tight tabular-nums">{p.n}</p>
-                    <p className="text-[13px] text-on-surface-variant">{p.text}</p>
-                  </div>
-                  <Link href={p.to} className="inline-flex shrink-0 items-center gap-1.5 text-[14px] font-semibold hover:underline">Periksa<Icon name="panah" size={16} /></Link>
-                </li>
-              ))}
-            </ul>
-            <div className="mt-4 border-t border-black/8 pt-4">
-              <p className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[13px] font-semibold ${pendingTotal ? "bg-amber-50 text-amber-900" : "bg-emerald-50 text-emerald-800"}`}>
-                <Icon name="centang" size={14} />{pendingTotal ? `${pendingTotal} hal perlu dicek` : "Semua operasional lancar"}
+            <div className="mt-4 overflow-hidden rounded-xl border border-black/10">
+              <ul className="divide-y divide-black/8">
+                {pending.map((p) => (
+                  <li key={p.label}>
+                    <Link href={p.to} className="flex items-center justify-between gap-3 px-4 py-3.5 text-[15px] font-medium transition-colors hover:bg-black/[.03]">
+                      <span className="min-w-0">{p.label} <span className="text-on-surface-variant">· {p.n}</span></span>
+                      <Icon name="panah" size={18} className="shrink-0" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              <p className={`flex items-center gap-2 px-4 py-3 text-[15px] font-medium ${pendingTotal ? "bg-amber-50 text-amber-900" : "bg-emerald-50 text-emerald-800"}`}>
+                <Icon name="centang" size={18} />{pendingTotal ? `${pendingTotal} hal perlu dicek` : "Semua operasional lancar"}
               </p>
-              <p className="mt-2 text-[13px] text-on-surface-variant">Terakhir diperbarui: {now} · {scopeLabel}</p>
             </div>
+            <p className="mt-3 text-[13px] text-on-surface-variant">Terakhir diperbarui: {now} · {scopeLabel}</p>
           </section>
 
           <section id="habis" aria-labelledby="habis-h" className="card scroll-mt-6 p-5 md:p-6">
@@ -263,7 +261,10 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
           </section>
 
           <section aria-labelledby="ev" className="card p-5 md:p-6">
-            <h2 id="ev" className="text-[19px] font-semibold normal-case">Event mendatang</h2>
+            <div className="flex items-center justify-between gap-3">
+              <h2 id="ev" className="text-[19px] font-semibold normal-case">Event mendatang</h2>
+              {isSuper && <Link href="/admin/event" className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-on-surface-variant hover:text-on-surface"><Icon name="tambah" size={16} />Buat event</Link>}
+            </div>
             {(events.data ?? []).length === 0 ? <p className="mt-3 text-[15px] text-on-surface-variant">Tidak ada event terjadwal.</p> : (
               <ul className="mt-3 flex flex-col text-[15px]">
                 {(events.data ?? []).map((e) => (

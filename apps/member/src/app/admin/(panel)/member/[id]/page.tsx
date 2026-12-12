@@ -4,7 +4,8 @@ import { notFound } from "next/navigation";
 import { formatPhone } from "@/lib/phone";
 import { canManageOutlet, requireStaff } from "@/lib/staff";
 import { adminClient } from "@/lib/supabase/admin";
-import { memberStatus, STATUS_STYLE, type TokenRow } from "../status";
+import { memberStatus, type MemberStatus, type TokenRow } from "../status";
+import { Icon } from "../../admin-icons";
 import { fmtDate } from "@/lib/dates";
 import { rupiah } from "@/lib/packages";
 import { ActionForm } from "@/components/action-form";
@@ -35,6 +36,11 @@ const ASG_STATUS: Record<Assignment["status"], string> = {
 };
 const METHOD: Record<string, string> = { cash: "Tunai", qris: "QRIS", card: "Kartu", bank_transfer: "Transfer", complimentary: "Komplimen", gateway: "Online" };
 const PAY_STATUS: Record<string, string> = { awaiting_verification: "menunggu verifikasi", rejected: "ditolak", refunded: "dikembalikan" };
+
+const STATUS_PILL: Record<MemberStatus["kind"], string> = {
+  active: "bg-emerald-50 text-emerald-800", pending: "bg-amber-50 text-amber-900", expired: "bg-red-50 text-error",
+};
+const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("") || "?";
 
 const fmt = (d: string, time = false) => new Intl.DateTimeFormat("id-ID", {
   day: "numeric", month: "long", year: "numeric", ...(time ? { hour: "2-digit", minute: "2-digit" } : {}), timeZone: "Asia/Jakarta",
@@ -68,14 +74,26 @@ export default async function MemberDetailPage({ params, searchParams }: PagePro
   const past = byDate.filter((a) => a.status !== "active" && a.status !== "scheduled");
 
   return (
-    <div className="grid gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
-      <div className="flex flex-col gap-6">
-        <Link href="/admin/member" className="text-link self-start !min-h-0">← Semua member</Link>
-        <header className="flex flex-col gap-2">
-          <p className={`label ${STATUS_STYLE[st.kind]}`}>{st.label}</p>
-          <h1 className="page-title">{m.name}</h1>
-        </header>
-        <dl className="lined text-[15px]">
+    <div className="flex flex-col gap-8">
+      <Link href="/admin/member" className="text-link inline-flex items-center gap-2 self-start !min-h-0 no-underline hover:underline"><Icon name="panah" size={16} className="rotate-180" />Semua member</Link>
+      <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
+        <div className="flex min-w-0 items-center gap-5">
+          <span aria-hidden="true" className="grid size-[76px] shrink-0 place-items-center rounded-full bg-charcoal text-[28px] font-bold text-white">{initials(m.name)}</span>
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <div className="flex flex-wrap items-center gap-3">
+              <h1 className="page-title">{m.name}</h1>
+              <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[13px] font-semibold ${STATUS_PILL[st.kind]}`}><span className="size-1.5 rounded-full bg-current" />{st.label}</span>
+            </div>
+            <p className="text-[15px] text-on-surface-variant">{m.outlets ? `${m.outlets.name}${m.outlets.city ? " · " + m.outlets.city : ""} · ` : ""}{formatPhone(m.phone)}</p>
+          </div>
+        </div>
+        {m.account_status === "active" && <Link href={`/admin/member/${m.id}/paket`} className="btn btn-dark !w-auto px-6"><Icon name="tambah" size={18} />Assign paket</Link>}
+      </header>
+
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:items-start lg:gap-8">
+      <section className="card p-5 md:p-6" aria-labelledby="profil">
+        <h2 id="profil" className="section-title">Detail profil</h2>
+        <dl className="mt-3 text-[15px]">
           {[
             ["Nomor HP", formatPhone(m.phone)],
             ["Outlet", m.outlets ? `${m.outlets.name}${m.outlets.city ? " · " + m.outlets.city : ""}` : "-"],
@@ -86,22 +104,22 @@ export default async function MemberDetailPage({ params, searchParams }: PagePro
             ["Membership", m.membership_valid_until ? `Berlaku s.d. ${fmtDate(m.membership_valid_until)}` : "Tanpa batas"],
             ...(locked ? [["Login", guard?.hard_locked_at ? "Terkunci, perlu reset PIN" : "Terkunci sementara (15 menit)"]] : []),
           ].map(([k, v]) => (
-            <div key={k} className="grid grid-cols-[120px_1fr] gap-4 py-3 md:grid-cols-[150px_1fr]">
-              <dt className="label pt-0.5">{k}</dt><dd>{v}</dd>
+            <div key={k} className="grid grid-cols-[120px_1fr] gap-4 border-t border-black/8 py-3.5 first:border-t-0 md:grid-cols-[150px_1fr]">
+              <dt className="text-on-surface-variant">{k}</dt><dd className="font-medium">{v}</dd>
             </div>
           ))}
         </dl>
-      </div>
+      </section>
 
-      <div className="flex flex-col gap-10">
+      <div className="flex flex-col gap-6">
         {st.kind !== "active" && (
-          <section className="flex flex-col gap-4" aria-labelledby="undangan">
+          <section className="card flex flex-col gap-4 p-5 md:p-6" aria-labelledby="undangan">
             <h2 id="undangan" className="section-title">Undangan</h2>
             <Reissue memberId={m.id} pending={st.kind === "pending"} />
           </section>
         )}
         {m.activated_at && m.account_status === "active" && (
-          <section className="flex flex-col gap-3" aria-labelledby="pin">
+          <section className="card flex flex-col gap-3 p-5 md:p-6" aria-labelledby="pin">
             <h2 id="pin" className="section-title">Reset PIN</h2>
             <p className="text-[15px] text-on-surface-variant">
               Untuk member yang lupa PIN atau terkunci. Cek identitasnya dulu (kartu identitas atau hadir langsung di outlet).
@@ -116,7 +134,7 @@ export default async function MemberDetailPage({ params, searchParams }: PagePro
             </ActionForm>
           </section>
         )}
-        <section className="flex flex-col gap-4" aria-labelledby="paket">
+        <section className="card flex flex-col gap-4 p-5 md:p-6" aria-labelledby="paket">
           <div className="flex items-center justify-between gap-4">
             <h2 id="paket" className="section-title">Paket</h2>
             {m.account_status === "active" && <Link href={`/admin/member/${m.id}/paket`} className="btn btn-dark !w-auto px-6">Assign paket</Link>}
@@ -138,7 +156,7 @@ export default async function MemberDetailPage({ params, searchParams }: PagePro
         </section>
 
         {isSuper && (
-          <section className="flex flex-col gap-4" aria-labelledby="ubah">
+          <section className="card flex flex-col gap-4 p-5 md:p-6" aria-labelledby="ubah">
             <h2 id="ubah" className="section-title">Ubah data</h2>
             <ActionForm action={updateMember} submit="Simpan data" className="grid gap-4 md:grid-cols-2">
               <input type="hidden" name="id" value={m.id} />
@@ -157,7 +175,7 @@ export default async function MemberDetailPage({ params, searchParams }: PagePro
         )}
 
         {isSuper && m.activated_at && (
-          <section className="flex flex-col gap-3" aria-labelledby="blokir">
+          <section className="card flex flex-col gap-3 p-5 md:p-6" aria-labelledby="blokir">
             <h2 id="blokir" className="section-title">{m.account_status === "active" ? "Blokir member" : "Aktifkan member"}</h2>
             <p className="text-[15px] text-on-surface-variant">
               {m.account_status === "active"
@@ -175,6 +193,7 @@ export default async function MemberDetailPage({ params, searchParams }: PagePro
             </ActionForm>
           </section>
         )}
+      </div>
       </div>
     </div>
   );

@@ -45,7 +45,7 @@ export default async function AuditPage({ searchParams }: PageProps<"/admin/audi
         ))}
       </nav>
       {rows.length === 0 && <p className="text-on-surface-variant">Tidak ada catatan.</p>}
-      <ul className="lined text-[15px]">
+      <ul className="card lined px-5 text-[15px]">
         {rows.map((r) => (
           <li key={r.id} className="grid gap-1 py-3 md:grid-cols-[170px_160px_1fr] md:gap-4">
             <span className="font-mono text-sm">{fmtWib(r.created_at)}</span>

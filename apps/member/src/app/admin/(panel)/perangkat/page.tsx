@@ -63,7 +63,7 @@ export default async function PerangkatPage() {
         )}
       </section>
 
-      <section className="flex flex-col gap-4" aria-labelledby="daftar">
+      <section className="card flex flex-col gap-4 p-5 md:p-6" aria-labelledby="daftar">
         <h2 id="daftar" className="section-title">Perangkat terdaftar</h2>
         {rows.length === 0 && <p className="text-on-surface-variant">Belum ada perangkat.</p>}
         <ul className="lined">

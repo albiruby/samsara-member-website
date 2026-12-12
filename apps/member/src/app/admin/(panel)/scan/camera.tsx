@@ -72,7 +72,7 @@ export function Camera({ active, onRead }: { active: boolean; onRead: (text: str
   }, [active]);
 
   return (
-    <div className="relative aspect-square w-full overflow-hidden bg-charcoal md:aspect-[4/3]">
+    <div className="relative aspect-square w-full overflow-hidden rounded-2xl bg-charcoal md:aspect-[4/3]">
       <video ref={video} muted playsInline className="size-full object-cover" aria-label="Kamera scan QR member" />
       {/* Bingkai bidik */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-[14%] border-2 border-white/80 md:inset-x-[24%] md:inset-y-[12%]" />

@@ -47,12 +47,12 @@ export default async function MenuPage({ searchParams }: PageProps<"/admin/menu"
       </section>
 
       {items.length === 0 ? (
-        <p className="border border-dashed border-outline-variant p-6 text-on-surface-variant">Belum ada menu di {outlet.name}.</p>
+        <p className="rounded-2xl border border-dashed border-outline-variant p-6 text-on-surface-variant">Belum ada menu di {outlet.name}.</p>
       ) : (
         <div className="grid gap-8 lg:grid-cols-2 lg:gap-x-12">
           {[...groups].map(([cat, rows]) => (
-            <section key={cat} className="flex flex-col gap-2">
-              <h2 className="label">{cat} · {rows.length}</h2>
+            <section key={cat} className="card flex flex-col gap-2 p-5 md:p-6">
+              <h2 className="flex items-center gap-2.5 text-[17px] font-semibold normal-case">{cat}<span className="rounded-full bg-black/5 px-2.5 py-0.5 text-[12px] font-semibold tabular-nums">{rows.length}</span></h2>
               <div className="lined">{rows.map((i) => <MenuRow key={i.id} item={i} categories={categories} />)}</div>
             </section>
           ))}

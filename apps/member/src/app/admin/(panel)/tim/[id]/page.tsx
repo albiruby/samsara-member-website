@@ -48,7 +48,7 @@ export default async function AkunTimPage({ params }: PageProps<"/admin/tim/[id]
           </p>
           <h1 className="page-title">{a.name}</h1>
         </header>
-        <dl className="lined text-[15px]">
+        <dl className="card lined px-5 text-[15px]">
           {[
             ["Peran", ROLE_LABEL[a.role]],
             ["Outlet", a.outlets ? outletLabel(a.outlets) : "Semua outlet"],
@@ -62,7 +62,7 @@ export default async function AkunTimPage({ params }: PageProps<"/admin/tim/[id]
           ))}
         </dl>
         {recent.length > 0 && (
-          <section className="flex flex-col gap-2">
+          <section className="card flex flex-col gap-2 p-5 md:p-6">
             <h2 className="label label-accent">Shift kasir terakhir</h2>
             <ul className="lined text-sm">
               {recent.map((s) => (
@@ -74,7 +74,7 @@ export default async function AkunTimPage({ params }: PageProps<"/admin/tim/[id]
       </div>
 
       <div className="flex flex-col gap-10">
-        <section className="flex flex-col gap-4" aria-labelledby="data">
+        <section className="card flex flex-col gap-4 p-5 md:p-6" aria-labelledby="data">
           <h2 id="data" className="section-title">Data akun</h2>
           <ActionForm action={updateStaff} submit="Simpan" className="grid gap-4 md:grid-cols-2">
             <input type="hidden" name="id" value={a.id} />
@@ -92,7 +92,7 @@ export default async function AkunTimPage({ params }: PageProps<"/admin/tim/[id]
         </section>
 
         {a.role !== "staff" && a.email && a.status === "active" && (
-          <section className="flex flex-col gap-3" aria-labelledby="pw">
+          <section className="card flex flex-col gap-3 p-5 md:p-6" aria-labelledby="pw">
             <h2 id="pw" className="section-title">{a.auth_user_id ? "Reset password" : "Link aktivasi"}</h2>
             <p className="text-[15px] text-on-surface-variant">
               {a.auth_user_id
@@ -106,7 +106,7 @@ export default async function AkunTimPage({ params }: PageProps<"/admin/tim/[id]
         )}
 
         {a.role === "superadmin" && a.auth_user_id && !self && (
-          <section className="flex flex-col gap-3" aria-labelledby="mfa">
+          <section className="card flex flex-col gap-3 p-5 md:p-6" aria-labelledby="mfa">
             <h2 id="mfa" className="section-title">Reset 2FA</h2>
             <p className="text-[15px] text-on-surface-variant">Untuk HP authenticator yang hilang. Pastikan identitas pemilik akun sebelum mereset.</p>
             <ActionForm action={resetMfa} submit="Reset 2FA" variant="outline" confirm={`Reset 2FA ${a.name}? Authenticator lama berhenti berlaku.`}>
@@ -116,7 +116,7 @@ export default async function AkunTimPage({ params }: PageProps<"/admin/tim/[id]
         )}
 
         {a.role !== "superadmin" && (
-          <section className="flex flex-col gap-3" aria-labelledby="pin">
+          <section className="card flex flex-col gap-3 p-5 md:p-6" aria-labelledby="pin">
             <h2 id="pin" className="section-title">PIN kasir</h2>
             <p className="text-[15px] text-on-surface-variant">Dipakai untuk masuk shift di perangkat kasir. Ketik bersama pemilik akun; jangan dicatat.</p>
             <ActionForm action={setSwitchPin} submit="Simpan PIN" className="grid gap-4 md:grid-cols-2">
@@ -130,7 +130,7 @@ export default async function AkunTimPage({ params }: PageProps<"/admin/tim/[id]
         )}
 
         {locked && (
-          <section className="flex flex-col gap-3" aria-labelledby="kunci">
+          <section className="card flex flex-col gap-3 p-5 md:p-6" aria-labelledby="kunci">
             <h2 id="kunci" className="section-title">Login terkunci</h2>
             <p className="text-[15px] text-on-surface-variant">Terlalu banyak password atau PIN salah. Buka kunci setelah memastikan ini pemilik akun.</p>
             <ActionForm action={unlockStaff} submit="Buka kunci" variant="outline">
@@ -140,7 +140,7 @@ export default async function AkunTimPage({ params }: PageProps<"/admin/tim/[id]
         )}
 
         {!self && (
-          <section className="flex flex-col gap-3" aria-labelledby="status">
+          <section className="card flex flex-col gap-3 p-5 md:p-6" aria-labelledby="status">
             <h2 id="status" className="section-title">{a.status === "active" ? "Nonaktifkan akun" : "Aktifkan lagi"}</h2>
             <p className="text-[15px] text-on-surface-variant">
               {a.status === "active"

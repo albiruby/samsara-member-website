@@ -71,12 +71,12 @@ export default async function PengumumanPage() {
         <p className="lead max-w-2xl">Masuk ke inbox aplikasi member. Pengumuman yang ditarik hilang dari inbox, termasuk yang belum dibaca.</p>
       </header>
 
-      <section className="flex max-w-3xl flex-col gap-4" aria-labelledby="baru">
+      <section className="card flex max-w-3xl flex-col gap-4 p-5 md:p-6" aria-labelledby="baru">
         <h2 id="baru" className="section-title">Pengumuman baru</h2>
         <ActionForm action={saveAnnouncement} submit="Simpan"><Fields opts={opts} /></ActionForm>
       </section>
 
-      <section className="flex flex-col gap-4" aria-labelledby="daftar">
+      <section className="card flex flex-col gap-4 p-5 md:p-6" aria-labelledby="daftar">
         <h2 id="daftar" className="section-title">Riwayat</h2>
         {list.length === 0 && <p className="text-on-surface-variant">Belum ada pengumuman.</p>}
         <ul className="lined">

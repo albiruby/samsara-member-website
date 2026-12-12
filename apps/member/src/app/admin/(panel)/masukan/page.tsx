@@ -54,7 +54,7 @@ export default async function AdminMasukanPage({ searchParams }: PageProps<"/adm
             className="label border border-outline-variant px-4 py-2.5 aria-[current=page]:border-primary aria-[current=page]:bg-primary aria-[current=page]:text-white">{l}</Link>
         ))}
       </nav>
-      <form method="get" action="/admin/masukan" className="flex flex-wrap items-end gap-3" aria-label="Saring masukan">
+      <form method="get" action="/admin/masukan" className="card flex flex-wrap items-end gap-3 p-4" aria-label="Saring masukan">
         <input type="hidden" name="status" value={filter} />
         <label className="field min-w-[11rem]"><span className="label">Topik</span>
           <select name="topik" defaultValue={topic} className="field-input"><option value="">Semua topik</option>
@@ -70,7 +70,7 @@ export default async function AdminMasukanPage({ searchParams }: PageProps<"/adm
         <span className="ml-auto self-center"><ExportLink name="masukan" label="Unduh semua (CSV)" /></span>
       </form>
       {rows.length === 0 && <p className="text-on-surface-variant">Tidak ada masukan di sini.</p>}
-      <ul className="lined">
+      <ul className="card lined px-5">
         {rows.map((f) => (
           <li key={f.id} className="grid gap-4 py-6 lg:grid-cols-2 lg:gap-10">
             <div className="flex flex-col gap-2">
