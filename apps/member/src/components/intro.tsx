@@ -12,12 +12,13 @@ const OUTLETS = [
   { file: "grove", name: "Grove", w: 360, h: 112 },
   { file: "outpace", name: "Outpace", w: 360, h: 132 },
 ];
+// Tanpa foto bertulisan: kolom intro sempit (potret), jadi tulisan pasti terpotong.
 const PANELS = [
-  { file: "kaca-patri", pos: "50% 40%" },
-  { file: "fasad", pos: "40% 40%" },
-  { file: "lounge", pos: "60% 55%" },
+  { src: "/ambience/kaca-patri-800.webp", pos: "50% 40%" },
+  { src: "/assets/strip-samsara-bar.webp", pos: "50% 50%" },
+  { src: "/assets/strip-svarga-hall.webp", pos: "50% 50%" },
 ];
-const SHOW_MS = 4300;
+const SHOW_MS = 2800; // + tirai 700 ms = 3,5 dtk sampai halaman terbuka
 
 // Intro singkat: kolase foto suasana + logo outlet. Ketuk untuk melewati.
 export function Intro() {
@@ -41,9 +42,9 @@ export function Intro() {
     <div className="intro" role="presentation" aria-hidden="true" onClick={skip}>
       <div className="intro-panels">
         {PANELS.map((p, i) => (
-          <div key={p.file} style={{ animationDelay: `${i * 170}ms` }}>
+          <div key={p.src} style={{ animationDelay: `${i * 110}ms` }}>
             {/* eslint-disable-next-line @next/next/no-img-element -- aset statis kecil */}
-            <img src={`/ambience/${p.file}-800.webp`} alt="" style={{ objectPosition: p.pos, animationDelay: `${i * 170}ms` }} />
+            <img src={p.src} alt="" style={{ objectPosition: p.pos, animationDelay: `${i * 110}ms` }} />
           </div>
         ))}
       </div>
@@ -54,7 +55,7 @@ export function Intro() {
         <div className="intro-rule" />
         <ul className="intro-logos">
           {OUTLETS.map((o, i) => (
-            <li key={o.file} style={{ animationDelay: `${2000 + i * 280}ms` }}>
+            <li key={o.file} style={{ animationDelay: `${1300 + i * 170}ms` }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={`/assets/${o.file}-white.webp`} alt="" width={o.w} height={o.h} />
             </li>
