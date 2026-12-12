@@ -354,3 +354,35 @@ html:has(.admin-shell)::-webkit-scrollbar-thumb { border-color: var(--surface-lo
 .m-card .lined > :first-child { border-top: 0; }
 .m-card .lined > :last-child, .m-card.lined > :last-child { border-bottom: 0; }
 .m-card.lined > :first-child { border-top: 0; }
+
+/* ---------- Intro pembuka ----------
+   Tampil sekali per sesi (lihat INTRO_GATE di components/intro.tsx): kolase foto suasana + logo outlet. */
+.intro { display: none; }
+html[data-intro="1"] .intro, html[data-intro="out"] .intro {
+  position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; overflow: hidden;
+  background: var(--charcoal); color: #fff; cursor: pointer;
+}
+html[data-intro="1"] { overflow: hidden; }
+html[data-intro="out"] .intro { opacity: 0; transition: opacity 400ms ease; pointer-events: none; }
+.intro-panels { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; }
+.intro-panels img {
+  width: 100%; height: 100%; object-fit: cover; opacity: 0; transform: scale(1.12);
+  animation: intro-panel 2400ms cubic-bezier(.22, 1, .36, 1) forwards;
+}
+.intro-panels::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgba(23,22,19,.82) 0%, rgba(23,22,19,.55) 55%, rgba(23,22,19,.8) 100%); }
+.intro-center {
+  position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 14px;
+  width: min(86vw, 520px); padding-bottom: var(--safe-bottom, 0px);
+}
+.intro-mark { width: 56px; height: auto; opacity: 0; animation: intro-rise 700ms cubic-bezier(.22, 1, .36, 1) 250ms forwards; }
+.intro-line { font: 500 12px/1.4 var(--font-mono); text-transform: uppercase; letter-spacing: .3em; color: rgba(255,255,255,.85); opacity: 0; animation: intro-rise 700ms cubic-bezier(.22, 1, .36, 1) 450ms forwards; }
+.intro-logos { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 18px 28px; margin-top: 22px; padding-top: 22px; border-top: 1px solid rgba(255,255,255,.22); width: 100%; }
+.intro-logos li { opacity: 0; animation: intro-rise 600ms cubic-bezier(.22, 1, .36, 1) forwards; }
+.intro-logos img { height: 26px; width: auto; }
+@media (min-width: 768px) { .intro-center { width: min(86vw, 680px); } .intro-mark { width: 72px; } .intro-logos img { height: 32px; } .intro-logos { gap: 20px 32px; } }
+@keyframes intro-panel { 0% { opacity: 0; transform: scale(1.12); } 30% { opacity: .9; } 100% { opacity: .9; transform: scale(1); } }
+@keyframes intro-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .intro-panels img, .intro-mark, .intro-line, .intro-logos li { animation: none; opacity: 1; transform: none; }
+  .intro-panels img { opacity: .9; }
+}

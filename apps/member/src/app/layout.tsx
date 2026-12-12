@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Montserrat, Roboto_Mono } from "next/font/google";
 import { HeaderLabel } from "@/components/header-label";
+import { INTRO_GATE, Intro } from "@/components/intro";
 import { Suspense } from "react";
 import "./globals.css";
 
@@ -24,8 +25,10 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="id" className={`${montserrat.variable} ${robotoMono.variable}`}>
+    <html lang="id" className={`${montserrat.variable} ${robotoMono.variable}`} suppressHydrationWarning>
       <body className="min-h-dvh">
+        <script dangerouslySetInnerHTML={{ __html: INTRO_GATE }} />
+        <Intro />
         {/* Bar atas = header landing saat di-scroll: charcoal + logo putih */}
         <header className="sticky top-0 z-10 bg-charcoal text-white" style={{ paddingTop: "var(--safe-top)" }}>
           <div className="wrap flex h-[var(--header-h)] items-center">

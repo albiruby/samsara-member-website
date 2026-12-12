@@ -14,6 +14,8 @@ import { UsageTable } from "../riwayat/usage-table";
 import { adminClient } from "@/lib/supabase/admin";
 import { sessionClient } from "@/lib/supabase/server";
 import { LogoutButton, MemberQr } from "./member-qr";
+import { heroPhotos } from "@/lib/outlet-photos";
+import { HeroRotator } from "./hero-rotator";
 
 export const metadata: Metadata = { title: "Beranda · Samsara Membership" };
 
@@ -65,7 +67,7 @@ export default function BerandaPage({ searchParams }: PageProps<"/beranda">) {
     <>
       {/* Foto suasana statis, jadi tampil seketika; sapaan menyusul */}
       <section className="ambience home-hero">
-        <AmbienceImage photo={PHOTOS.lounge} sizes="100vw" priority />
+        <Suspense fallback={<AmbienceImage photo={PHOTOS.lounge} sizes="100vw" priority />}><HeroPhotos /></Suspense>
         <div className="ambience-text wrap">
           <Suspense fallback={<p className="label !text-warm-sand">Beranda</p>}>
             <Greeting searchParams={searchParams} />
@@ -77,6 +79,13 @@ export default function BerandaPage({ searchParams }: PageProps<"/beranda">) {
       </Suspense>
     </>
   );
+}
+
+// Foto beranda: bergantian dari semua outlet aktif; bila belum ada yang punya foto, pakai foto lounge bawaan.
+async function HeroPhotos() {
+  const slides = await heroPhotos();
+  if (!slides.length) return <AmbienceImage photo={PHOTOS.lounge} sizes="100vw" priority />;
+  return <HeroRotator slides={slides} />;
 }
 
 async function Greeting({ searchParams }: { searchParams: PageProps<"/beranda">["searchParams"] }) {
