@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { addMenuItem, deleteMenuItem, toggleMenuItem, updateMenuItem, type MenuFormState } from "./actions";
+import { addMenuItem, toggleMenuItem, updateMenuItem, type MenuFormState } from "./actions";
 
 export type MenuItem = { id: string; name: string; category: string | null; esb_menu_code: string | null; is_active: boolean };
 
@@ -38,14 +38,13 @@ export function AddMenuForm({ outletId, categories }: { outletId: string; catego
   );
 }
 
-export function MenuRow({ item, categories, canDelete }: { item: MenuItem; categories: string[]; canDelete: boolean }) {
+export function MenuRow({ item, categories }: { item: MenuItem; categories: string[] }) {
   const [editing, setEditing] = useState(false);
   const [state, action, pending] = useActionState<MenuFormState, FormData>(async (prev, form) => {
     const next = await updateMenuItem(prev, form);
     if (next.ok) setEditing(false);
     return next;
   }, {});
-  const [delState, deleteAction, deleting] = useActionState<MenuFormState, FormData>(deleteMenuItem, {});
 
   if (editing) {
     return (
@@ -74,16 +73,7 @@ export function MenuRow({ item, categories, canDelete }: { item: MenuItem; categ
           <input type="hidden" name="id" value={item.id} />
           <button className="text-link !min-h-10">{item.is_active ? "Nonaktifkan" : "Aktifkan"}</button>
         </form>
-        {canDelete && (
-          <form action={deleteAction} onSubmit={(e) => {
-            if (!window.confirm(`Hapus menu "${item.name}" permanen? Menu yang sudah dipakai paket atau klaim tidak bisa dihapus.`)) e.preventDefault();
-          }}>
-            <input type="hidden" name="id" value={item.id} />
-            <button className="text-link !min-h-10 text-error" disabled={deleting}>{deleting ? "..." : "Hapus"}</button>
-          </form>
-        )}
       </div>
-      {delState.error && <p role="alert" className="alert col-span-2 mt-2">{delState.error}</p>}
     </div>
   );
 }

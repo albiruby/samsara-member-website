@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ActionForm } from "@/components/action-form";
 import { ExportLink } from "@/components/export-link";
+import { SelectableRow, SelectionProvider, SelectionToolbar } from "@/components/selection";
 import { fmtWib } from "@/lib/dates";
 import { FEEDBACK_STATUS, TOPIC_LABEL } from "@/lib/feedback";
 import { requireStaff } from "@/lib/staff";
 import { adminClient } from "@/lib/supabase/admin";
-import { deleteFeedback, replyFeedback } from "./actions";
+import { deleteFeedbacks, replyFeedback } from "./actions";
 
 export const metadata: Metadata = { title: "Masukan · Admin Samsara", robots: { index: false } };
 export const instant = false;
@@ -69,10 +70,14 @@ export default async function AdminMasukanPage({ searchParams }: PageProps<"/adm
         {keep && <Link href={`/admin/masukan?status=${filter}`} className="text-link self-center">Hapus filter</Link>}
         <span className="ml-auto self-center"><ExportLink name="masukan" label="Unduh semua (CSV)" /></span>
       </form>
-      {rows.length === 0 && <p className="text-on-surface-variant">Tidak ada masukan di sini.</p>}
-      <ul className="card lined px-5">
-        {rows.map((f) => (
-          <li key={f.id} className="grid gap-4 py-6 lg:grid-cols-2 lg:gap-10">
+      <SelectionProvider key={`${filter}:${topic}:${outletId}:${rating}`} action={deleteFeedbacks}>
+        <SelectionToolbar title="Daftar masukan" ids={rows.map((f) => f.id)}
+          note="Masukan yang dipilih dihapus permanen beserta foto dan balasannya di inbox member. Tindakan ini tidak bisa dibatalkan." />
+        {rows.length === 0 && <p className="text-on-surface-variant">Tidak ada masukan di sini.</p>}
+        <ul className="card px-5">
+          {rows.map((f) => (
+            <SelectableRow key={f.id} id={f.id} title={`masukan ${f.members.name}`} variant="flush">
+              <div className="grid gap-4 lg:grid-cols-2 lg:gap-10">
             <div className="flex flex-col gap-2">
               <p className="label">{TOPIC_LABEL[f.topic]}{f.outlets ? ` · ${f.outlets.name}` : ""} · {fmtWib(f.created_at)}{f.rating ? ` · nilai ${f.rating}/5` : ""}</p>
               <Link href={`/admin/member/${f.members.id}`} className="font-semibold underline-offset-2 hover:underline">{f.members.name}</Link>
@@ -90,14 +95,12 @@ export default async function AdminMasukanPage({ searchParams }: PageProps<"/adm
                     {Object.entries(FEEDBACK_STATUS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                   </select></label>
               </ActionForm>
-              <ActionForm action={deleteFeedback} submit="Hapus masukan" pendingLabel="Menghapus..." variant="outline"
-                confirm={`Hapus masukan dari ${f.members.name}? Foto dan balasan di inbox member ikut dihapus.`}>
-                <input type="hidden" name="id" value={f.id} />
-              </ActionForm>
             </div>
-          </li>
-        ))}
-      </ul>
+            </div>
+            </SelectableRow>
+          ))}
+        </ul>
+      </SelectionProvider>
     </div>
   );
 }

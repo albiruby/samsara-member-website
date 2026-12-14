@@ -36,6 +36,7 @@ function readQuestions(form: FormData): { type: string; label: string; options: 
 export async function saveEvent(_: FormResult, form: FormData): Promise<FormResult> {
   const staff = await requireStaff(["superadmin"]);
   const id = String(form.get("id") ?? "");
+  const intent = String(form.get("intent") ?? "draft");
   const title = String(form.get("title") ?? "").trim();
   const description = String(form.get("description") ?? "").trim();
   const outletId = String(form.get("outlet") ?? "");
@@ -85,9 +86,22 @@ export async function saveEvent(_: FormResult, form: FormData): Promise<FormResu
   }
   await audit(staff, id ? "event.update" : "event.create", "events", eventId, { title });
   revalidatePath("/admin/event");
+
+  let message = "Draf event tersimpan.";
+  if (intent === "publish") {
+    const { data: n, error } = await db.rpc("event_publish", { p_event: eventId });
+    const msg = eventError(error, "Event tersimpan sebagai draf, tapi belum bisa dipublikasikan.");
+    if (msg) {
+      revalidatePath(`/admin/event/${eventId}`);
+      if (!id) redirect(`/admin/event/${eventId}`);
+      return { error: msg };
+    }
+    await audit(staff, "event.publish", "events", eventId, { invited: n });
+    message = `Dipublikasikan. Undangan masuk ke inbox ${n ?? 0} member.`;
+  }
   if (!id) redirect(`/admin/event/${eventId}`);
   revalidatePath(`/admin/event/${eventId}`);
-  return { ok: Date.now(), message: "Draf event tersimpan." };
+  return { ok: Date.now(), message };
 }
 
 function eventError(error: { message: string } | null, fallback: string) {
@@ -153,4 +167,44 @@ export async function deleteEvent(_: FormResult, form: FormData): Promise<FormRe
   await audit(staff, "event.purge", "events", ev.id, { title: ev.title });
   revalidatePath("/admin/event");
   redirect("/admin/event");
+}
+
+// Hapus permanen banyak event sekaligus (mode pilih ala WhatsApp). Event yang
+// sudah punya riwayat RSVP/kehadiran ditolak database dan dilaporkan kembali,
+// event lain tetap terhapus. Gambar banner ikut dibersihkan.
+export async function deleteEvents(ids: string[]): Promise<{ ok?: number; error?: string; message?: string }> {
+  const staff = await requireStaff(["superadmin"]);
+  const clean = [...new Set(ids)].filter((id) => /^[0-9a-f-]{36}$/.test(id));
+  if (!clean.length) return { error: "Tidak ada event yang dipilih." };
+
+  const db = adminClient();
+  const { data } = await db.from("events").select("id, title, image_path").in("id", clean);
+  const rows = data ?? [];
+  if (!rows.length) return { error: "Event tidak ditemukan." };
+
+  let done = 0;
+  const failed: string[] = [];
+  const images: string[] = [];
+  let firstError: string | null = null;
+  for (const ev of rows) {
+    const { error } = await db.rpc("purge_event", { p_id: ev.id });
+    const msg = purgeError(error, "Event belum bisa dihapus.");
+    if (msg) {
+      failed.push(ev.title);
+      firstError ??= msg;
+      continue;
+    }
+    done++;
+    if (ev.image_path) images.push(ev.image_path);
+    await audit(staff, "event.purge", "events", ev.id, { title: ev.title, bulk: true });
+  }
+  if (images.length) await db.storage.from("media").remove(images);
+  revalidatePath("/admin/event");
+
+  if (!done) return { error: firstError ?? "Event terpilih belum bisa dihapus." };
+  if (failed.length) {
+    const names = failed.slice(0, 3).join(", ");
+    return { ok: done, message: `${done} event dihapus. ${failed.length} dilewati (${names}${failed.length > 3 ? ", ..." : ""}): ${firstError}` };
+  }
+  return { ok: done, message: `${done} event dihapus permanen.` };
 }

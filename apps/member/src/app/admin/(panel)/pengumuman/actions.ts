@@ -81,6 +81,45 @@ export async function withdrawAnnouncement(form: FormData) {
   revalidatePath("/admin/pengumuman");
 }
 
+// Hapus permanen banyak pengumuman sekaligus (mode pilih ala WhatsApp).
+// Item yang gagal (mis. sedang dipakai) dilewati dan dilaporkan, sisanya tetap dihapus.
+export async function deleteAnnouncements(ids: string[]): Promise<{ ok?: number; error?: string; message?: string }> {
+  const staff = await requireStaff(["superadmin"]);
+  const clean = [...new Set(ids)].filter((id) => /^[0-9a-f-]{36}$/.test(id));
+  if (!clean.length) return { error: "Tidak ada pengumuman yang dipilih." };
+
+  const db = adminClient();
+  const { data } = await db.from("announcements").select("id, title, image_path").in("id", clean);
+  const rows = data ?? [];
+  if (!rows.length) return { error: "Pengumuman tidak ditemukan." };
+
+  let done = 0;
+  const failed: string[] = [];
+  const images: string[] = [];
+  let firstError: string | null = null;
+  for (const a of rows) {
+    const { error } = await db.rpc("purge_announcement", { p_id: a.id });
+    const msg = purgeError(error, "Pengumuman belum bisa dihapus.");
+    if (msg) {
+      failed.push(a.title);
+      firstError ??= msg;
+      continue;
+    }
+    done++;
+    if (a.image_path) images.push(a.image_path);
+    await audit(staff, "announcement.purge", "announcements", a.id, { title: a.title, bulk: true });
+  }
+  if (images.length) await db.storage.from("media").remove(images);
+  revalidatePath("/admin/pengumuman");
+
+  if (!done) return { error: firstError ?? "Pengumuman terpilih belum bisa dihapus." };
+  if (failed.length) {
+    const names = failed.slice(0, 3).join(", ");
+    return { ok: done, message: `${done} pengumuman dihapus. ${failed.length} dilewati (${names}${failed.length > 3 ? ", ..." : ""}): ${firstError}` };
+  }
+  return { ok: done, message: `${done} pengumuman dihapus permanen.` };
+}
+
 // Hapus permanen untuk semua status. Salinan di inbox member ikut dibuang;
 // audit_logs tetap tersimpan karena tidak punya foreign key ke announcements.
 export async function deleteAnnouncement(_: FormResult, form: FormData): Promise<FormResult> {

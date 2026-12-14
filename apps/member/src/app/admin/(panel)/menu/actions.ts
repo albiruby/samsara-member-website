@@ -92,3 +92,39 @@ export async function deleteMenuItem(_: MenuFormState, form: FormData): Promise<
   revalidatePath("/admin/menu");
   return { ok: 1 };
 }
+
+// Hapus permanen banyak menu sekaligus (mode pilih ala WhatsApp). Menu yang
+// sudah dipakai paket/klaim ditolak database dan dilaporkan, sisanya terhapus.
+export async function deleteMenuItems(ids: string[]): Promise<{ ok?: number; error?: string; message?: string }> {
+  const staff = await requireStaff(["superadmin"]);
+  const cleanIds = [...new Set(ids)].filter((id) => /^[0-9a-f-]{36}$/.test(id));
+  if (!cleanIds.length) return { error: "Tidak ada menu yang dipilih." };
+
+  const db = adminClient();
+  const { data } = await db.from("menu_items").select("id, outlet_id, name").in("id", cleanIds);
+  const rows = data ?? [];
+  if (!rows.length) return { error: "Menu tidak ditemukan." };
+
+  let done = 0;
+  const failed: string[] = [];
+  let firstError: string | null = null;
+  for (const item of rows) {
+    const { error } = await db.rpc("purge_menu_item", { p_id: item.id });
+    const msg = purgeError(error, "Menu belum bisa dihapus.");
+    if (msg) {
+      failed.push(item.name);
+      firstError ??= msg;
+      continue;
+    }
+    done++;
+    await audit(staff, "menu.purge", "menu_item", item.id, { outlet_id: item.outlet_id, name: item.name, bulk: true });
+  }
+  revalidatePath("/admin/menu");
+
+  if (!done) return { error: firstError ?? "Menu terpilih belum bisa dihapus." };
+  if (failed.length) {
+    const names = failed.slice(0, 3).join(", ");
+    return { ok: done, message: `${done} menu dihapus. ${failed.length} dilewati (${names}${failed.length > 3 ? ", ..." : ""}): ${firstError}` };
+  }
+  return { ok: done, message: `${done} menu dihapus permanen.` };
+}

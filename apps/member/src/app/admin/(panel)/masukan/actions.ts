@@ -32,6 +32,44 @@ export async function replyFeedback(_: FormResult, form: FormData): Promise<Form
   return { ok: Date.now(), message: patch.reply ? "Balasan terkirim ke inbox member." : "Status tersimpan." };
 }
 
+// Hapus permanen banyak masukan sekaligus (mode pilih ala WhatsApp). Foto di
+// storage dibersihkan, balasan di inbox member ikut hilang, audit tetap ada.
+export async function deleteFeedbacks(ids: string[]): Promise<{ ok?: number; error?: string; message?: string }> {
+  const staff = await requireStaff(["superadmin"]);
+  const clean = [...new Set(ids)].filter((id) => /^[0-9a-f-]{36}$/.test(id));
+  if (!clean.length) return { error: "Tidak ada masukan yang dipilih." };
+
+  const db = adminClient();
+  const { data } = await db.from("feedback").select("id, topic, photo_path").in("id", clean);
+  const rows = data ?? [];
+  if (!rows.length) return { error: "Masukan tidak ditemukan." };
+
+  let done = 0;
+  const failed: string[] = [];
+  const photos: string[] = [];
+  let firstError: string | null = null;
+  for (const f of rows) {
+    const { error } = await db.rpc("purge_feedback", { p_id: f.id });
+    const msg = purgeError(error, "Masukan belum bisa dihapus.");
+    if (msg) {
+      failed.push(f.topic);
+      firstError ??= msg;
+      continue;
+    }
+    done++;
+    if (f.photo_path) photos.push(f.photo_path);
+    await audit(staff, "feedback.purge", "feedback", f.id, { topic: f.topic, bulk: true });
+  }
+  if (photos.length) await db.storage.from("feedback-photos").remove(photos);
+  revalidatePath("/admin/masukan");
+
+  if (!done) return { error: firstError ?? "Masukan terpilih belum bisa dihapus." };
+  if (failed.length) {
+    return { ok: done, message: `${done} masukan dihapus. ${failed.length} dilewati: ${firstError}` };
+  }
+  return { ok: done, message: `${done} masukan dihapus permanen.` };
+}
+
 // Hapus permanen masukan beserta fotonya. Balasan di inbox member ikut dibuang.
 export async function deleteFeedback(_: FormResult, form: FormData): Promise<FormResult> {
   const staff = await requireStaff(["superadmin"]);

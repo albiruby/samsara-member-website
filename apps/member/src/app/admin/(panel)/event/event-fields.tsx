@@ -2,6 +2,7 @@ import { TargetFields } from "@/components/target-fields";
 import { toWibInput } from "@/lib/dates";
 import { MAX_QUESTIONS, type EventRow, type Question } from "@/lib/events";
 import type { Target, TargetOptions } from "@/lib/target";
+import { mediaUrl } from "@/lib/upload";
 
 const Q_TYPE = { rating: "Nilai 1–5", text: "Jawaban bebas", choice: "Pilihan" } as const;
 
@@ -10,29 +11,44 @@ export function EventFields({ e, questions = [], opts }: { e?: EventRow; questio
   return (
     <>
       <input type="hidden" name="id" value={e?.id ?? ""} />
-      <div className="grid gap-4 md:grid-cols-2">
-        <label className="field md:col-span-2"><span className="label">Judul</span>
-          <input name="title" className="field-input" maxLength={100} defaultValue={e?.title} /></label>
-        <label className="field md:col-span-2"><span className="label">Deskripsi</span>
-          <textarea name="description" rows={5} maxLength={3000} className="field-input !h-auto py-3" defaultValue={e?.description} /></label>
+      <div className="grid gap-4 md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <label className="field"><span className="label">Judul</span>
+          <input name="title" className="field-input" maxLength={100} defaultValue={e?.title}
+            placeholder="Mis. Ngopi bareng Samsara" /></label>
         <label className="field"><span className="label">Outlet</span>
           <select name="outlet" className="field-input" defaultValue={e?.outlet_id}>
             {opts.outlets.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
           </select></label>
-        <label className="field"><span className="label">Gambar <span className="normal-case tracking-normal">(opsional, maks. 2 MB)</span></span>
-          <input name="image" type="file" accept="image/jpeg,image/png,image/webp" className="field-input py-2" /></label>
+      </div>
+      <label className="field"><span className="label">Deskripsi</span>
+        <textarea name="description" rows={4} maxLength={3000} className="field-input !h-auto py-3" defaultValue={e?.description}
+          placeholder="Ceritakan acaranya, siapa yang bisa datang, dan apa yang didapat member." /></label>
+      <div className="grid gap-4 md:grid-cols-3">
         <label className="field"><span className="label">Mulai (WIB)</span>
           <input name="starts_at" type="datetime-local" className="field-input" defaultValue={toWibInput(e?.starts_at)} /></label>
         <label className="field"><span className="label">Selesai (WIB)</span>
           <input name="ends_at" type="datetime-local" className="field-input" defaultValue={toWibInput(e?.ends_at)} /></label>
         <label className="field"><span className="label">Batas RSVP (WIB)</span>
           <input name="rsvp_deadline" type="datetime-local" className="field-input" defaultValue={toWibInput(e?.rsvp_deadline)} /></label>
-        <label className="field"><span className="label">Kuota kursi (termasuk tamu)</span>
+      </div>
+      <div className="grid gap-4 md:grid-cols-3">
+        <label className="field"><span className="label">Kuota kursi <span className="normal-case tracking-normal">(termasuk tamu)</span></span>
           <input name="seat_quota" type="number" min={1} max={5000} className="field-input" defaultValue={e?.seat_quota ?? 40} /></label>
         <label className="field"><span className="label">Tamu per member</span>
           <input name="guests_allowed" type="number" min={0} max={5} className="field-input" defaultValue={e?.guests_allowed ?? 1} /></label>
-        <label className="field"><span className="label">Daftar tunggu ditutup (jam sebelum acara)</span>
+        <label className="field"><span className="label">Daftar tunggu ditutup <span className="normal-case tracking-normal">(jam sebelum acara)</span></span>
           <input name="waitlist_cutoff_hours" type="number" min={0} max={168} className="field-input" defaultValue={e?.waitlist_cutoff_hours ?? 24} /></label>
+      </div>
+      <div className="flex flex-col gap-3">
+        <label className="field"><span className="label">Banner <span className="normal-case tracking-normal">(opsional, maks. 2 MB)</span></span>
+          <input name="image" type="file" accept="image/jpeg,image/png,image/webp" className="field-input py-2" /></label>
+        {e?.image_path && (
+          <div className="flex items-center gap-3">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={mediaUrl(e.image_path) ?? ""} alt="Banner event saat ini" className="h-16 w-24 rounded-lg object-cover" />
+            <span className="text-sm text-on-surface-variant">Banner saat ini. Unggah gambar baru untuk menggantinya.</span>
+          </div>
+        )}
       </div>
       <TargetFields opts={opts} value={e?.target as Target | undefined} />
       <fieldset className="flex flex-col gap-3">
