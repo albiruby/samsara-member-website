@@ -60,74 +60,74 @@ export default async function EventPage({ searchParams }: PageProps<"/admin/even
         <a href="#event-baru" className="btn btn-dark !w-auto px-5">+ Event baru</a>
       </header>
 
-      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
-        <section className="card flex min-w-0 flex-col gap-4 p-5 md:p-6" aria-label="Daftar event">
-          <SelectionProvider key={tab} action={deleteEvents}>
-            <SelectionToolbar title="Daftar event" ids={visible.map((e) => e.id)}
-              note="Event yang sudah punya riwayat RSVP atau kehadiran tidak bisa dihapus dan akan dilewati. Tindakan ini tidak bisa dibatalkan." />
+      <section className="card flex min-w-0 flex-col gap-4 p-5 md:p-6" aria-label="Daftar event">
+        <SelectionProvider key={tab} action={deleteEvents}>
+          <SelectionToolbar title="Daftar event" ids={visible.map((e) => e.id)}
+            note="Event yang sudah punya riwayat RSVP atau kehadiran tidak bisa dihapus dan akan dilewati. Tindakan ini tidak bisa dibatalkan." />
 
-            <nav aria-label="Filter event" className="flex flex-wrap gap-2">
-              {TABS.map((t) => (
-                <Link key={t.key} href={t.key ? `/admin/event?status=${t.key}` : "/admin/event"}
-                  aria-current={tab === t.key ? "page" : undefined}
-                  className={`admin-chip !min-h-9 px-3 text-[13px] font-semibold ${tab === t.key ? "!border-primary !bg-primary !text-white" : ""}`}>
-                  {t.label} <span className="ml-1 tabular-nums opacity-70">{counts[t.key]}</span>
-                </Link>
-              ))}
-            </nav>
+          <nav aria-label="Filter event" className="flex flex-wrap gap-2">
+            {TABS.map((t) => (
+              <Link key={t.key} href={t.key ? `/admin/event?status=${t.key}` : "/admin/event"}
+                aria-current={tab === t.key ? "page" : undefined}
+                className={`admin-chip !min-h-9 px-3 text-[13px] font-semibold ${tab === t.key ? "!border-primary !bg-primary !text-white" : ""}`}>
+                {t.label} <span className="ml-1 tabular-nums opacity-70">{counts[t.key]}</span>
+              </Link>
+            ))}
+          </nav>
 
-            {visible.length === 0 ? (
-              <div className="flex flex-col items-start gap-2 rounded-xl border border-dashed border-outline-variant bg-surface-low px-5 py-8">
+          {visible.length === 0 ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-outline-variant bg-surface-low px-5 py-4">
+              <div className="flex flex-col gap-1">
                 <p className="font-semibold">{tab === "draft" ? "Belum ada event draf." : tab === "published" ? "Belum ada event aktif." : "Belum ada event."}</p>
-                <p className="text-sm text-on-surface-variant">Mulai dari panel Event baru di sebelah kanan.</p>
-                <a href="#event-baru" className="text-link !min-h-8 text-sm">Isi form event</a>
+                <p className="text-sm text-on-surface-variant">Buat event pertama lewat form Event baru di bawah.</p>
               </div>
-            ) : (
-              <ul className="flex flex-col gap-2">
-                {visible.map((e) => {
-                  const used = seats.get(e.id) ?? 0;
-                  return (
-                    <SelectableRow key={e.id} id={e.id} title={e.title}>
-                      <Link href={`/admin/event/${e.id}`} className="flex flex-col gap-2">
-                        <span className="flex flex-wrap items-start justify-between gap-2">
-                          <span className="min-w-0">
-                            <b className={`block truncate font-semibold ${e.status === "cancelled" ? "line-through" : ""}`}>{e.title}</b>
-                            <span className="mt-0.5 block text-[13px] text-on-surface-variant">
-                              {placeLabel(e.outlets)} · {fmtEventTime(e.starts_at, e.ends_at)}
-                            </span>
-                          </span>
-                          <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold ${TONE[e.status] ?? TONE.finished}`}>
-                            {EVENT_STATUS_LABEL[e.status] ?? e.status}
+              <a href="#event-baru" className="text-link !min-h-8 text-sm">Isi form event</a>
+            </div>
+          ) : (
+            <ul className="grid gap-2 md:grid-cols-2 2xl:grid-cols-3">
+              {visible.map((e) => {
+                const used = seats.get(e.id) ?? 0;
+                return (
+                  <SelectableRow key={e.id} id={e.id} title={e.title}>
+                    <Link href={`/admin/event/${e.id}`} className="flex flex-col gap-2">
+                      <span className="flex flex-wrap items-start justify-between gap-2">
+                        <span className="min-w-0">
+                          <b className={`block truncate font-semibold ${e.status === "cancelled" ? "line-through" : ""}`}>{e.title}</b>
+                          <span className="mt-0.5 block text-[13px] text-on-surface-variant">
+                            {placeLabel(e.outlets)} · {fmtEventTime(e.starts_at, e.ends_at)}
                           </span>
                         </span>
-                        {e.status === "published" && (
-                          <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] font-medium text-on-surface-variant">
-                            <span>{used}/{e.seat_quota} kursi terisi</span>
-                            <span aria-hidden="true">·</span>
-                            <span>{Math.max(0, e.seat_quota - used)} kursi tersisa</span>
-                          </span>
-                        )}
-                      </Link>
-                    </SelectableRow>
-                  );
-                })}
-              </ul>
-            )}
-          </SelectionProvider>
-        </section>
+                        <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold ${TONE[e.status] ?? TONE.finished}`}>
+                          {EVENT_STATUS_LABEL[e.status] ?? e.status}
+                        </span>
+                      </span>
+                      {e.status === "published" && (
+                        <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] font-medium text-on-surface-variant">
+                          <span>{used}/{e.seat_quota} kursi terisi</span>
+                          <span aria-hidden="true">·</span>
+                          <span>{Math.max(0, e.seat_quota - used)} kursi tersisa</span>
+                        </span>
+                      )}
+                    </Link>
+                  </SelectableRow>
+                );
+              })}
+            </ul>
+          )}
+        </SelectionProvider>
+      </section>
 
-        <section id="event-baru" className="card flex min-w-0 flex-col gap-5 p-5 md:p-6" aria-labelledby="baru">
-          <div className="flex flex-col gap-1">
-            <h2 id="baru" className="section-title">Event baru</h2>
-            <p className="text-sm text-on-surface-variant">
-              Simpan draf untuk mengirim undangan nanti, atau publikasikan sekarang agar undangan langsung masuk inbox member target.
-            </p>
-          </div>
-          <EventCreateForm action={saveEvent}>
-            <EventFields opts={opts} />
-          </EventCreateForm>
-        </section>
-      </div>
+      <section id="event-baru" className="card flex min-w-0 scroll-mt-6 flex-col gap-5 p-5 md:p-6" aria-labelledby="baru">
+        <div className="flex flex-col gap-1">
+          <h2 id="baru" className="section-title">Event baru</h2>
+          <p className="text-sm text-on-surface-variant">
+            Simpan draf untuk mengirim undangan nanti, atau publikasikan sekarang agar undangan langsung masuk inbox member target.
+          </p>
+        </div>
+        <EventCreateForm action={saveEvent}>
+          <EventFields opts={opts} wide />
+        </EventCreateForm>
+      </section>
     </div>
   );
 }

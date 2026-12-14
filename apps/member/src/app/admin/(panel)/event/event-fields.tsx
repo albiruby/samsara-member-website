@@ -7,10 +7,11 @@ import { mediaUrl } from "@/lib/upload";
 const Q_TYPE = { rating: "Nilai 1–5", text: "Jawaban bebas", choice: "Pilihan" } as const;
 
 // Isi form event (draf): info, waktu, kursi, penerima, dan pertanyaan setelah acara.
-export function EventFields({ e, questions = [], opts }: { e?: EventRow; questions?: Question[]; opts: TargetOptions }) {
-  return (
+// `wide` dipakai halaman buat event: detail acara dan penerima berdampingan supaya
+// lebar layar terpakai dan form tidak memanjang ke bawah.
+export function EventFields({ e, questions = [], opts, wide = false }: { e?: EventRow; questions?: Question[]; opts: TargetOptions; wide?: boolean }) {
+  const details = (
     <>
-      <input type="hidden" name="id" value={e?.id ?? ""} />
       <div className="grid gap-4 md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <label className="field"><span className="label">Judul</span>
           <input name="title" className="field-input" maxLength={100} defaultValue={e?.title}
@@ -50,24 +51,49 @@ export function EventFields({ e, questions = [], opts }: { e?: EventRow; questio
           </div>
         )}
       </div>
-      <TargetFields opts={opts} value={e?.target as Target | undefined} />
-      <fieldset className="flex flex-col gap-3">
-        <legend className="label mb-1">Pertanyaan setelah acara <span className="normal-case tracking-normal">(opsional, untuk yang hadir)</span></legend>
-        {Array.from({ length: MAX_QUESTIONS }, (_, i) => {
-          const q = questions[i];
-          return (
-            <div key={i} className="grid gap-2 md:grid-cols-[160px_1fr_1fr]">
-              <select name={`q_type_${i}`} className="field-input !min-h-11" defaultValue={q?.type ?? "rating"} aria-label={`Jenis pertanyaan ${i + 1}`}>
-                {Object.entries(Q_TYPE).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-              </select>
-              <input name={`q_label_${i}`} className="field-input !min-h-11" maxLength={200} defaultValue={q?.label}
-                placeholder={i === 0 ? "Bagaimana acaranya?" : "Pertanyaan (kosongkan bila tidak dipakai)"} aria-label={`Pertanyaan ${i + 1}`} />
-              <input name={`q_options_${i}`} className="field-input !min-h-11" defaultValue={q?.options?.join(", ")}
-                placeholder="Pilihan, pisahkan koma (khusus jenis Pilihan)" aria-label={`Pilihan pertanyaan ${i + 1}`} />
+    </>
+  );
+
+  const questionsField = (
+    <fieldset className="flex flex-col gap-3">
+      <legend className="label mb-1">Pertanyaan setelah acara <span className="normal-case tracking-normal">(opsional, untuk yang hadir)</span></legend>
+      {Array.from({ length: MAX_QUESTIONS }, (_, i) => {
+        const q = questions[i];
+        return (
+          <div key={i} className="grid gap-2 md:grid-cols-[160px_1fr_1fr]">
+            <select name={`q_type_${i}`} className="field-input !min-h-11" defaultValue={q?.type ?? "rating"} aria-label={`Jenis pertanyaan ${i + 1}`}>
+              {Object.entries(Q_TYPE).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+            </select>
+            <input name={`q_label_${i}`} className="field-input !min-h-11" maxLength={200} defaultValue={q?.label}
+              placeholder={i === 0 ? "Bagaimana acaranya?" : "Pertanyaan (kosongkan bila tidak dipakai)"} aria-label={`Pertanyaan ${i + 1}`} />
+            <input name={`q_options_${i}`} className="field-input !min-h-11" defaultValue={q?.options?.join(", ")}
+              placeholder="Pilihan, pisahkan koma (khusus jenis Pilihan)" aria-label={`Pilihan pertanyaan ${i + 1}`} />
+          </div>
+        );
+      })}
+    </fieldset>
+  );
+
+  return (
+    <>
+      <input type="hidden" name="id" value={e?.id ?? ""} />
+      {wide ? (
+        <>
+          <div className="grid gap-6 2xl:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)] 2xl:items-start">
+            <div className="flex min-w-0 flex-col gap-4">{details}</div>
+            <div className="min-w-0">
+              <TargetFields opts={opts} value={e?.target as Target | undefined} />
             </div>
-          );
-        })}
-      </fieldset>
+          </div>
+          {questionsField}
+        </>
+      ) : (
+        <>
+          {details}
+          <TargetFields opts={opts} value={e?.target as Target | undefined} />
+          {questionsField}
+        </>
+      )}
     </>
   );
 }
