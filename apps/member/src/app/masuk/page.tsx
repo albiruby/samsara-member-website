@@ -5,6 +5,7 @@ import { GroupStrip } from "@/components/group-strip";
 import { sessionClient } from "@/lib/supabase/server";
 import type { DevFillAccount } from "@/components/dev-fill";
 import { IS_DEV } from "@/lib/dev";
+import { InviteScan } from "./invite-scan";
 import { LoginForm } from "./login-form";
 
 export const metadata: Metadata = { title: "Masuk · Samsara Membership" };
@@ -14,8 +15,11 @@ export const metadata: Metadata = { title: "Masuk · Samsara Membership" };
 export const instant = false;
 
 export default async function MasukPage({ searchParams }: PageProps<"/masuk">) {
-  const nextParam = (await searchParams).next;
+  const params = await searchParams;
+  const nextParam = params.next;
   const next = typeof nextParam === "string" ? nextParam : undefined;
+  // Shortcut PWA "Scan undangan" membuka halaman ini dengan ?scan=1.
+  const scan = params.scan;
   const supabase = await sessionClient();
   const { data } = await supabase.auth.getUser();
   // Hanya sesi member yang diarahkan; sesi akun tim tetap melihat form ini.
@@ -36,6 +40,7 @@ export default async function MasukPage({ searchParams }: PageProps<"/masuk">) {
       </header>
       <LoginForm dev={dev} next={next} />
       <div className="lined text-sm text-on-surface-variant">
+        <InviteScan autoOpen={scan === "1"} />
         <p className="py-4"><b className="label block text-on-surface">Lupa PIN?</b>Minta link reset PIN ke admin outlet.</p>
         <p className="py-4"><b className="label block text-on-surface">Belum jadi member?</b>Membership hanya lewat undangan tim Samsara.</p>
         <p className="py-4"><a href="/privasi" className="underline underline-offset-2">Kebijakan privasi</a></p>

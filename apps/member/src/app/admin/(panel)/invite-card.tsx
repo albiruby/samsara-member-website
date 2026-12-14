@@ -22,7 +22,8 @@ export function InviteCard({ invite }: { invite: Invite }) {
             <p className="label mt-1">{invite.phone}</p>
           </div>
           <p className="text-[15px] leading-relaxed text-on-surface-variant">
-            Minta member scan QR ini dengan kamera HP-nya, lalu ketik nomor HP yang sama dan buat PIN.
+            Minta member menekan Scan QR undangan di halaman masuk lalu mengarahkan kamera ke QR ini,
+            atau scan dengan kamera HP biasa. Setelah terbuka, ketik nomor HP yang sama dan buat PIN.
             Berlaku sampai <b className="text-on-surface">{fmt(invite.expiresAt)} WIB</b>, sekali pakai.
           </p>
           <div className="flex flex-col gap-2">
