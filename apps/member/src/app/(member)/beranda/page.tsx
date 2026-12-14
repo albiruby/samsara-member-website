@@ -234,9 +234,9 @@ async function HomeBody() {
           <UsageTable items={usage.slice(0, 8)} empty="Belum ada klaim atau kunjungan. Tunjukkan QR ke staff saat berkunjung." />
           {usage.length > 0 && <Link href="/riwayat" className="btn btn-outline self-start">Lihat riwayat lengkap</Link>}
         </section>
-      </div>
 
-      <LogoutButton />
+        <LogoutButton />
+      </div>
     </div>
   );
 }

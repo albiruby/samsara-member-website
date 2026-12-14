@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ActionForm } from "@/components/action-form";
+import { SelectableTableRow, SelectionProvider, SelectionTableHead, SelectionToolbar } from "@/components/selection";
 import { wibToday } from "@/lib/dates";
 import { requireStaff } from "@/lib/staff";
 import { adminClient } from "@/lib/supabase/admin";
 import { MAX_OUTLET_PHOTOS, listOutletPhotos } from "@/lib/outlet-photos";
-import { deleteOutlet, removeOutletPhoto, saveOutlet } from "./actions";
+import { deleteOutlets, removeOutletPhoto, saveOutlet } from "./actions";
 import { PhotoUploader } from "./photo-uploader";
 import { DAYS, DAY_LABEL } from "./days";
 import { ExportLink } from "@/components/export-link";
@@ -125,29 +126,32 @@ export default async function OutletPage({ searchParams }: PageProps<"/admin/out
       {rows.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-outline-variant p-6 text-on-surface-variant">{outlets.length ? "Tidak ada outlet yang cocok dengan filter." : "Belum ada outlet."}</p>
       ) : (
-        <section className="card relative overflow-x-auto p-2 md:p-3" aria-label="Daftar outlet">
-          <table className="dash-table w-full min-w-[860px] text-left">
-            <thead><tr><th>Outlet</th><th>Kode</th><th>Kota</th><th>Jam buka hari ini</th><th>Kode ESB</th><th>Status</th><th className="text-right">Aksi</th></tr></thead>
-            <tbody>
-              {rows.map((o) => (
-                <tr key={o.id}>
-                  <td className="font-semibold"><span className="flex items-center gap-3"><Icon name="outlet" size={22} className="shrink-0 text-on-surface-variant" />{o.name}</span></td>
-                  <td><code className="rounded-md bg-black/5 px-2 py-1 font-mono text-[13px]">{o.code}</code></td>
-                  <td>{o.city ?? "—"}</td>
-                  <td className="tabular-nums text-on-surface-variant">{todayHours(o, today)}</td>
-                  <td>{o.esb_branch_code ?? <i className="text-on-surface-variant">Belum diisi</i>}</td>
-                  <td><span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-semibold ${TONE[o.status] ?? TONE.inactive}`}><span className="size-1.5 rounded-full bg-current" />{STATUS_LABEL[o.status] ?? o.status}</span></td>
-                  <td className="text-right">
-                    <div className="flex items-center justify-end gap-4">
+        <SelectionProvider action={deleteOutlets}>
+          <SelectionToolbar title="Daftar outlet" ids={rows.map((o) => o.id)}
+            note="Outlet yang dipilih dihapus permanen beserta fotonya. Outlet yang masih punya member, tim, perangkat, paket, pembayaran, menu, event, atau riwayat lain ditolak database dan dilaporkan. Audit log tetap tersimpan." />
+          <section className="card relative overflow-x-auto p-2 md:p-3" aria-label="Daftar outlet">
+            <table className="dash-table w-full min-w-[860px] text-left">
+              <SelectionTableHead>
+                <th>Outlet</th><th>Kode</th><th>Kota</th><th>Jam buka hari ini</th><th>Kode ESB</th><th>Status</th><th className="text-right">Aksi</th>
+              </SelectionTableHead>
+              <tbody>
+                {rows.map((o) => (
+                  <SelectableTableRow key={o.id} id={o.id} title={o.name}>
+                    <td className="font-semibold"><span className="flex items-center gap-3"><Icon name="outlet" size={22} className="shrink-0 text-on-surface-variant" />{o.name}</span></td>
+                    <td><code className="rounded-md bg-black/5 px-2 py-1 font-mono text-[13px]">{o.code}</code></td>
+                    <td>{o.city ?? "—"}</td>
+                    <td className="tabular-nums text-on-surface-variant">{todayHours(o, today)}</td>
+                    <td>{o.esb_branch_code ?? <i className="text-on-surface-variant">Belum diisi</i>}</td>
+                    <td><span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-semibold ${TONE[o.status] ?? TONE.inactive}`}><span className="size-1.5 rounded-full bg-current" />{STATUS_LABEL[o.status] ?? o.status}</span></td>
+                    <td className="text-right">
                       <Link href={`/admin/outlet?edit=${o.id}#ubah`} className="btn btn-outline !min-h-10 !w-auto gap-2 px-4"><Icon name="ubah" size={16} />Ubah</Link>
-                      <Link href={`/admin/outlet?edit=${o.id}#hapus`} className="text-link text-sm text-error">Hapus</Link>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </section>
+                    </td>
+                  </SelectableTableRow>
+                ))}
+              </tbody>
+            </table>
+          </section>
+        </SelectionProvider>
       )}
 
       <p className="flex items-center gap-3 rounded-xl border border-outline-variant bg-surface-container px-4 py-3 text-[15px]">
@@ -161,22 +165,6 @@ export default async function OutletPage({ searchParams }: PageProps<"/admin/out
             <Link href="/admin/outlet" className="text-link !min-h-0">Tutup</Link>
           </div>
           <ActionForm key={editing.id} action={saveOutlet} submit="Simpan outlet"><OutletFields o={editing} /></ActionForm>
-        </section>
-      )}
-
-      {editing && (
-        <section id="hapus" className="card flex scroll-mt-6 flex-col gap-4 p-5 md:p-6" aria-labelledby="hapus-h">
-          <h2 id="hapus-h" className="section-title text-error">Hapus outlet {editing.name} permanen</h2>
-          <p className="text-[15px] text-on-surface-variant">
-            Hanya outlet yang belum punya member, tim, perangkat, paket, pembayaran, menu, event, atau riwayat lain yang bisa dihapus.
-            Untuk outlet yang sudah dipakai, ubah statusnya menjadi Nonaktif supaya riwayat tetap utuh.
-          </p>
-          <ActionForm action={deleteOutlet} submit="Hapus permanen" pendingLabel="Menghapus..." variant="outline"
-            confirm={`Hapus outlet ${editing.name} permanen? Tindakan ini tidak bisa dibatalkan.`}>
-            <input type="hidden" name="id" value={editing.id} />
-            <label className="field"><span className="label">Ketik HAPUS untuk konfirmasi</span>
-              <input name="confirm" className="field-input" autoComplete="off" maxLength={10} /></label>
-          </ActionForm>
         </section>
       )}
 

@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ActionForm } from "@/components/action-form";
+import { SelectableRow, SelectionProvider, SelectionToolbar } from "@/components/selection";
 import { currentDevice, shiftCutoff } from "@/lib/device";
 import { manageableOutlets, outletLabel } from "@/lib/outlets";
 import { requireStaff } from "@/lib/staff";
 import { adminClient } from "@/lib/supabase/admin";
-import { deleteDevice, endDeviceShift, forgetThisDevice, registerDevice, revokeDevice } from "./actions";
+import { deleteDevices, endDeviceShift, forgetThisDevice, registerDevice, revokeDevice } from "./actions";
 
 export const metadata: Metadata = { title: "Perangkat kasir · Admin Samsara", robots: { index: false } };
 export const instant = false;
@@ -63,58 +64,44 @@ export default async function PerangkatPage() {
         )}
       </section>
 
-      <section className="card flex flex-col gap-4 p-5 md:p-6" aria-labelledby="daftar">
-        <h2 id="daftar" className="section-title">Perangkat terdaftar</h2>
-        {rows.length === 0 && <p className="text-on-surface-variant">Belum ada perangkat.</p>}
-        <ul className="lined">
-          {rows.map((d) => {
-            const open = d.device_shifts.find((s) => !s.ended_at && s.started_at > cutoff);
-            const outlet = outlets.find((o) => o.id === d.outlet_id);
-            return (
-              <li key={d.id} className="grid gap-3 py-4 md:grid-cols-[1fr_auto] md:items-center">
-                <div>
-                  <p><b className="font-semibold">{d.label}</b>{here?.id === d.id && <span className="label label-accent ml-2">perangkat ini</span>}</p>
-                  <p className="text-sm text-on-surface-variant">
-                    {outlet ? outletLabel(outlet) : ""} · {open ? `Shift ${open.staff_accounts.name} sejak ${fmt(open.started_at)}` : "Terkunci"}
-                    {d.last_seen_at ? ` · terakhir aktif ${fmt(d.last_seen_at)}` : ""}
-                  </p>
-                </div>
-                <div className="flex gap-4">
-                  {open && (
-                    <form action={endDeviceShift}><input type="hidden" name="id" value={d.id} />
-                      <button className="text-link !min-h-10 text-sm">Akhiri shift</button></form>
-                  )}
-                  <form action={revokeDevice}><input type="hidden" name="id" value={d.id} />
-                    <button className="text-link !min-h-10 text-sm text-error">Cabut</button></form>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
-
-      {staff.role === "superadmin" && rows.length > 0 && (
-        <section className="card flex flex-col gap-4 p-5 md:p-6" aria-labelledby="hapus-perangkat">
-          <h2 id="hapus-perangkat" className="section-title text-error">Hapus perangkat permanen</h2>
-          <p className="text-[15px] text-on-surface-variant">
-            Hanya perangkat yang belum punya shift atau riwayat pemakaian yang bisa dihapus.
-            Perangkat yang pernah dipakai cukup dicabut supaya riwayat kasir tetap utuh.
-          </p>
-          <ActionForm action={deleteDevice} submit="Hapus permanen" pendingLabel="Menghapus..." variant="outline"
-            confirm="Hapus perangkat yang dipilih permanen? Tindakan ini tidak bisa dibatalkan.">
-            <label className="field"><span className="label">Perangkat</span>
-              <select name="id" className="field-input">
-                {rows.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.label} · {outlets.find((o) => o.id === d.outlet_id)?.name ?? "Outlet"}
-                  </option>
-                ))}
-              </select></label>
-            <label className="field"><span className="label">Ketik HAPUS untuk konfirmasi</span>
-              <input name="confirm" className="field-input" autoComplete="off" maxLength={10} /></label>
-          </ActionForm>
+      <SelectionProvider action={deleteDevices}>
+        <section className="card flex flex-col gap-4 p-5 md:p-6" aria-label="Perangkat terdaftar">
+          {staff.role === "superadmin" ? (
+            <SelectionToolbar title="Perangkat terdaftar" ids={rows.map((d) => d.id)}
+              note="Perangkat yang dipilih dihapus permanen. Perangkat yang pernah dipakai shift atau punya riwayat kasir ditolak database dan dilewati; perangkat seperti itu cukup dicabut supaya riwayat tetap utuh. Tindakan ini tidak bisa dibatalkan." />
+          ) : (
+            <h2 className="section-title">Perangkat terdaftar</h2>
+          )}
+          {rows.length === 0 && <p className="text-on-surface-variant">Belum ada perangkat.</p>}
+          <ul className="lined">
+            {rows.map((d) => {
+              const open = d.device_shifts.find((s) => !s.ended_at && s.started_at > cutoff);
+              const outlet = outlets.find((o) => o.id === d.outlet_id);
+              return (
+                <SelectableRow key={d.id} id={d.id} title={d.label} variant="flush">
+                  <div className="grid gap-3 md:grid-cols-[1fr_auto] md:items-center">
+                    <div>
+                      <p><b className="font-semibold">{d.label}</b>{here?.id === d.id && <span className="label label-accent ml-2">perangkat ini</span>}</p>
+                      <p className="text-sm text-on-surface-variant">
+                        {outlet ? outletLabel(outlet) : ""} · {open ? `Shift ${open.staff_accounts.name} sejak ${fmt(open.started_at)}` : "Terkunci"}
+                        {d.last_seen_at ? ` · terakhir aktif ${fmt(d.last_seen_at)}` : ""}
+                      </p>
+                    </div>
+                    <div className="flex gap-4">
+                      {open && (
+                        <form action={endDeviceShift}><input type="hidden" name="id" value={d.id} />
+                          <button className="text-link !min-h-10 text-sm">Akhiri shift</button></form>
+                      )}
+                      <form action={revokeDevice}><input type="hidden" name="id" value={d.id} />
+                        <button className="text-link !min-h-10 text-sm text-error">Cabut</button></form>
+                    </div>
+                  </div>
+                </SelectableRow>
+              );
+            })}
+          </ul>
         </section>
-      )}
+      </SelectionProvider>
     </div>
   );
 }

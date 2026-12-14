@@ -155,6 +155,41 @@ export function SelectionToolbar({ title, ids, note }: { title: string; ids: str
   );
 }
 
+// Header tabel yang ikut menyesuaikan jumlah kolom saat mode pilih aktif.
+export function SelectionTableHead({ children }: { children: ReactNode }) {
+  const { selecting } = useSelection();
+  return (
+    <thead>
+      <tr>
+        {selecting && <th className="w-10"><span className="sr-only">Pilih</span></th>}
+        {children}
+      </tr>
+    </thead>
+  );
+}
+
+// Baris tabel yang bisa dicentang saat mode pilih. Dipakai daftar berbentuk
+// tabel (mis. outlet) supaya pola pilih ala WhatsApp tetap konsisten.
+export function SelectableTableRow({ id, title, children }: {
+  id: string; title: string; children: ReactNode;
+}) {
+  const { selecting, selected, toggle } = useSelection();
+  const on = selected.has(id);
+  return (
+    <tr data-selecting={selecting ? "true" : undefined}
+      className={`${on ? "bg-[#f6f1e6]" : ""} ${selecting ? "[&_a]:pointer-events-none" : ""}`.trim() || undefined}>
+      {selecting && (
+        <td className="w-10">
+          <input type="checkbox" checked={on} onChange={() => toggle(id)}
+            aria-label={`${on ? "Batalkan pilihan" : "Pilih"} ${title}`}
+            className="size-4 accent-[var(--primary)]" />
+        </td>
+      )}
+      {children}
+    </tr>
+  );
+}
+
 // Satu baris yang bisa dicentang. Saat mode pilih aktif, seluruh area baris
 // menjadi tombol pilih dan isi baris dibuat inert supaya tidak ikut terklik.
 export function SelectableRow({ id, title, variant = "card", children }: {

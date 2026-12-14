@@ -182,7 +182,6 @@ h1, h2, h3 { font-weight: 700; overflow-wrap: anywhere; }
   .home-hero { min-height: 300px; }
   .home-hero .ambience-text { padding-block: 96px 40px; }
   .home-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; padding-block: 48px 64px; }
-  .home-actions { grid-column: 1 / -1; }
   .home-actions .btn { width: auto; min-width: 220px; }
 }
 

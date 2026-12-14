@@ -64,25 +64,40 @@ export async function forgetThisDevice() {
 }
 
 // Hapus permanen hanya untuk perangkat yang belum punya shift/pemakaian.
-// Perangkat yang pernah dipakai cukup dicabut.
-export async function deleteDevice(_: FormResult, form: FormData): Promise<FormResult> {
+// Perangkat yang pernah dipakai cukup dicabut. Mode pilih ala WhatsApp: semua
+// perangkat terpilih dicoba, yang ditolak database dilaporkan kembali.
+export async function deleteDevices(ids: string[]): Promise<{ ok?: number; error?: string; message?: string }> {
   const staff = await requireStaff(["superadmin"]);
-  const id = String(form.get("id") ?? "");
-  if (!/^[0-9a-f-]{36}$/.test(id)) return { error: "Perangkat tidak ditemukan." };
-  if (String(form.get("confirm") ?? "").trim().toUpperCase() !== "HAPUS") {
-    return { error: "Ketik HAPUS untuk mengonfirmasi penghapusan permanen." };
-  }
+  const clean = [...new Set(ids)].filter((id) => /^[0-9a-f-]{36}$/.test(id));
+  if (!clean.length) return { error: "Tidak ada perangkat yang dipilih." };
 
   const db = adminClient();
-  const { data: d } = await db.from("outlet_devices").select("id, label, outlet_id").eq("id", id).maybeSingle();
-  if (!d) return { error: "Perangkat tidak ditemukan." };
-  const { error } = await db.rpc("purge_device", { p_id: d.id });
-  const msg = purgeError(error, "Perangkat belum bisa dihapus. Coba lagi.");
-  if (msg) return { error: msg };
+  const { data } = await db.from("outlet_devices").select("id, label, outlet_id").in("id", clean);
+  const rows = data ?? [];
+  if (!rows.length) return { error: "Perangkat tidak ditemukan." };
 
   const here = await currentDevice();
-  if (here?.id === d.id) await clearDeviceCookie();
-  await audit(staff, "device.purge", "outlet_devices", d.id, { label: d.label, outlet_id: d.outlet_id });
+  let done = 0;
+  const failed: string[] = [];
+  let firstError: string | null = null;
+  for (const d of rows) {
+    const { error } = await db.rpc("purge_device", { p_id: d.id });
+    const msg = purgeError(error, "Perangkat belum bisa dihapus.");
+    if (msg) {
+      failed.push(d.label);
+      firstError ??= msg;
+      continue;
+    }
+    done++;
+    if (here?.id === d.id) await clearDeviceCookie();
+    await audit(staff, "device.purge", "outlet_devices", d.id, { label: d.label, outlet_id: d.outlet_id, bulk: true });
+  }
   revalidatePath("/admin/perangkat");
-  return { ok: Date.now(), message: "Perangkat dihapus permanen." };
+
+  if (!done) return { error: firstError ?? "Perangkat terpilih belum bisa dihapus." };
+  if (failed.length) {
+    const names = failed.slice(0, 3).join(", ");
+    return { ok: done, message: `${done} perangkat dihapus. ${failed.length} dilewati (${names}${failed.length > 3 ? ", ..." : ""}): ${firstError}` };
+  }
+  return { ok: done, message: `${done} perangkat dihapus permanen.` };
 }

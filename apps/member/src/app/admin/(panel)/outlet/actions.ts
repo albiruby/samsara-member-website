@@ -1,7 +1,6 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import type { FormResult } from "@/components/action-form";
 import { purgeError } from "@/lib/purge";
 import { audit, requireStaff } from "@/lib/staff";
@@ -97,26 +96,41 @@ export async function removeOutletPhoto(_: FormResult, form: FormData): Promise<
 }
 
 // Hapus permanen hanya untuk outlet yang belum punya data operasional. Outlet
-// yang sudah dipakai cukup dinonaktifkan supaya riwayat tetap utuh.
-export async function deleteOutlet(_: FormResult, form: FormData): Promise<FormResult> {
+// yang sudah dipakai cukup dinonaktifkan supaya riwayat tetap utuh. Mode pilih
+// ala WhatsApp: semua outlet terpilih dicoba, yang ditolak database dilaporkan.
+export async function deleteOutlets(ids: string[]): Promise<{ ok?: number; error?: string; message?: string }> {
   const staff = await requireStaff(["superadmin"]);
-  const id = String(form.get("id") ?? "");
-  if (!/^[0-9a-f-]{36}$/.test(id)) return { error: "Outlet tidak ditemukan." };
-  if (String(form.get("confirm") ?? "").trim().toUpperCase() !== "HAPUS") {
-    return { error: "Ketik HAPUS untuk mengonfirmasi penghapusan permanen." };
-  }
+  const clean = [...new Set(ids)].filter((id) => /^[0-9a-f-]{36}$/.test(id));
+  if (!clean.length) return { error: "Tidak ada outlet yang dipilih." };
 
   const db = adminClient();
-  const { data: outlet } = await db.from("outlets").select("id, name").eq("id", id).maybeSingle();
-  if (!outlet) return { error: "Outlet tidak ditemukan." };
-  const photos = await listOutletPhotos(outlet.id);
-  const { error } = await db.rpc("purge_outlet", { p_id: outlet.id });
-  const msg = purgeError(error, "Outlet belum bisa dihapus. Coba lagi.");
-  if (msg) return { error: msg };
+  const { data } = await db.from("outlets").select("id, name").in("id", clean);
+  const rows = data ?? [];
+  if (!rows.length) return { error: "Outlet tidak ditemukan." };
 
-  if (photos.length) await db.storage.from("media").remove(photos.map((p) => p.path));
-  await audit(staff, "outlet.purge", "outlets", outlet.id, { name: outlet.name });
+  let done = 0;
+  const failed: string[] = [];
+  let firstError: string | null = null;
+  for (const outlet of rows) {
+    const photos = await listOutletPhotos(outlet.id);
+    const { error } = await db.rpc("purge_outlet", { p_id: outlet.id });
+    const msg = purgeError(error, "Outlet belum bisa dihapus.");
+    if (msg) {
+      failed.push(outlet.name);
+      firstError ??= msg;
+      continue;
+    }
+    done++;
+    if (photos.length) await db.storage.from("media").remove(photos.map((p) => p.path));
+    await audit(staff, "outlet.purge", "outlets", outlet.id, { name: outlet.name, bulk: true });
+  }
   revalidatePath("/admin/outlet");
   revalidatePath("/beranda");
-  redirect("/admin/outlet");
+
+  if (!done) return { error: firstError ?? "Outlet terpilih belum bisa dihapus." };
+  if (failed.length) {
+    const names = failed.slice(0, 3).join(", ");
+    return { ok: done, message: `${done} outlet dihapus. ${failed.length} dilewati (${names}${failed.length > 3 ? ", ..." : ""}): ${firstError}` };
+  }
+  return { ok: done, message: `${done} outlet dihapus permanen.` };
 }
