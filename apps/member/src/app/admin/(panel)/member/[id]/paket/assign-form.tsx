@@ -1,14 +1,18 @@
 "use client";
 
+import Link from "next/link";
 import { startTransition, useActionState, useState } from "react";
 import { endFor, fmtDate } from "@/lib/dates";
+import { outletLabel } from "@/lib/outlet-match";
 import { durationLabel, rupiah } from "@/lib/packages";
 import { assignPackage, type AssignState } from "./actions";
 
 export type AssignOption = {
   id: string; name: string; description: string | null; price: number; duration: number | null;
-  outletIds: string[]; suggestedStart: string; renewal: boolean; blocked: boolean;
+  outletIds: string[]; outletNames: string[]; suggestedStart: string; renewal: boolean; blocked: boolean;
 };
+
+type OutletOption = { id: string; name: string; city: string | null };
 
 const METHODS = [
   { value: "cash", label: "Tunai di kasir" },
@@ -18,9 +22,9 @@ const METHODS = [
   { value: "complimentary", label: "Komplimen (gratis)" },
 ];
 
-export function AssignForm({ memberId, today, options, outlets, defaultOutlet }: {
+export function AssignForm({ memberId, today, options, outlets, defaultOutlet, memberOutletId }: {
   memberId: string; today: string; options: AssignOption[];
-  outlets: { id: string; name: string }[] | null; defaultOutlet: string;
+  outlets: OutletOption[] | null; defaultOutlet: string; memberOutletId: string;
 }) {
   const [state, action, pending] = useActionState<AssignState, FormData>(assignPackage, {});
   const v = state.values;
@@ -33,6 +37,9 @@ export function AssignForm({ memberId, today, options, outlets, defaultOutlet }:
   const [amount, setAmount] = useState(v?.amount ?? "");
   const [outlet, setOutlet] = useState(v?.outletId ?? defaultOutlet);
 
+  const compatible = pkg && outlets ? outlets.filter((o) => pkg.outletIds.includes(o.id)) : [];
+  const outside = pkg && outlets ? outlets.filter((o) => !pkg.outletIds.includes(o.id)) : [];
+
   function choose(o: AssignOption) {
     setPkgId(o.id);
     setStart(o.suggestedStart);
@@ -40,12 +47,19 @@ export function AssignForm({ memberId, today, options, outlets, defaultOutlet }:
     setEndTouched(false);
     setMethod(o.price === 0 ? "complimentary" : "cash");
     setAmount(String(o.price));
-    if (outlets && !o.outletIds.includes(outlet)) setOutlet(o.outletIds[0]);
+    if (outlets) {
+      const first = outlets.find((x) => o.outletIds.includes(x.id));
+      if (!o.outletIds.includes(outlet)) setOutlet(first?.id ?? "");
+    }
   }
 
   const amountNum = amount === "" ? NaN : Number(amount);
   const differs = pkg && Number.isFinite(amountNum) && amountNum !== pkg.price;
   const atCashier = ["cash", "qris", "card"].includes(method);
+  const noOutlet = !!pkg && !!outlets && compatible.length === 0;
+  // Nilai select harus selalu salah satu opsi yang aktif; kalau tidak, jatuh ke outlet pertama yang cocok.
+  const selectedOutlet = compatible.some((o) => o.id === outlet) ? outlet : compatible[0]?.id ?? "";
+  const memberOutlet = outlets?.find((o) => o.id === memberOutletId);
 
   return (
     // Submit manual: aksi form bawaan React mengosongkan form setelah error,
@@ -69,6 +83,7 @@ export function AssignForm({ memberId, today, options, outlets, defaultOutlet }:
                 {o.renewal && <span className="label label-accent shrink-0">{o.blocked ? "Sudah aktif" : "Perpanjang"}</span>}
               </span>
               <span className="font-mono text-[13px]">{rupiah(o.price)} · {durationLabel(o.duration)}</span>
+              <span className="text-xs text-on-surface-variant">Berlaku di {o.outletNames.join(", ") || "belum ada outlet"}</span>
               {o.blocked && <span className="text-sm text-on-surface-variant">Masih aktif tanpa batas waktu.</span>}
             </button>
           ))}
@@ -79,13 +94,39 @@ export function AssignForm({ memberId, today, options, outlets, defaultOutlet }:
         <>
           <fieldset className="flex flex-col gap-5">
             <legend className="section-title mb-4"><span className="mr-3 font-mono text-sm text-terracotta-text">02</span>Masa berlaku</legend>
-            {outlets && (
-              <label className="field max-w-sm">
-                <span className="label">Outlet yang meng-assign</span>
-                <select name="outletId" className="field-input" value={outlet} onChange={(e) => setOutlet(e.target.value)}>
-                  {outlets.filter((o) => pkg.outletIds.includes(o.id)).map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
-                </select>
-              </label>
+            {outlets ? (
+              <>
+                <label className="field max-w-sm">
+                  <span className="label">Outlet yang meng-assign</span>
+                  <select name="outletId" className="field-input" value={selectedOutlet} onChange={(e) => setOutlet(e.target.value)}>
+                    {compatible.length === 0 && <option value="" disabled>Belum ada outlet yang cocok</option>}
+                    {compatible.map((o) => <option key={o.id} value={o.id}>{outletLabel(o)}</option>)}
+                    {outside.length > 0 && (
+                      <optgroup label="Tidak termasuk paket">
+                        {outside.map((o) => <option key={o.id} value={o.id} disabled>{outletLabel(o)}</option>)}
+                      </optgroup>
+                    )}
+                  </select>
+                </label>
+                <p className="text-sm text-on-surface-variant">
+                  Paket ini hanya bisa di-assign di <b>{pkg.outletNames.join(", ") || "outlet yang belum ditentukan"}</b>.
+                  {outside.length > 0 && <> Outlet lain tidak termasuk cakupan paket. <Link href={`/admin/paket/${pkg.id}`} className="text-link !min-h-0">Atur cakupan outlet</Link>.</>}
+                </p>
+                {memberOutlet && !pkg.outletIds.includes(memberOutlet.id) && (
+                  <p className="text-sm text-on-surface-variant">
+                    Member terdaftar di <b>{outletLabel(memberOutlet)}</b>, tetapi paket ini belum mencakup outlet tersebut.
+                  </p>
+                )}
+                {noOutlet && (
+                  <p role="alert" className="alert">
+                    Paket ini belum mencakup outlet mana pun yang bisa Anda kelola. Tambahkan outlet lewat halaman paket dulu.
+                  </p>
+                )}
+              </>
+            ) : (
+              <p className="text-sm text-on-surface-variant">
+                Paket ini berlaku di <b>{pkg.outletNames.join(", ") || "outlet yang belum ditentukan"}</b>.
+              </p>
             )}
             <div className="grid gap-5 sm:grid-cols-2">
               <label className="field">
@@ -154,7 +195,7 @@ export function AssignForm({ memberId, today, options, outlets, defaultOutlet }:
           </fieldset>
 
           {state.error && <p role="alert" className="alert">{state.error}</p>}
-          <button className="btn btn-dark sm:w-auto sm:self-start sm:px-10" disabled={pending}>
+          <button className="btn btn-dark sm:w-auto sm:self-start sm:px-10" disabled={pending || noOutlet}>
             {pending ? "Menyimpan..." : `Assign ${pkg.name}`}
           </button>
         </>

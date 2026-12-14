@@ -8,8 +8,9 @@ export const instant = false;
 
 export default async function UndangMemberPage() {
   const staff = await requireStaff();
-  const { data } = await adminClient().from("outlets").select("id, name, city").eq("status", "active").order("name");
-  const outlets = data ?? [];
+  // Outlet "segera buka" boleh dipakai untuk undangan; hanya yang nonaktif yang disembunyikan.
+  const { data } = await adminClient().from("outlets").select("id, code, name, city, status").neq("status", "inactive").order("name");
+  const outlets = (data ?? []) as { id: string; code: string; name: string; city: string | null; status: string }[];
   const fixed = staff.role === "superadmin" ? null : outlets.find((o) => o.id === staff.outlet_id) ?? null;
 
   return (
@@ -19,7 +20,9 @@ export default async function UndangMemberPage() {
         <h1 className="page-title">Undang member</h1>
         <p className="lead">Membership hanya lewat undangan. Isi data tamu, lalu tunjukkan QR atau salin link undangannya.</p>
       </header>
-      <div className="card p-5 md:p-6"><InviteForm outlets={outlets} fixedOutlet={fixed} /></div>
+      <div className="card p-5 md:p-6">
+        <InviteForm outlets={outlets} fixedOutlet={fixed} canChoose={staff.role === "superadmin"} />
+      </div>
     </div>
   );
 }

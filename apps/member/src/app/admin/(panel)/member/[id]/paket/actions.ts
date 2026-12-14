@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { notifyMember } from "@/lib/notify";
 import { z } from "zod";
 import { fmtDate, wibToday } from "@/lib/dates";
+import { outletLabel } from "@/lib/outlet-match";
 import { audit, canManageOutlet, requireStaff } from "@/lib/staff";
 import { adminClient } from "@/lib/supabase/admin";
 
@@ -43,10 +44,17 @@ export async function assignPackage(_: AssignState, form: FormData): Promise<Ass
   if (!canManageOutlet(staff, v.outletId)) return { error: "Outlet tidak boleh dipakai akun ini.", values };
 
   const { data: pkg } = await db.from("packages")
-    .select("id, name, current_version_id, package_versions!packages_current_version_fk(price_idr, duration_days)")
+    .select("id, name, current_version_id, package_versions!packages_current_version_fk(price_idr, duration_days, outlet_ids)")
     .eq("id", v.packageId).eq("status", "active").maybeSingle();
-  const ver = pkg?.package_versions as unknown as { price_idr: number; duration_days: number | null } | undefined;
+  const ver = pkg?.package_versions as unknown as { price_idr: number; duration_days: number | null; outlet_ids: string[] } | undefined;
   if (!pkg || !ver) return { error: "Paket tidak aktif.", values };
+
+  // Cek cakupan outlet lebih awal supaya pesannya jelas sebelum bukti transfer diunggah.
+  if (!ver.outlet_ids.includes(v.outletId)) {
+    const { data: valid } = await db.from("outlets").select("name, city").in("id", ver.outlet_ids).order("name");
+    const list = (valid ?? []).map(outletLabel).join(", ") || "outlet yang ditentukan paket";
+    return { error: `Paket ${pkg.name} hanya berlaku di ${list}.`, values };
+  }
 
   if (v.start < wibToday()) return { error: "Tanggal mulai tidak boleh di masa lalu.", values };
   if (v.end && v.end < v.start) return { error: "Tanggal akhir harus setelah tanggal mulai.", values };

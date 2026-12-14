@@ -1,6 +1,7 @@
 "use server";
 
 import { issueInvite, type Invite } from "@/lib/invites";
+import { matchOutlet, outletLabel } from "@/lib/outlet-match";
 import { normalizePhone, formatPhone } from "@/lib/phone";
 import { canManageOutlet, requireStaff } from "@/lib/staff";
 import { adminClient } from "@/lib/supabase/admin";
@@ -16,16 +17,36 @@ export async function inviteMember(_: InviteFormState, form: FormData): Promise<
   const staff = await requireStaff();
   const name = String(form.get("name") ?? "").trim().replace(/\s+/g, " ");
   const rawPhone = String(form.get("phone") ?? "");
-  const outletId = staff.role === "superadmin" ? String(form.get("outlet") ?? "") : staff.outlet_id!;
-  const values = { name, phone: rawPhone, outlet: outletId };
+  const typedOutlet = staff.role === "superadmin" ? String(form.get("outlet") ?? "").trim().replace(/\s+/g, " ") : "";
+  const values = { name, phone: rawPhone, outlet: staff.role === "superadmin" ? typedOutlet : staff.outlet_id ?? "" };
 
   if (name.length < 2 || name.length > 80) return { error: "Isi nama lengkap member (2–80 huruf).", values };
   const phone = normalizePhone(rawPhone);
   if (!phone) return { error: "Nomor HP tidak valid. Contoh: 0812 3456 7890.", values };
 
   const db = adminClient();
-  const { data: outlet } = await db.from("outlets").select("id").eq("id", outletId).eq("status", "active").maybeSingle();
-  if (!outlet || !canManageOutlet(staff, outlet.id)) return { error: "Pilih outlet yang aktif.", values };
+  let outlet: { id: string } | null = null;
+  if (staff.role === "superadmin") {
+    if (typedOutlet.length < 2 || typedOutlet.length > 80) return { error: "Isi nama outlet yang mengundang.", values };
+    const { data: rows } = await db.from("outlets").select("id, code, name, city").neq("status", "inactive").order("name");
+    const found = matchOutlet((rows ?? []) as { id: string; code: string | null; name: string; city: string | null }[], typedOutlet);
+    if (found === "ambiguous") {
+      return { error: "Ada beberapa outlet dengan nama itu. Tulis nama dan kotanya, mis. Samsara · Bogor.", values };
+    }
+    if (!found) {
+      const labels = (rows ?? []).map((o) => outletLabel(o));
+      return {
+        error: `Outlet “${typedOutlet}” tidak dikenal. Ketik salah satu: ${labels.join(", ") || "belum ada outlet aktif"}.`,
+        values,
+      };
+    }
+    outlet = found;
+  } else {
+    const { data: row } = await db.from("outlets").select("id")
+      .eq("id", staff.outlet_id ?? "").neq("status", "inactive").maybeSingle();
+    outlet = row;
+  }
+  if (!outlet || !canManageOutlet(staff, outlet.id)) return { error: "Outlet tidak aktif atau tidak boleh dipakai akun ini.", values };
 
   const { data: existing } = await db.from("members").select("id, activated_at").eq("phone", phone).maybeSingle();
   if (existing) {

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { addDays, wibToday } from "@/lib/dates";
+import { outletLabel } from "@/lib/outlet-match";
 import { canManageOutlet, requireStaff } from "@/lib/staff";
 import { adminClient } from "@/lib/supabase/admin";
 import { AssignForm, type AssignOption } from "./assign-form";
@@ -24,10 +25,12 @@ export default async function AssignPage({ params }: PageProps<"/admin/member/[i
     db.from("members").select("id, name, invited_outlet_id, account_status").eq("id", id).maybeSingle(),
     db.from("packages").select("id, name, package_versions!packages_current_version_fk(price_idr, duration_days, outlet_ids, description)").eq("status", "active").order("name"),
     db.from("assignments").select("package_id, end_date").eq("member_id", id).in("status", ["active", "scheduled"]),
-    db.from("outlets").select("id, name").neq("status", "inactive").order("name"),
+    db.from("outlets").select("id, name, city, status").order("name"),
   ]);
   if (!member || !canManageOutlet(staff, member.invited_outlet_id)) notFound();
 
+  const allOutlets = (outlets ?? []) as { id: string; name: string; city: string | null; status: string }[];
+  const outletName = new Map(allOutlets.map((o) => [o.id, outletLabel(o)]));
   const today = wibToday();
   const options: AssignOption[] = ((pkgs ?? []) as unknown as PkgRow[])
     .filter((p) => p.package_versions && (staff.role === "superadmin" || p.package_versions.outlet_ids.includes(staff.outlet_id!)))
@@ -40,7 +43,8 @@ export default async function AssignPage({ params }: PageProps<"/admin/member/[i
       const start = lastEnd && addDays(lastEnd, 1) > today ? addDays(lastEnd, 1) : today;
       return {
         id: p.id, name: p.name, description: v.description, price: v.price_idr, duration: v.duration_days,
-        outletIds: v.outlet_ids, suggestedStart: start, renewal: mine.length > 0, blocked: unlimited,
+        outletIds: v.outlet_ids, outletNames: v.outlet_ids.map((oid) => outletName.get(oid) ?? "?"),
+        suggestedStart: start, renewal: mine.length > 0, blocked: unlimited,
       };
     });
 
@@ -54,12 +58,17 @@ export default async function AssignPage({ params }: PageProps<"/admin/member/[i
       {member.account_status !== "active" ? (
         <p className="alert">Akun member ini diblokir. Aktifkan dulu sebelum meng-assign paket.</p>
       ) : options.length === 0 ? (
-        <p className="border border-dashed border-outline-variant p-6 text-on-surface-variant">Belum ada paket aktif untuk outlet ini.</p>
+        <p className="border border-dashed border-outline-variant p-6 text-on-surface-variant">
+          Belum ada paket aktif yang mencakup outlet ini. Minta superadmin menambah cakupan outlet di halaman Paket.
+        </p>
       ) : (
         <AssignForm
           memberId={id} today={today} options={options}
-          outlets={staff.role === "superadmin" ? (outlets ?? []) : null}
+          outlets={staff.role === "superadmin"
+            ? allOutlets.filter((o) => o.status !== "inactive").map(({ id: oid, name, city }) => ({ id: oid, name, city }))
+            : null}
           defaultOutlet={staff.role === "superadmin" ? member.invited_outlet_id : staff.outlet_id!}
+          memberOutletId={member.invited_outlet_id}
         />
       )}
     </div>

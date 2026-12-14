@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { outletLabel } from "@/lib/outlet-match";
 import { durationLabel, rupiah } from "@/lib/packages";
 import { requireStaff } from "@/lib/staff";
 import { adminClient } from "@/lib/supabase/admin";
@@ -56,12 +57,23 @@ export default async function PaketDetailPage({ params, searchParams }: PageProp
           {[
             ["Harga", rupiah(v.price_idr)],
             ["Masa berlaku", durationLabel(v.duration_days)],
-            ["Outlet", v.outlet_ids.map((o) => l.outlets.find((x) => x.id === o)?.name ?? "?").join(", ")],
+            ["Berlaku di", v.outlet_ids.length
+              ? v.outlet_ids.map((oid) => {
+                  const o = l.outlets.find((x) => x.id === oid);
+                  return o ? outletLabel(o) : "?";
+                }).join(", ")
+              : "Belum dipilih"],
             ["Member aktif", `${activeCount ?? 0} assignment aktif/terjadwal`],
           ].map(([k, val]) => (
             <div key={k} className="grid grid-cols-[130px_1fr] gap-4 py-3"><dt className="label pt-0.5">{k}</dt><dd>{val}</dd></div>
           ))}
         </dl>
+        <p className="-mt-4 text-sm text-on-surface-variant">
+          {v.outlet_ids.length
+            ? "Paket ini hanya bisa di-assign dan dipakai di outlet tersebut."
+            : "Paket ini belum punya outlet tujuan, jadi belum bisa di-assign ke member."}
+          {staff.role === "superadmin" && v.outlet_ids.length > 0 && " Ubah cakupan outlet lewat tombol Ubah paket."}
+        </p>
 
         {staff.role === "superadmin" && (
           <div className="flex flex-col gap-3 sm:flex-row">

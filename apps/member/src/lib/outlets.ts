@@ -1,10 +1,11 @@
 import "server-only";
 import type { Staff } from "@/lib/staff";
+import { outletLabel } from "@/lib/outlet-match";
 import { adminClient } from "@/lib/supabase/admin";
 
 export type Outlet = { id: string; name: string; city: string | null; status: string };
 
-export const outletLabel = (o: Pick<Outlet, "name" | "city">) => (o.city ? `${o.name} · ${o.city}` : o.name);
+export { outletLabel };
 
 // Outlet yang boleh dikelola: superadmin semua outlet (kecuali nonaktif), admin hanya outletnya.
 export async function manageableOutlets(staff: Staff): Promise<Outlet[]> {
