@@ -47,6 +47,8 @@ export async function staffLogin(_: StaffLoginState, form: FormData): Promise<St
 
 export async function staffLogout() {
   const supabase = await sessionClient();
-  await supabase.auth.signOut();
+  // Hanya sesi di browser ini. Satu akun boleh dipakai di desktop dan HP
+  // bersamaan; logout di salah satunya tidak boleh menendang yang lain.
+  await supabase.auth.signOut({ scope: "local" });
   redirect("/admin/masuk");
 }

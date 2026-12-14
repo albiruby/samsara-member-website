@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { checkinConfirm, checkinLookup, claim, endShift, lookupCode, lookupQr, visit } from "./actions";
+import { checkinConfirm, checkinLookup, claim, endShift, lookupCode, lookupQr, pollPairing, startPairing, stopPairing, visit } from "./actions";
 import { IdleLock } from "./idle-lock";
 import { ShiftLogin } from "./shift-login";
 import { CheckIn } from "../admin/(panel)/checkin/check-in";
@@ -84,7 +84,8 @@ async function Kasir({ searchParams }: { searchParams: PageProps<"/kasir">["sear
       </div>
       <main className="wrap max-w-[1200px] pb-16 pt-6 md:pt-10">
         {mode === "scan"
-          ? <Scanner outletId={device.outlet_id} outletName={device.outlets.name} api={{ lookupQr, lookupCode, claim, visit }} />
+          ? <Scanner outletId={device.outlet_id} outletName={device.outlets.name}
+              api={{ lookupQr, lookupCode, claim, visit, startPairing, pollPairing, stopPairing }} />
           : <CheckIn events={await openEvents([device.outlet_id])} api={{ lookup: checkinLookup, confirm: checkinConfirm }} />}
       </main>
     </>

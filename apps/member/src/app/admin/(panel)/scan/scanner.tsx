@@ -6,6 +6,8 @@ import { rejectMessage } from "@/lib/claims";
 import type { MemberView, ViewBlock, ViewPackage } from "@/lib/scan";
 import type { ClaimResult, LookupResult } from "@/lib/scan-actions";
 import { Camera } from "./camera";
+import { PairingDialog } from "./pairing-dialog";
+import type { StartPairingResult } from "./pairing-actions";
 
 type Screen =
   | { kind: "scan"; error?: string }
@@ -21,11 +23,15 @@ export type ScanApi = {
   lookupCode: (outletId: string, phone: string, code: string) => Promise<LookupResult>;
   claim: (session: string, assignmentId: string, blockId: string, menuId: string) => Promise<ClaimResult>;
   visit: (session: string, assignmentId: string, receipt: string, amount: string) => Promise<ClaimResult>;
+  startPairing: () => Promise<StartPairingResult>;
+  pollPairing: (id: string) => Promise<{ payload?: string }>;
+  stopPairing: (id: string) => Promise<void>;
 };
 
 export function Scanner({ outletId, outletName, api }: { outletId: string; outletName: string; api: ScanApi }) {
-  const { claim, lookupCode, lookupQr, visit } = api;
+  const { claim, lookupCode, lookupQr, visit, startPairing, pollPairing, stopPairing } = api;
   const [screen, setScreen] = useState<Screen>({ kind: "scan" });
+  const [pairingOpen, setPairingOpen] = useState(false);
   const [busy, start] = useTransition();
 
   const handle = (r: LookupResult) => {
@@ -77,16 +83,30 @@ export function Scanner({ outletId, outletName, api }: { outletId: string; outle
   }
 
   return (
-    <div className="grid gap-6 md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] md:gap-10">
-      <div className="flex flex-col gap-3">
-        <Camera active={!busy} onRead={(text) => run(() => lookupQr(outletId, text))} />
-        <p className="label" aria-live="polite">{busy ? "Memeriksa QR..." : `Arahkan kamera ke QR di HP member · ${outletName}`}</p>
-        {screen.error && <p role="alert" className="text-sm text-error">{screen.error}</p>}
+    <>
+      <div className="grid gap-6 md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] md:gap-10">
+        <div className="flex flex-col gap-3">
+          <Camera active={!busy} onRead={(text) => run(() => lookupQr(outletId, text))} />
+          <p className="label" aria-live="polite">{busy ? "Memeriksa QR..." : `Arahkan kamera ke QR di HP member · ${outletName}`}</p>
+          <button type="button" className="btn btn-outline" onClick={() => setPairingOpen(true)}>
+            Scan pakai HP (desktop tanpa kamera)
+          </button>
+          {screen.error && <p role="alert" className="text-sm text-error">{screen.error}</p>}
+        </div>
+        <ManualForms busy={busy}
+          onPayload={(t) => run(() => lookupQr(outletId, t))}
+          onCode={(p, c) => run(() => lookupCode(outletId, p, c))} />
       </div>
-      <ManualForms busy={busy}
-        onPayload={(t) => run(() => lookupQr(outletId, t))}
-        onCode={(p, c) => run(() => lookupCode(outletId, p, c))} />
-    </div>
+
+      <PairingDialog
+        open={pairingOpen}
+        start={startPairing}
+        poll={pollPairing}
+        stop={stopPairing}
+        onClose={() => setPairingOpen(false)}
+        onPayload={(text) => { setPairingOpen(false); run(() => lookupQr(outletId, text)); }}
+      />
+    </>
   );
 }
 

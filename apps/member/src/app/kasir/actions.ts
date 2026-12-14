@@ -9,6 +9,7 @@ import { IP_BLOCKED_MSG, ipBlocked } from "@/lib/ratelimit";
 import { EXPIRED, claimAs, lookupCodeAs, lookupQrAs, time, visitAs, type ClaimResult, type LookupResult } from "@/lib/scan-actions";
 import { verifyStaffPin } from "@/lib/staff-pin";
 import { adminClient } from "@/lib/supabase/admin";
+import { createPairing, takePayload, type PairingLink } from "@/lib/scan-pairing";
 
 export type ShiftState = { error?: string };
 
@@ -80,4 +81,34 @@ export async function checkinLookup(eventId: string, input: { qr?: string; phone
 export async function checkinConfirm(session: string, guests: number): Promise<CheckinDone> {
   const actor = await shiftActor();
   return actor ? checkinConfirmAs(actor, session, guests) : { ok: false, error: LOCKED };
+}
+
+// Pairing kamera HP dari layar kasir. HP hanya mengirim isi QR; klaim tetap
+// dicatat atas nama pemegang shift di perangkat ini.
+export async function startPairing(): Promise<{ pairing?: PairingLink; error?: string }> {
+  const state = await currentShift();
+  if (!state?.shift) return { error: LOCKED };
+  try {
+    return { pairing: await createPairing(state.shift.staff.id, state.device.outlet_id) };
+  } catch {
+    return { error: "QR scan HP belum bisa dibuat. Coba lagi." };
+  }
+}
+
+export async function pollPairing(id: string): Promise<{ payload?: string }> {
+  const state = await currentShift();
+  if (!state?.shift) return {};
+  const { data } = await adminClient().from("scan_pairings")
+    .select("id, staff_id, expires_at, revoked_at").eq("id", id).maybeSingle();
+  if (!data || data.staff_id !== state.shift.staff.id) return {};
+  if (data.revoked_at || Date.parse(data.expires_at) <= Date.now()) return {};
+  const payload = await takePayload(data.id);
+  return payload ? { payload } : {};
+}
+
+export async function stopPairing(id: string) {
+  const state = await currentShift();
+  if (!state?.shift) return;
+  await adminClient().from("scan_pairings").update({ revoked_at: new Date().toISOString() })
+    .eq("id", id).eq("staff_id", state.shift.staff.id).is("revoked_at", null);
 }
