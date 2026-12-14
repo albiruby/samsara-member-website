@@ -12,9 +12,11 @@ export async function openNotification(form: FormData) {
   if (!/^[0-9a-f-]{36}$/.test(id)) return;
   const { data } = await adminClient().from("notifications").update({ read_at: new Date().toISOString() })
     .eq("id", id).eq("member_id", m.id).is("read_at", null).select("link_path").maybeSingle();
-  const link = data?.link_path ?? String(form.get("link") ?? "");
+  const link = data?.link_path ?? "";
   revalidatePath("/", "layout");
-  if (link.startsWith("/") && !link.startsWith("//")) redirect(link);
+  // Hanya path internal. Browser membaca "//host" dan "/\host" sebagai alamat
+  // luar, jadi keduanya (dan karakter kontrol) ditolak.
+  if (/^\/(?![/\\])[^\s\x00-\x1f]*$/.test(link)) redirect(link);
 }
 
 export async function readAll() {

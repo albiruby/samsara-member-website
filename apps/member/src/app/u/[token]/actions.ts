@@ -5,6 +5,7 @@ import { clearGuard } from "@/lib/guard";
 import { notifyMember } from "@/lib/notify";
 import { normalizePhone } from "@/lib/phone";
 import { pinProblem } from "@/lib/pin";
+import { memberPassword } from "@/lib/member-auth";
 import { IP_BLOCKED_MSG, ipBlocked, logAttempt } from "@/lib/ratelimit";
 import { authEmailFor, hashToken } from "@/lib/tokens";
 import { adminClient } from "@/lib/supabase/admin";
@@ -88,7 +89,7 @@ export async function activate(_: InviteState, form: FormData): Promise<InviteSt
 
   if (row.purpose === "pin_reset") {
     const userId = row.members.auth_user_id!;
-    const { error } = await db.auth.admin.updateUserById(userId, { password: pin });
+    const { error } = await db.auth.admin.updateUserById(userId, { password: memberPassword(row.member_id, pin) });
     if (error) {
       await undo();
       console.error("reset PIN gagal", error);
@@ -103,13 +104,13 @@ export async function activate(_: InviteState, form: FormData): Promise<InviteSt
       body: "PIN diganti lewat link reset dari admin outlet, dan semua HP lain sudah keluar. Kalau ini bukan kamu, segera hubungi outlet.",
     });
     const supabase = await sessionClient();
-    await supabase.auth.signInWithPassword({ email: authEmailFor(row.member_id), password: pin });
+    await supabase.auth.signInWithPassword({ email: authEmailFor(row.member_id), password: memberPassword(row.member_id, pin) });
     redirect("/beranda");
   }
 
   const { data: created, error: authError } = await db.auth.admin.createUser({
     email: authEmailFor(row.member_id),
-    password: pin,
+    password: memberPassword(row.member_id, pin),
     email_confirm: true,
     app_metadata: { kind: "member", member_id: row.member_id },
   });
@@ -129,6 +130,6 @@ export async function activate(_: InviteState, form: FormData): Promise<InviteSt
   }).eq("id", row.member_id);
 
   const supabase = await sessionClient();
-  await supabase.auth.signInWithPassword({ email: authEmailFor(row.member_id), password: pin });
+  await supabase.auth.signInWithPassword({ email: authEmailFor(row.member_id), password: memberPassword(row.member_id, pin) });
   redirect("/beranda?baru=1");
 }

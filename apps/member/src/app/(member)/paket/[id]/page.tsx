@@ -18,7 +18,7 @@ export default async function PaketPage({ params }: PageProps<"/paket/[id]">) {
   if (!p) notFound();
 
   const today = wibToday();
-  const live = p.status === "active" && p.start <= today;
+  const live = p.status === "active" && p.start <= today && !p.membershipExpired;
   const period = p.end ? `${fmtDate(p.start)} – ${fmtDate(p.end)}` : `Sejak ${fmtDate(p.start)} · tanpa batas waktu`;
   const timing =
     p.status === "scheduled" || p.start > today ? `Mulai berlaku dalam ${daysBetween(today, p.start)} hari`
@@ -45,6 +45,9 @@ export default async function PaketPage({ params }: PageProps<"/paket/[id]">) {
       <div className="wrap grid max-w-[1200px] gap-10 pb-24 pt-8 md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] md:gap-14 md:pb-20 md:pt-12">
         <section aria-labelledby="benefit" className="flex flex-col gap-5">
           <h2 id="benefit" className="section-title">Benefit</h2>
+          {p.membershipExpired && (
+            <p role="alert" className="alert">Keanggotaan kamu sudah berakhir. Benefit paket tidak bisa dipakai sampai outlet memperpanjang masa keanggotaan.</p>
+          )}
           {p.description && <p className="lead">{p.description}</p>}
           <ul className="flex flex-col gap-4">
             {p.blocks.map((b) => <BlockCard key={b.id} b={b} />)}

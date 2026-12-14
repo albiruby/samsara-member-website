@@ -6,7 +6,7 @@ import { outletLabel } from "@/lib/outlets";
 import { formatPhone } from "@/lib/phone";
 import { ROLE_LABEL, requireStaff, type StaffRole } from "@/lib/staff";
 import { adminClient } from "@/lib/supabase/admin";
-import { resetMfa, setStaffStatus, setSwitchPin, staffLink, unlockStaff, updateStaff } from "../actions";
+import { resetMfa, setStaffMfa, setStaffStatus, setSwitchPin, staffLink, unlockStaff, updateStaff } from "../actions";
 
 export const metadata: Metadata = { title: "Akun tim · Admin Samsara", robots: { index: false } };
 export const instant = false;
@@ -14,6 +14,7 @@ export const instant = false;
 type Account = {
   id: string; name: string; role: StaffRole; email: string | null; phone: string | null; status: string;
   auth_user_id: string | null; switch_pin_hash: string | null; outlet_id: string | null; created_at: string;
+  mfa_required: boolean;
   outlets: { name: string; city: string | null } | null;
 };
 
@@ -25,13 +26,17 @@ export default async function AkunTimPage({ params }: PageProps<"/admin/tim/[id]
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const db = adminClient();
   const [{ data }, { data: outlets }, { data: guards }, { data: shifts }] = await Promise.all([
-    db.from("staff_accounts").select("id, name, role, email, phone, status, auth_user_id, switch_pin_hash, outlet_id, created_at, outlets(name, city)").eq("id", id).maybeSingle(),
+    db.from("staff_accounts").select("id, name, role, email, phone, status, auth_user_id, switch_pin_hash, outlet_id, created_at, mfa_required, outlets(name, city)").eq("id", id).maybeSingle(),
     db.from("outlets").select("id, name, city").neq("status", "inactive").order("name"),
     db.from("login_guards").select("identifier, locked_until, hard_locked_at").eq("subject_kind", "staff"),
     db.from("device_shifts").select("id, started_at, ended_at, outlet_devices(label)").eq("staff_id", id).order("started_at", { ascending: false }).limit(5),
   ]);
   const a = data as unknown as Account | null;
   if (!a) notFound();
+
+  const mfaFactors = a.auth_user_id
+    ? ((await db.auth.admin.mfa.listFactors({ userId: a.auth_user_id })).data?.factors ?? []).filter((f) => f.status === "verified").length
+    : 0;
 
   const mine = (guards ?? []).filter((g) => g.identifier === a.email || g.identifier === `pin:${a.id}`);
   const locked = mine.some((g) => g.hard_locked_at || (g.locked_until && new Date(g.locked_until) > new Date()));
@@ -55,6 +60,7 @@ export default async function AkunTimPage({ params }: PageProps<"/admin/tim/[id]
             ["Email", a.email ?? "-"],
             ["Nomor HP", a.phone ? formatPhone(a.phone) : "-"],
             ["Login admin", a.role === "staff" ? "Tidak (hanya perangkat kasir)" : a.auth_user_id ? "Sudah aktivasi" : "Belum aktivasi"],
+            ["2FA", a.role === "staff" ? "-" : `${a.mfa_required ? "Wajib" : "Tidak wajib"}${mfaFactors ? ` · ${mfaFactors} authenticator terpasang` : ""}`],
             ["PIN kasir", a.role === "superadmin" ? "-" : a.switch_pin_hash ? "Sudah diatur" : "Belum diatur"],
             ["Dibuat", fmt(a.created_at)],
           ].map(([k, v]) => (
@@ -105,7 +111,27 @@ export default async function AkunTimPage({ params }: PageProps<"/admin/tim/[id]
           </section>
         )}
 
-        {a.role === "superadmin" && a.auth_user_id && !self && (
+        {a.role !== "staff" && (
+          <section className="card flex flex-col gap-3 p-5 md:p-6" aria-labelledby="mfa-policy">
+            <h2 id="mfa-policy" className="section-title">Kebijakan 2FA</h2>
+            <p className="text-[15px] text-on-surface-variant">
+              {a.role === "superadmin"
+                ? "Superadmin wajib memakai authenticator. Kebijakan ini tidak bisa dimatikan."
+                : "Kalau diwajibkan, pemilik akun menyambungkan authenticator saat login berikutnya. Mematikan kebijakan tidak menghapus faktor yang sudah terpasang."}
+            </p>
+            {a.role === "admin" && (
+              <ActionForm action={setStaffMfa} submit="Simpan kebijakan" variant="outline">
+                <input type="hidden" name="id" value={a.id} />
+                <label className="flex items-center gap-3 text-[15px]">
+                  <input type="checkbox" name="mfa" defaultChecked={a.mfa_required} className="size-5" />
+                  Wajib 2FA saat login
+                </label>
+              </ActionForm>
+            )}
+          </section>
+        )}
+
+        {a.role !== "staff" && a.auth_user_id && !self && (
           <section className="card flex flex-col gap-3 p-5 md:p-6" aria-labelledby="mfa">
             <h2 id="mfa" className="section-title">Reset 2FA</h2>
             <p className="text-[15px] text-on-surface-variant">Untuk HP authenticator yang hilang. Pastikan identitas pemilik akun sebelum mereset.</p>

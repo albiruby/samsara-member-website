@@ -153,6 +153,12 @@ async function HomeBody() {
       </section>
 
       <div className="flex min-w-0 flex-col gap-6">
+        {member.membership_valid_until && member.membership_valid_until < wibToday() && (
+          <p role="alert" className="alert">
+            Keanggotaan kamu berakhir {fmt(member.membership_valid_until)}. Kamu tetap bisa masuk dan melihat riwayat,
+            tetapi klaim benefit baru ditolak sampai outlet memperpanjang masa keanggotaan.
+          </p>
+        )}
         <OnboardingCard />
       <section className="m-card flex flex-col gap-4" aria-labelledby="paket">
         <p className="label label-accent">Paket kamu</p>

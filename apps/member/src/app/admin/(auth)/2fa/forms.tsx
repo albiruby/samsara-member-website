@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useState, useTransition } from "react";
+import Link from "next/link";
+import { useActionState } from "react";
 import { DevFill } from "@/components/dev-fill";
 import { beginEnroll, devTotpCode, verifyCode, verifyEnroll, type CodeState, type EnrollState } from "./actions";
 
@@ -17,40 +18,37 @@ function CodeField({ error }: { error?: string }) {
   );
 }
 
-export function EnrollFlow() {
-  const [setup, setSetup] = useState<EnrollState | null>(null);
-  const [starting, start] = useTransition();
+export function BeginEnroll() {
+  const [state, action, pending] = useActionState<EnrollState, FormData>(beginEnroll, {});
+  return (
+    <form action={action} className="flex flex-col gap-4">
+      <ol className="lined text-[15px]">
+        <li className="py-3"><b className="label mr-2">01</b>Pasang Google Authenticator, Microsoft Authenticator, atau sejenisnya di HP.</li>
+        <li className="py-3"><b className="label mr-2">02</b>Scan QR yang muncul berikutnya.</li>
+        <li className="py-3"><b className="label mr-2">03</b>Ketik kode 6 digit dari aplikasi itu.</li>
+      </ol>
+      {state.error && <p role="alert" className="alert">{state.error}</p>}
+      <button className="btn btn-dark" disabled={pending}>{pending ? "Menyiapkan..." : "Tampilkan QR"}</button>
+    </form>
+  );
+}
+
+export function EnrollVerify({ qr, secret }: { qr: string; secret: string }) {
   const [state, action, pending] = useActionState<CodeState, FormData>(verifyEnroll, {});
-  const current = setup;
-
-  if (!current?.factorId) {
-    return (
-      <div className="flex flex-col gap-4">
-        <ol className="lined text-[15px]">
-          <li className="py-3"><b className="label mr-2">01</b>Pasang Google Authenticator, Microsoft Authenticator, atau sejenisnya di HP.</li>
-          <li className="py-3"><b className="label mr-2">02</b>Scan QR yang muncul berikutnya.</li>
-          <li className="py-3"><b className="label mr-2">03</b>Ketik kode 6 digit dari aplikasi itu.</li>
-        </ol>
-        {setup?.error && <p role="alert" className="alert">{setup.error}</p>}
-        <button type="button" className="btn btn-dark" disabled={starting}
-          onClick={() => start(async () => setSetup(await beginEnroll()))}>
-          {starting ? "Menyiapkan..." : "Tampilkan QR"}
-        </button>
-      </div>
-    );
-  }
-
   return (
     <form action={action} className="flex flex-col gap-5" noValidate>
-      <input type="hidden" name="factorId" value={current.factorId} />
       <div className="flex flex-col items-center gap-3 border border-outline-variant bg-white p-5">
-        {/* eslint-disable-next-line @next/next/no-img-element -- QR data URI dari Supabase */}
-        <img src={current.qr} alt="QR untuk aplikasi authenticator" width={200} height={200} className="size-[200px]" />
+        {/* eslint-disable-next-line @next/next/no-img-element -- QR data URI dibuat di server */}
+        <img src={qr} alt="QR untuk aplikasi authenticator" width={200} height={200} className="size-[200px]" />
         <p className="label text-center">Tidak bisa scan? Ketik kunci ini:</p>
-        <code className="break-all text-center font-mono text-sm tracking-wider">{current.secret}</code>
+        <code className="break-all text-center font-mono text-sm tracking-wider">{secret}</code>
       </div>
+      <p className="text-sm text-on-surface-variant">
+        QR ini tetap sama selama halaman tidak ditutup. Setelah kode terverifikasi, kamu mendapat 10 kode pemulihan untuk keadaan darurat.
+      </p>
       <CodeField error={state.error} />
       <button className="btn btn-dark" disabled={pending}>{pending ? "Memeriksa..." : "Sambungkan"}</button>
+      <Link href="/admin/2fa" className="text-link self-center">Muat ulang QR</Link>
     </form>
   );
 }

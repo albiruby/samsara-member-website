@@ -1,7 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import type { FormResult } from "@/components/action-form";
+import { wibToday } from "@/lib/dates";
 import { issuePinReset } from "@/lib/invites";
 import { notifyMember } from "@/lib/notify";
 import { formatPhone, normalizePhone } from "@/lib/phone";
@@ -10,13 +12,13 @@ import { adminClient } from "@/lib/supabase/admin";
 
 type Target = {
   id: string; name: string; phone: string; email: string | null; birth_date: string | null; auth_user_id: string | null;
-  account_status: string; invited_outlet_id: string; membership_valid_until: string | null;
+  account_status: string; invited_outlet_id: string; membership_valid_until: string | null; photo_path: string | null;
 };
 
 async function load(id: string): Promise<Target | null> {
   if (!/^[0-9a-f-]{36}$/.test(id)) return null;
   const { data } = await adminClient().from("members")
-    .select("id, name, phone, email, birth_date, auth_user_id, account_status, invited_outlet_id, membership_valid_until")
+    .select("id, name, phone, email, birth_date, auth_user_id, account_status, invited_outlet_id, membership_valid_until, photo_path")
     .eq("id", id).maybeSingle();
   return (data as Target | null) ?? null;
 }
@@ -47,6 +49,11 @@ export async function updateMember(_: FormResult, form: FormData): Promise<FormR
   if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { error: "Email tidak valid." };
   if (birth && !/^\d{4}-\d{2}-\d{2}$/.test(birth)) return { error: "Tanggal lahir tidak valid." };
   if (until && !/^\d{4}-\d{2}-\d{2}$/.test(until)) return { error: "Tanggal masa berlaku tidak valid." };
+  // Tanggal lampau langsung menghentikan klaim benefit (claim_benefit).
+  // Jangan sampai admin melakukannya tanpa sadar.
+  if (until && until < wibToday() && form.get("expire_confirm") !== "on") {
+    return { error: "Tanggal itu sudah lewat: keanggotaan langsung berakhir. Centang konfirmasi kalau ini memang disengaja." };
+  }
 
   const before = { name: m.name, phone: m.phone, email: m.email, birth_date: m.birth_date, membership_valid_until: m.membership_valid_until };
   const after = { name, phone, email, birth_date: birth, membership_valid_until: until };
@@ -81,4 +88,37 @@ export async function setMemberStatus(_: FormResult, form: FormData): Promise<Fo
   await audit(staff, "member.status", "members", m.id, { status, reason: reason || null });
   revalidatePath(`/admin/member/${m.id}`);
   return { ok: Date.now(), message: status === "blocked" ? "Member diblokir." : "Member aktif lagi." };
+}
+
+// Superadmin: hapus permanen data member. Hanya untuk data yang belum punya
+// riwayat pembayaran/pemakaian — kalau ada riwayat, blokir saja supaya
+// laporan keuangan tidak berubah. Member dengan pembayaran/usage ditolak oleh
+// purge_member di database, bukan hanya oleh pemeriksaan di sini.
+export async function deleteMember(_: FormResult, form: FormData): Promise<FormResult> {
+  const staff = await requireStaff(["superadmin"]);
+  const m = await load(String(form.get("id") ?? ""));
+  if (!m) return { error: "Member tidak ditemukan." };
+  if (String(form.get("confirm") ?? "").trim().toUpperCase() !== "HAPUS") {
+    return { error: "Ketik HAPUS untuk mengonfirmasi penghapusan permanen." };
+  }
+
+  const db = adminClient();
+  const { data: authId, error } = await db.rpc("purge_member", { p_member: m.id });
+  if (error) {
+    console.error("hapus member gagal", error);
+    return { error: "Member ini punya riwayat pembayaran/pemakaian, jadi tidak bisa dihapus. Blokir saja akunnya." };
+  }
+
+  if (m.photo_path) await db.storage.from("profile-photos").remove([m.photo_path]);
+  if (authId) {
+    const { error: authError } = await db.auth.admin.deleteUser(authId as string);
+    if (authError) console.error("hapus auth user member gagal", authError);
+  }
+
+  // audit_logs tidak punya FK ke members: catatan tetap ada setelah data hilang.
+  await audit(staff, "member.purge", "members", m.id, {
+    name: m.name, phone: m.phone, email: m.email, account_status: m.account_status,
+  });
+  revalidatePath("/admin/member");
+  redirect("/admin/member?dihapus=1");
 }

@@ -50,6 +50,15 @@ export function NewStaffForm({ outlets }: { outlets: Outlet[] }) {
             <input name="email" type="email" className="field-input" defaultValue={v.email} autoComplete="off" />
           </label>
         )}
+        {role === "admin" && (
+          <label className="flex items-start gap-3 text-[15px] leading-snug">
+            <input type="checkbox" name="mfa" defaultChecked className="mt-1 size-5 shrink-0" />
+            <span>
+              Wajib 2FA saat login
+              <span className="block text-sm text-on-surface-variant">Sambungkan aplikasi authenticator saat aktivasi. Bisa dimatikan nanti lewat halaman akun.</span>
+            </span>
+          </label>
+        )}
         <label className="field">
           <span className="text-[15px] font-medium">Nomor HP <span className="text-on-surface-variant">(opsional)</span></span>
           <input name="phone" inputMode="tel" className="field-input" defaultValue={v.phone} />

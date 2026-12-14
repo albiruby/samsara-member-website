@@ -22,7 +22,17 @@ export async function proxy(request: NextRequest) {
       },
     },
   );
-  await supabase.auth.getUser();
+  await supabase.auth.getUser().then(({ error }) => {
+    // Cookie sesi yang refresh token-nya sudah tidak berlaku membuat Supabase
+    // menjawab 400 di setiap request. Bersihkan cookie basi supaya browser
+    // berhenti mengirimnya dan halaman tidak ikut gagal.
+    if (!error) return;
+    for (const c of request.cookies.getAll()) {
+      if (c.name.startsWith("sb-")) response.cookies.delete(c.name);
+    }
+  }).catch((error) => {
+    console.error("segarkan sesi gagal", error);
+  });
   return response;
 }
 

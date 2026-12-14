@@ -57,6 +57,7 @@ export type UsageItem = {
 export type PackageDetail = {
   id: string; name: string; version: number; status: string; start: string; end: string | null;
   description: string | null; terms: string; outlets: string[]; blocks: MemberBlock[]; image: string | null;
+  membershipExpired: boolean;
   payment: { method: string; amount: number; status: string } | null; usage: UsageItem[];
 };
 
@@ -100,14 +101,18 @@ export async function packageDetail(memberId: string, assignmentId: string): Pro
 
   const now = wibNow();
   const v = r.package_versions;
-  const [{ data: outlets }, { data: used }, { data: holiday }] = await Promise.all([
+  const [{ data: outlets }, { data: used }, { data: holiday }, { data: owner }] = await Promise.all([
     db.from("outlets").select("id, name, city").in("id", v.outlet_ids),
     db.from("usage_logs").select(USAGE_SELECT).eq("assignment_id", r.id).eq("result", "success")
       .order("created_at", { ascending: false }).limit(500),
     db.from("public_holidays").select("holiday_date").eq("holiday_date", now.date).maybeSingle(),
+    db.from("members").select("membership_valid_until").eq("id", memberId).maybeSingle(),
   ]);
   const usage = ((used ?? []) as unknown as UsageRow[]);
-  const live = r.status === "active" && r.start_date <= now.date;
+  // Masa keanggotaan yang berakhir juga memblokir klaim di server
+  // (claim_benefit). UI harus menampilkan hal yang sama.
+  const membershipExpired = !!owner?.membership_valid_until && owner.membership_valid_until < now.date;
+  const live = r.status === "active" && r.start_date <= now.date && !membershipExpired;
 
   const blocks = [...v.benefit_blocks].sort((a, b) => a.sort_order - b.sort_order).map((b): MemberBlock => {
     const menus = b.benefit_block_menu_items.map((m) => m.menu_items).filter((m) => m.is_active).map((m) => m.name);
@@ -121,13 +126,14 @@ export async function packageDetail(memberId: string, assignmentId: string): Pro
     return {
       id: b.id, type: b.type, title: s.title, lines: s.lines.filter(Boolean),
       quota: { live, today, perDay: p.max_per_day, total: mine.length, maxTotal: p.max_total, ok: live && code === null,
-        note: live ? memberQuotaNote(code, p, now) : "" },
+        note: membershipExpired ? "Keanggotaan berakhir. Hubungi outlet untuk memperpanjang." : live ? memberQuotaNote(code, p, now) : "" },
     };
   });
 
   return {
     id: r.id, name: r.packages.name, version: v.version_no, status: r.status, start: r.start_date, end: r.end_date,
     description: v.description, terms: v.terms, image: mediaUrl(v.image_path),
+    membershipExpired,
     outlets: ((outlets ?? []) as { name: string; city: string | null }[]).map((o) => (o.city ? `${o.name} ${o.city}` : o.name)),
     blocks,
     payment: r.payments ? { method: r.payments.method, amount: r.payments.amount_idr, status: r.payments.status } : null,

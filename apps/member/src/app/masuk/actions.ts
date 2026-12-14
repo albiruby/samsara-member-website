@@ -3,6 +3,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { guardStatus, recordAttempt } from "@/lib/guard";
+import { memberPassword } from "@/lib/member-auth";
 import { normalizePhone } from "@/lib/phone";
 import { IP_BLOCKED_MSG, ipBlocked } from "@/lib/ratelimit";
 import { authEmailFor } from "@/lib/tokens";
@@ -44,7 +45,7 @@ export async function login(_: LoginState, form: FormData): Promise<LoginState> 
   let ok = false;
   if (member?.activated_at && member.account_status === "active") {
     const supabase = await sessionClient();
-    const { error } = await supabase.auth.signInWithPassword({ email: authEmailFor(member.id), password: pin });
+    const { error } = await supabase.auth.signInWithPassword({ email: authEmailFor(member.id), password: memberPassword(member.id, pin) });
     ok = !error;
   }
 

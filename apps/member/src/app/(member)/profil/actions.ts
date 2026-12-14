@@ -5,6 +5,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import type { FormResult } from "@/components/action-form";
 import { guardStatus, recordAttempt } from "@/lib/guard";
+import { memberPassword } from "@/lib/member-auth";
 import { requireMember } from "@/lib/member";
 import { uploadImage } from "@/lib/upload";
 import { pinProblem } from "@/lib/pin";
@@ -55,7 +56,7 @@ async function pinMatches(memberId: string, pin: string) {
   const probe = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
-  const { data, error } = await probe.auth.signInWithPassword({ email: authEmailFor(memberId), password: pin });
+  const { data, error } = await probe.auth.signInWithPassword({ email: authEmailFor(memberId), password: memberPassword(memberId, pin) });
   if (!error && data.session) await probe.auth.signOut({ scope: "local" });
   return !error;
 }
@@ -82,7 +83,7 @@ export async function changePin(_: FormResult, form: FormData): Promise<FormResu
   const problem = pinProblem(pin, String(form.get("pin2") ?? ""), m.birth_date);
   if (problem) return { error: problem };
   if (pin === old) return { error: "PIN baru harus berbeda dari PIN lama." };
-  const { error } = await adminClient().auth.admin.updateUserById(m.auth_user_id, { password: pin });
+  const { error } = await adminClient().auth.admin.updateUserById(m.auth_user_id, { password: memberPassword(m.id, pin) });
   if (error) { console.error("ganti PIN gagal", error); return { error: "PIN belum bisa diganti. Coba lagi." }; }
   return { ok: Date.now(), message: "PIN diganti. Pakai PIN baru saat masuk berikutnya." };
 }

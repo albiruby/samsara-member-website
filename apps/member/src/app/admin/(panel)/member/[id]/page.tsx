@@ -10,7 +10,7 @@ import { fmtDate } from "@/lib/dates";
 import { rupiah } from "@/lib/packages";
 import { ActionForm } from "@/components/action-form";
 import { CloseForm } from "./close-form";
-import { pinResetLink, setMemberStatus, updateMember } from "./manage-actions";
+import { deleteMember, pinResetLink, setMemberStatus, updateMember } from "./manage-actions";
 import { Reissue } from "./reissue";
 
 export const metadata: Metadata = { title: "Detail member · Admin Samsara", robots: { index: false } };
@@ -170,6 +170,10 @@ export default async function MemberDetailPage({ params, searchParams }: PagePro
                 <input name="birth" type="date" className="field-input" defaultValue={m.birth_date ?? ""} /></label>
               <label className="field md:col-span-2"><span className="label">Membership berlaku sampai <span className="normal-case tracking-normal">(kosong = tanpa batas)</span></span>
                 <input name="until" type="date" className="field-input md:max-w-xs" defaultValue={m.membership_valid_until ?? ""} /></label>
+              <label className="flex items-start gap-3 text-[15px] leading-snug md:col-span-2">
+                <input type="checkbox" name="expire_confirm" className="mt-1 size-5 shrink-0" />
+                <span>Saya paham: tanggal yang sudah lewat langsung menghentikan klaim benefit member ini.</span>
+              </label>
             </ActionForm>
           </section>
         )}
@@ -190,6 +194,22 @@ export default async function MemberDetailPage({ params, searchParams }: PagePro
                 <label className="field"><span className="label">Alasan</span>
                   <input name="reason" className="field-input" maxLength={200} /></label>
               )}
+            </ActionForm>
+          </section>
+        )}
+
+        {isSuper && !m.activated_at && (
+          <section className="card flex flex-col gap-3 p-5 md:p-6" aria-labelledby="hapus">
+            <h2 id="hapus" className="section-title text-error">Hapus permanen</h2>
+            <p className="text-[15px] text-on-surface-variant">
+              Khusus member yang belum pernah aktivasi dan tidak punya riwayat pembayaran/pemakaian. Data yang
+              sudah punya riwayat keuangan tidak bisa dihapus — blokir saja akunnya supaya laporan tetap utuh.
+            </p>
+            <ActionForm action={deleteMember} submit="Hapus permanen" variant="outline"
+              confirm={`Hapus permanen ${m.name}? Data tidak bisa dikembalikan.`}>
+              <input type="hidden" name="id" value={m.id} />
+              <label className="field"><span className="label">Ketik HAPUS untuk konfirmasi</span>
+                <input name="confirm" className="field-input" autoComplete="off" /></label>
             </ActionForm>
           </section>
         )}
