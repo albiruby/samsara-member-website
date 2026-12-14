@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import type { FormResult } from "@/components/action-form";
 import { fromWibInput } from "@/lib/dates";
+import { purgeError } from "@/lib/purge";
 import { audit, requireStaff } from "@/lib/staff";
 import { adminClient } from "@/lib/supabase/admin";
 import { readTarget } from "@/lib/target";
@@ -78,4 +79,23 @@ export async function withdrawAnnouncement(form: FormData) {
   await db.from("notifications").delete().eq("source_type", "announcement").eq("source_id", id);
   await audit(staff, "announcement.withdraw", "announcements", id);
   revalidatePath("/admin/pengumuman");
+}
+
+// Hapus permanen untuk semua status. Salinan di inbox member ikut dibuang;
+// audit_logs tetap tersimpan karena tidak punya foreign key ke announcements.
+export async function deleteAnnouncement(_: FormResult, form: FormData): Promise<FormResult> {
+  const staff = await requireStaff(["superadmin"]);
+  const id = String(form.get("id") ?? "");
+  if (!/^[0-9a-f-]{36}$/.test(id)) return { error: "Pengumuman tidak ditemukan." };
+  const db = adminClient();
+  const { data: a } = await db.from("announcements").select("id, title, image_path").eq("id", id).maybeSingle();
+  if (!a) return { error: "Pengumuman tidak ditemukan." };
+  const { error } = await db.rpc("purge_announcement", { p_id: a.id });
+  const msg = purgeError(error, "Pengumuman belum bisa dihapus. Coba lagi.");
+  if (msg) return { error: msg };
+
+  if (a.image_path) await db.storage.from("media").remove([a.image_path]);
+  await audit(staff, "announcement.purge", "announcements", a.id, { title: a.title });
+  revalidatePath("/admin/pengumuman");
+  return { ok: Date.now(), message: "Pengumuman dihapus permanen." };
 }

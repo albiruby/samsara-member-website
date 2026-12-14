@@ -11,7 +11,7 @@ import { requireStaff } from "@/lib/staff";
 import { adminClient } from "@/lib/supabase/admin";
 import { targetLabel, targetOptions, type Target } from "@/lib/target";
 import { mediaUrl } from "@/lib/upload";
-import { cancelEvent, publishEvent, saveEvent, setQuota } from "../actions";
+import { cancelEvent, deleteEvent, publishEvent, saveEvent, setQuota } from "../actions";
 import { EventFields } from "../event-fields";
 
 export const metadata: Metadata = { title: "Detail event · Admin Samsara", robots: { index: false } };
@@ -124,6 +124,22 @@ export default async function EventDetailPage({ params }: PageProps<"/admin/even
         <ActionForm action={cancelEvent} submit="Hapus draf (batalkan)" variant="outline" confirm="Batalkan draf ini?">
           <input type="hidden" name="id" value={e.id} />
         </ActionForm>
+      )}
+
+      {(e.status === "draft" || e.status === "cancelled") && (
+        <section className="card flex max-w-3xl flex-col gap-3 p-5 md:p-6" aria-labelledby="hapus-event">
+          <h2 id="hapus-event" className="section-title text-error">Hapus event permanen</h2>
+          <p className="text-[15px] text-on-surface-variant">
+            Hanya event draf atau batal yang belum punya riwayat kehadiran yang bisa dihapus permanen.
+            Event yang sudah berjalan cukup dibatalkan supaya riwayat member tetap utuh.
+          </p>
+          <ActionForm action={deleteEvent} submit="Hapus permanen" pendingLabel="Menghapus..." variant="outline"
+            confirm={`Hapus ${e.title} permanen? Tindakan ini tidak bisa dibatalkan.`}>
+            <input type="hidden" name="id" value={e.id} />
+            <label className="field"><span className="label">Ketik HAPUS untuk konfirmasi</span>
+              <input name="confirm" className="field-input" autoComplete="off" maxLength={10} /></label>
+          </ActionForm>
+        </section>
       )}
 
       {e.status !== "draft" && (

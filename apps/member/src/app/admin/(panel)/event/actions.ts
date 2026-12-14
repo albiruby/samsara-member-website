@@ -2,9 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { z } from "zod";
 import type { FormResult } from "@/components/action-form";
 import { fromWibInput } from "@/lib/dates";
 import { MAX_QUESTIONS, newSlug } from "@/lib/events";
+import { purgeError } from "@/lib/purge";
 import { audit, requireStaff } from "@/lib/staff";
 import { adminClient } from "@/lib/supabase/admin";
 import { readTarget } from "@/lib/target";
@@ -128,4 +130,27 @@ export async function cancelEvent(_: FormResult, form: FormData): Promise<FormRe
   await audit(staff, "event.cancel", "events", id);
   revalidatePath(`/admin/event/${id}`);
   return { ok: Date.now(), message: "Event dibatalkan. Member yang sudah RSVP mendapat kabar di inbox." };
+}
+
+// Hapus permanen hanya untuk event draf/batal tanpa riwayat kehadiran. Event
+// yang sudah berjalan cukup dibatalkan supaya riwayat member tetap utuh.
+export async function deleteEvent(_: FormResult, form: FormData): Promise<FormResult> {
+  const staff = await requireStaff(["superadmin"]);
+  const id = z.uuid().safeParse(form.get("id"));
+  if (!id.success) return { error: "Event tidak ditemukan." };
+  if (String(form.get("confirm") ?? "").trim().toUpperCase() !== "HAPUS") {
+    return { error: "Ketik HAPUS untuk mengonfirmasi penghapusan permanen." };
+  }
+
+  const db = adminClient();
+  const { data: ev } = await db.from("events").select("id, title, image_path").eq("id", id.data).maybeSingle();
+  if (!ev) return { error: "Event tidak ditemukan." };
+  const { error } = await db.rpc("purge_event", { p_id: ev.id });
+  const msg = purgeError(error, "Event belum bisa dihapus. Coba lagi.");
+  if (msg) return { error: msg };
+
+  if (ev.image_path) await db.storage.from("media").remove([ev.image_path]);
+  await audit(staff, "event.purge", "events", ev.id, { title: ev.title });
+  revalidatePath("/admin/event");
+  redirect("/admin/event");
 }

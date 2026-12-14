@@ -1,7 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import type { FormResult } from "@/components/action-form";
+import { purgeError } from "@/lib/purge";
 import { audit, requireStaff } from "@/lib/staff";
 import { MAX_OUTLET_PHOTOS, listOutletPhotos } from "@/lib/outlet-photos";
 import { adminClient } from "@/lib/supabase/admin";
@@ -92,4 +94,29 @@ export async function removeOutletPhoto(_: FormResult, form: FormData): Promise<
   revalidatePath("/admin/outlet");
   revalidatePath("/beranda");
   return { ok: Date.now(), message: "Foto dihapus." };
+}
+
+// Hapus permanen hanya untuk outlet yang belum punya data operasional. Outlet
+// yang sudah dipakai cukup dinonaktifkan supaya riwayat tetap utuh.
+export async function deleteOutlet(_: FormResult, form: FormData): Promise<FormResult> {
+  const staff = await requireStaff(["superadmin"]);
+  const id = String(form.get("id") ?? "");
+  if (!/^[0-9a-f-]{36}$/.test(id)) return { error: "Outlet tidak ditemukan." };
+  if (String(form.get("confirm") ?? "").trim().toUpperCase() !== "HAPUS") {
+    return { error: "Ketik HAPUS untuk mengonfirmasi penghapusan permanen." };
+  }
+
+  const db = adminClient();
+  const { data: outlet } = await db.from("outlets").select("id, name").eq("id", id).maybeSingle();
+  if (!outlet) return { error: "Outlet tidak ditemukan." };
+  const photos = await listOutletPhotos(outlet.id);
+  const { error } = await db.rpc("purge_outlet", { p_id: outlet.id });
+  const msg = purgeError(error, "Outlet belum bisa dihapus. Coba lagi.");
+  if (msg) return { error: msg };
+
+  if (photos.length) await db.storage.from("media").remove(photos.map((p) => p.path));
+  await audit(staff, "outlet.purge", "outlets", outlet.id, { name: outlet.name });
+  revalidatePath("/admin/outlet");
+  revalidatePath("/beranda");
+  redirect("/admin/outlet");
 }

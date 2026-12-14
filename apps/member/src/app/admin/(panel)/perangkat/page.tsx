@@ -5,7 +5,7 @@ import { currentDevice, shiftCutoff } from "@/lib/device";
 import { manageableOutlets, outletLabel } from "@/lib/outlets";
 import { requireStaff } from "@/lib/staff";
 import { adminClient } from "@/lib/supabase/admin";
-import { endDeviceShift, forgetThisDevice, registerDevice, revokeDevice } from "./actions";
+import { deleteDevice, endDeviceShift, forgetThisDevice, registerDevice, revokeDevice } from "./actions";
 
 export const metadata: Metadata = { title: "Perangkat kasir · Admin Samsara", robots: { index: false } };
 export const instant = false;
@@ -92,6 +92,29 @@ export default async function PerangkatPage() {
           })}
         </ul>
       </section>
+
+      {staff.role === "superadmin" && rows.length > 0 && (
+        <section className="card flex flex-col gap-4 p-5 md:p-6" aria-labelledby="hapus-perangkat">
+          <h2 id="hapus-perangkat" className="section-title text-error">Hapus perangkat permanen</h2>
+          <p className="text-[15px] text-on-surface-variant">
+            Hanya perangkat yang belum punya shift atau riwayat pemakaian yang bisa dihapus.
+            Perangkat yang pernah dipakai cukup dicabut supaya riwayat kasir tetap utuh.
+          </p>
+          <ActionForm action={deleteDevice} submit="Hapus permanen" pendingLabel="Menghapus..." variant="outline"
+            confirm="Hapus perangkat yang dipilih permanen? Tindakan ini tidak bisa dibatalkan.">
+            <label className="field"><span className="label">Perangkat</span>
+              <select name="id" className="field-input">
+                {rows.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.label} · {outlets.find((o) => o.id === d.outlet_id)?.name ?? "Outlet"}
+                  </option>
+                ))}
+              </select></label>
+            <label className="field"><span className="label">Ketik HAPUS untuk konfirmasi</span>
+              <input name="confirm" className="field-input" autoComplete="off" maxLength={10} /></label>
+          </ActionForm>
+        </section>
+      )}
     </div>
   );
 }

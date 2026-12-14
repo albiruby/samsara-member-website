@@ -6,7 +6,7 @@ import { outletLabel } from "@/lib/outlets";
 import { formatPhone } from "@/lib/phone";
 import { ROLE_LABEL, requireStaff, type StaffRole } from "@/lib/staff";
 import { adminClient } from "@/lib/supabase/admin";
-import { resetMfa, setStaffMfa, setStaffStatus, setSwitchPin, staffLink, unlockStaff, updateStaff } from "../actions";
+import { deleteStaff, resetMfa, setStaffMfa, setStaffStatus, setSwitchPin, staffLink, unlockStaff, updateStaff } from "../actions";
 
 export const metadata: Metadata = { title: "Akun tim · Admin Samsara", robots: { index: false } };
 export const instant = false;
@@ -177,6 +177,22 @@ export default async function AkunTimPage({ params }: PageProps<"/admin/tim/[id]
               confirm={a.status === "active" ? `Nonaktifkan akun ${a.name}?` : undefined}>
               <input type="hidden" name="id" value={a.id} />
               <input type="hidden" name="status" value={a.status === "active" ? "blocked" : "active"} />
+            </ActionForm>
+          </section>
+        )}
+
+        {!self && (
+          <section className="card flex flex-col gap-3 p-5 md:p-6" aria-labelledby="hapus-akun">
+            <h2 id="hapus-akun" className="section-title text-error">Hapus akun permanen</h2>
+            <p className="text-[15px] text-on-surface-variant">
+              Hanya akun yang belum punya jejak aktivitas (audit, pembayaran, klaim, shift, dan lainnya) yang bisa dihapus.
+              Untuk akun lama, nonaktifkan saja supaya riwayat tetap utuh.
+            </p>
+            <ActionForm action={deleteStaff} submit="Hapus permanen" pendingLabel="Menghapus..." variant="outline"
+              confirm={`Hapus akun ${a.name} permanen? Tindakan ini tidak bisa dibatalkan.`}>
+              <input type="hidden" name="id" value={a.id} />
+              <label className="field"><span className="label">Ketik HAPUS untuk konfirmasi</span>
+                <input name="confirm" className="field-input" autoComplete="off" maxLength={10} /></label>
             </ActionForm>
           </section>
         )}

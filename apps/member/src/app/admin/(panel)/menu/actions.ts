@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { purgeError } from "@/lib/purge";
 import { audit, canManageOutlet, requireStaff } from "@/lib/staff";
 import { adminClient } from "@/lib/supabase/admin";
 
@@ -65,11 +66,29 @@ export async function updateMenuItem(_: MenuFormState, form: FormData): Promise<
   return { ok: 1 };
 }
 
-// Menu tidak dihapus (riwayat klaim menunjuk ke sini); hanya dinonaktifkan.
+// Menu yang sudah dipakai tidak dihapus (riwayat klaim menunjuk ke sini);
+// hanya dinonaktifkan.
 export async function toggleMenuItem(form: FormData) {
   const { staff, item } = await ownedItem(String(form.get("id") ?? ""));
   if (!item) return;
   await adminClient().from("menu_items").update({ is_active: !item.is_active }).eq("id", item.id);
   await audit(staff, item.is_active ? "menu.deactivate" : "menu.activate", "menu_item", item.id);
   revalidatePath("/admin/menu");
+}
+
+// Hapus permanen hanya untuk menu yang belum dipakai blok paket/klaim.
+export async function deleteMenuItem(_: MenuFormState, form: FormData): Promise<MenuFormState> {
+  const staff = await requireStaff(["superadmin"]);
+  const id = String(form.get("id") ?? "");
+  if (!/^[0-9a-f-]{36}$/.test(id)) return { error: "Menu tidak ditemukan." };
+  const db = adminClient();
+  const { data: item } = await db.from("menu_items").select("id, outlet_id, name").eq("id", id).maybeSingle();
+  if (!item) return { error: "Menu tidak ditemukan." };
+  const { error } = await db.rpc("purge_menu_item", { p_id: item.id });
+  const msg = purgeError(error, "Menu belum bisa dihapus. Coba lagi.");
+  if (msg) return { error: msg };
+
+  await audit(staff, "menu.purge", "menu_item", item.id, { outlet_id: item.outlet_id, name: item.name });
+  revalidatePath("/admin/menu");
+  return { ok: 1 };
 }

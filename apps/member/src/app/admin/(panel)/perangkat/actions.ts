@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { FormResult } from "@/components/action-form";
-import { clearDeviceCookie, newDeviceSecret, setDeviceCookie } from "@/lib/device";
+import { clearDeviceCookie, currentDevice, newDeviceSecret, setDeviceCookie } from "@/lib/device";
+import { purgeError } from "@/lib/purge";
 import { audit, canManageOutlet, requireStaff } from "@/lib/staff";
 import { adminClient } from "@/lib/supabase/admin";
 
@@ -60,4 +61,28 @@ export async function forgetThisDevice() {
   await requireStaff();
   await clearDeviceCookie();
   revalidatePath("/admin/perangkat");
+}
+
+// Hapus permanen hanya untuk perangkat yang belum punya shift/pemakaian.
+// Perangkat yang pernah dipakai cukup dicabut.
+export async function deleteDevice(_: FormResult, form: FormData): Promise<FormResult> {
+  const staff = await requireStaff(["superadmin"]);
+  const id = String(form.get("id") ?? "");
+  if (!/^[0-9a-f-]{36}$/.test(id)) return { error: "Perangkat tidak ditemukan." };
+  if (String(form.get("confirm") ?? "").trim().toUpperCase() !== "HAPUS") {
+    return { error: "Ketik HAPUS untuk mengonfirmasi penghapusan permanen." };
+  }
+
+  const db = adminClient();
+  const { data: d } = await db.from("outlet_devices").select("id, label, outlet_id").eq("id", id).maybeSingle();
+  if (!d) return { error: "Perangkat tidak ditemukan." };
+  const { error } = await db.rpc("purge_device", { p_id: d.id });
+  const msg = purgeError(error, "Perangkat belum bisa dihapus. Coba lagi.");
+  if (msg) return { error: msg };
+
+  const here = await currentDevice();
+  if (here?.id === d.id) await clearDeviceCookie();
+  await audit(staff, "device.purge", "outlet_devices", d.id, { label: d.label, outlet_id: d.outlet_id });
+  revalidatePath("/admin/perangkat");
+  return { ok: Date.now(), message: "Perangkat dihapus permanen." };
 }

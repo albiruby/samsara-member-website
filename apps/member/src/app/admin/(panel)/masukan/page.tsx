@@ -6,7 +6,7 @@ import { fmtWib } from "@/lib/dates";
 import { FEEDBACK_STATUS, TOPIC_LABEL } from "@/lib/feedback";
 import { requireStaff } from "@/lib/staff";
 import { adminClient } from "@/lib/supabase/admin";
-import { replyFeedback } from "./actions";
+import { deleteFeedback, replyFeedback } from "./actions";
 
 export const metadata: Metadata = { title: "Masukan · Admin Samsara", robots: { index: false } };
 export const instant = false;
@@ -80,15 +80,21 @@ export default async function AdminMasukanPage({ searchParams }: PageProps<"/adm
               {/* eslint-disable-next-line @next/next/no-img-element -- signed URL storage */}
               {photos.get(f.id) && <a href={photos.get(f.id)} target="_blank" rel="noreferrer"><img src={photos.get(f.id)} alt="Foto dari member" className="max-h-48 w-auto" /></a>}
             </div>
-            <ActionForm action={replyFeedback} submit="Simpan">
-              <input type="hidden" name="id" value={f.id} />
-              <label className="field"><span className="label">Balasan {f.replied_at ? `(terakhir ${fmtWib(f.replied_at)})` : ""}</span>
-                <textarea name="reply" rows={3} maxLength={2000} className="field-input !h-auto py-3" defaultValue={f.reply ?? ""} /></label>
-              <label className="field"><span className="label">Status</span>
-                <select name="status" className="field-input" defaultValue={f.status === "new" ? "resolved" : f.status}>
-                  {Object.entries(FEEDBACK_STATUS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-                </select></label>
-            </ActionForm>
+            <div className="flex flex-col gap-5">
+              <ActionForm action={replyFeedback} submit="Simpan">
+                <input type="hidden" name="id" value={f.id} />
+                <label className="field"><span className="label">Balasan {f.replied_at ? `(terakhir ${fmtWib(f.replied_at)})` : ""}</span>
+                  <textarea name="reply" rows={3} maxLength={2000} className="field-input !h-auto py-3" defaultValue={f.reply ?? ""} /></label>
+                <label className="field"><span className="label">Status</span>
+                  <select name="status" className="field-input" defaultValue={f.status === "new" ? "resolved" : f.status}>
+                    {Object.entries(FEEDBACK_STATUS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                  </select></label>
+              </ActionForm>
+              <ActionForm action={deleteFeedback} submit="Hapus masukan" pendingLabel="Menghapus..." variant="outline"
+                confirm={`Hapus masukan dari ${f.members.name}? Foto dan balasan di inbox member ikut dihapus.`}>
+                <input type="hidden" name="id" value={f.id} />
+              </ActionForm>
+            </div>
           </li>
         ))}
       </ul>

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import type { FormResult } from "@/components/action-form";
 import { notifyMember } from "@/lib/notify";
+import { purgeError } from "@/lib/purge";
 import { audit, requireStaff } from "@/lib/staff";
 import { adminClient } from "@/lib/supabase/admin";
 
@@ -29,4 +30,22 @@ export async function replyFeedback(_: FormResult, form: FormData): Promise<Form
   await audit(staff, "feedback.reply", "feedback", id, { status, replied: !!patch.reply });
   revalidatePath("/admin/masukan");
   return { ok: Date.now(), message: patch.reply ? "Balasan terkirim ke inbox member." : "Status tersimpan." };
+}
+
+// Hapus permanen masukan beserta fotonya. Balasan di inbox member ikut dibuang.
+export async function deleteFeedback(_: FormResult, form: FormData): Promise<FormResult> {
+  const staff = await requireStaff(["superadmin"]);
+  const id = String(form.get("id") ?? "");
+  if (!/^[0-9a-f-]{36}$/.test(id)) return { error: "Masukan tidak ditemukan." };
+  const db = adminClient();
+  const { data: f } = await db.from("feedback").select("id, topic, photo_path").eq("id", id).maybeSingle();
+  if (!f) return { error: "Masukan tidak ditemukan." };
+  const { error } = await db.rpc("purge_feedback", { p_id: f.id });
+  const msg = purgeError(error, "Masukan belum bisa dihapus. Coba lagi.");
+  if (msg) return { error: msg };
+
+  if (f.photo_path) await db.storage.from("feedback-photos").remove([f.photo_path]);
+  await audit(staff, "feedback.purge", "feedback", f.id, { topic: f.topic });
+  revalidatePath("/admin/masukan");
+  return { ok: Date.now(), message: "Masukan dihapus permanen." };
 }

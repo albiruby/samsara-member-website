@@ -53,7 +53,7 @@ export default async function MenuPage({ searchParams }: PageProps<"/admin/menu"
           {[...groups].map(([cat, rows]) => (
             <section key={cat} className="card flex flex-col gap-2 p-5 md:p-6">
               <h2 className="flex items-center gap-2.5 text-[17px] font-semibold normal-case">{cat}<span className="rounded-full bg-black/5 px-2.5 py-0.5 text-[12px] font-semibold tabular-nums">{rows.length}</span></h2>
-              <div className="lined">{rows.map((i) => <MenuRow key={i.id} item={i} categories={categories} />)}</div>
+              <div className="lined">{rows.map((i) => <MenuRow key={i.id} item={i} categories={categories} canDelete={staff.role === "superadmin"} />)}</div>
             </section>
           ))}
         </div>

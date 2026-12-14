@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { PackageDraft, publishProblems } from "@/lib/packages";
+import { purgeError } from "@/lib/purge";
 import { audit, requireStaff } from "@/lib/staff";
 import type { FormResult } from "@/components/action-form";
 import { adminClient } from "@/lib/supabase/admin";
@@ -198,4 +199,29 @@ export async function setArchived(form: FormData) {
   await audit(staff, archive ? "package.archive" : "package.unarchive", "package", pkg.id);
   revalidatePath(`/admin/paket/${pkg.id}`);
   revalidatePath("/admin/paket");
+}
+
+// Hapus permanen hanya untuk paket yang belum pernah di-assign dan belum punya
+// pemakaian. Paket yang sudah dipakai member tetap diarsipkan oleh database.
+export async function deletePackage(_: FormResult, form: FormData): Promise<FormResult> {
+  const staff = await requireStaff(["superadmin"]);
+  const id = z.uuid().safeParse(form.get("id"));
+  if (!id.success) return { error: "Paket tidak ditemukan." };
+  if (String(form.get("confirm") ?? "").trim().toUpperCase() !== "HAPUS") {
+    return { error: "Ketik HAPUS untuk mengonfirmasi penghapusan permanen." };
+  }
+
+  const db = adminClient();
+  const { data: pkg } = await db.from("packages").select("id, name").eq("id", id.data).maybeSingle();
+  if (!pkg) return { error: "Paket tidak ditemukan." };
+  const { data: versions } = await db.from("package_versions").select("image_path").eq("package_id", pkg.id);
+  const { error } = await db.rpc("purge_package", { p_id: pkg.id });
+  const msg = purgeError(error, "Paket belum bisa dihapus. Coba lagi.");
+  if (msg) return { error: msg };
+
+  const images = (versions ?? []).map((v) => v.image_path).filter((p): p is string => !!p);
+  if (images.length) await db.storage.from("media").remove(images);
+  await audit(staff, "package.purge", "package", pkg.id, { name: pkg.name });
+  revalidatePath("/admin/paket");
+  redirect("/admin/paket");
 }

@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { ActionForm } from "@/components/action-form";
 import { outletLabel } from "@/lib/outlet-match";
 import { durationLabel, rupiah } from "@/lib/packages";
 import { requireStaff } from "@/lib/staff";
 import { adminClient } from "@/lib/supabase/admin";
-import { duplicatePackage, openDraft, setArchived } from "../actions";
+import { deletePackage, duplicatePackage, openDraft, setArchived } from "../actions";
 import { loadVersion, lookups, toPreview } from "../data";
 import { PackagePreview } from "../package-preview";
 
@@ -110,6 +111,22 @@ export default async function PaketDetailPage({ params, searchParams }: PageProp
             ))}
           </ul>
         </section>
+
+        {staff.role === "superadmin" && (
+          <section className="card flex flex-col gap-3 p-5 md:p-6" aria-labelledby="hapus-paket">
+            <h2 id="hapus-paket" className="section-title text-error">Hapus paket permanen</h2>
+            <p className="text-[15px] text-on-surface-variant">
+              Hanya paket yang belum pernah di-assign dan belum punya riwayat pemakaian yang bisa dihapus.
+              Paket yang sudah dipakai member tetap diarsipkan supaya riwayat pembayaran dan klaim tidak berubah.
+            </p>
+            <ActionForm action={deletePackage} submit="Hapus permanen" pendingLabel="Menghapus..." variant="outline"
+              confirm={`Hapus ${pkg.name} permanen? Tindakan ini tidak bisa dibatalkan.`}>
+              <input type="hidden" name="id" value={pkg.id} />
+              <label className="field"><span className="label">Ketik HAPUS untuk konfirmasi</span>
+                <input name="confirm" className="field-input" autoComplete="off" maxLength={10} /></label>
+            </ActionForm>
+          </section>
+        )}
       </div>
       <div className="flex flex-col gap-3 lg:sticky lg:top-6 lg:self-start">
         <p className="label">Dilihat member</p>

@@ -5,7 +5,7 @@ import { fmtWib, toWibInput } from "@/lib/dates";
 import { requireStaff } from "@/lib/staff";
 import { adminClient } from "@/lib/supabase/admin";
 import { targetLabel, targetOptions, type Target, type TargetOptions } from "@/lib/target";
-import { publishNow, saveAnnouncement, withdrawAnnouncement } from "./actions";
+import { deleteAnnouncement, publishNow, saveAnnouncement, withdrawAnnouncement } from "./actions";
 
 export const metadata: Metadata = { title: "Pengumuman · Admin Samsara", robots: { index: false } };
 export const instant = false;
@@ -103,6 +103,11 @@ export default async function PengumumanPage() {
                     <form action={withdrawAnnouncement}><input type="hidden" name="id" value={a.id} />
                       <button className="text-link !min-h-10 text-sm text-error">{a.status === "published" ? "Tarik" : "Batalkan"}</button></form>
                   )}
+                  <ActionForm action={deleteAnnouncement} submit="Hapus" pendingLabel="Menghapus..." variant="outline"
+                    confirm={`Hapus pengumuman "${a.title}" permanen? Salinan di inbox member ikut dihapus.`}
+                    className="flex flex-col gap-2">
+                    <input type="hidden" name="id" value={a.id} />
+                  </ActionForm>
                 </div>
                 {editable && (
                   <details>

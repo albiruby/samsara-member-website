@@ -1,10 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { clearGuard } from "@/lib/guard";
 import type { ShareLink } from "@/lib/links";
 import { normalizePhone } from "@/lib/phone";
 import { pinProblem } from "@/lib/pin";
+import { purgeError } from "@/lib/purge";
 import { audit, requireStaff, type StaffRole } from "@/lib/staff";
 import { issueStaffLink } from "@/lib/staff-links";
 import { hashStaffPin } from "@/lib/staff-pin";
@@ -198,4 +200,35 @@ export async function unlockStaff(_: TeamState, form: FormData): Promise<TeamSta
   await clearGuard("staff", `pin:${t.id}`);
   await audit(actor, "staff.unlock", "staff_accounts", t.id);
   return { ok: Date.now(), message: "Kunci login dibuka." };
+}
+
+// Hapus permanen hanya untuk akun yang belum punya jejak aktivitas. Akun lama
+// hampir selalu ditolak database; untuk mereka, nonaktifkan saja.
+export async function deleteStaff(_: TeamState, form: FormData): Promise<TeamState> {
+  const actor = await requireStaff(["superadmin"]);
+  const t = await loadTarget(String(form.get("id") ?? ""));
+  if (!t) return { error: "Akun tidak ditemukan." };
+  if (t.id === actor.id) return { error: "Tidak bisa menghapus akun sendiri." };
+  if (String(form.get("confirm") ?? "").trim().toUpperCase() !== "HAPUS") {
+    return { error: "Ketik HAPUS untuk mengonfirmasi penghapusan permanen." };
+  }
+  if (t.role === "superadmin") {
+    const { count } = await adminClient().from("staff_accounts")
+      .select("id", { count: "exact", head: true })
+      .eq("role", "superadmin").eq("status", "active").neq("id", t.id);
+    if (!count) return { error: "Ini superadmin aktif terakhir. Tambah superadmin lain dulu sebelum menghapus akun ini." };
+  }
+
+  const db = adminClient();
+  const { data: authId, error } = await db.rpc("purge_staff", { p_id: t.id });
+  const msg = purgeError(error, "Akun belum bisa dihapus. Coba lagi.");
+  if (msg) return { error: msg };
+
+  if (authId) {
+    const { error: authError } = await db.auth.admin.deleteUser(authId as string);
+    if (authError) console.error("hapus auth user staf gagal", authError);
+  }
+  await audit(actor, "staff.purge", "staff_accounts", t.id, { name: t.name, role: t.role, email: t.email });
+  revalidatePath("/admin/tim");
+  redirect("/admin/tim");
 }

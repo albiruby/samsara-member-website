@@ -5,7 +5,7 @@ import { wibToday } from "@/lib/dates";
 import { requireStaff } from "@/lib/staff";
 import { adminClient } from "@/lib/supabase/admin";
 import { MAX_OUTLET_PHOTOS, listOutletPhotos } from "@/lib/outlet-photos";
-import { removeOutletPhoto, saveOutlet } from "./actions";
+import { deleteOutlet, removeOutletPhoto, saveOutlet } from "./actions";
 import { PhotoUploader } from "./photo-uploader";
 import { DAYS, DAY_LABEL } from "./days";
 import { ExportLink } from "@/components/export-link";
@@ -138,7 +138,10 @@ export default async function OutletPage({ searchParams }: PageProps<"/admin/out
                   <td>{o.esb_branch_code ?? <i className="text-on-surface-variant">Belum diisi</i>}</td>
                   <td><span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-semibold ${TONE[o.status] ?? TONE.inactive}`}><span className="size-1.5 rounded-full bg-current" />{STATUS_LABEL[o.status] ?? o.status}</span></td>
                   <td className="text-right">
-                    <Link href={`/admin/outlet?edit=${o.id}#ubah`} className="btn btn-outline !min-h-10 !w-auto gap-2 px-4"><Icon name="ubah" size={16} />Ubah</Link>
+                    <div className="flex items-center justify-end gap-4">
+                      <Link href={`/admin/outlet?edit=${o.id}#ubah`} className="btn btn-outline !min-h-10 !w-auto gap-2 px-4"><Icon name="ubah" size={16} />Ubah</Link>
+                      <Link href={`/admin/outlet?edit=${o.id}#hapus`} className="text-link text-sm text-error">Hapus</Link>
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -158,6 +161,22 @@ export default async function OutletPage({ searchParams }: PageProps<"/admin/out
             <Link href="/admin/outlet" className="text-link !min-h-0">Tutup</Link>
           </div>
           <ActionForm key={editing.id} action={saveOutlet} submit="Simpan outlet"><OutletFields o={editing} /></ActionForm>
+        </section>
+      )}
+
+      {editing && (
+        <section id="hapus" className="card flex scroll-mt-6 flex-col gap-4 p-5 md:p-6" aria-labelledby="hapus-h">
+          <h2 id="hapus-h" className="section-title text-error">Hapus outlet {editing.name} permanen</h2>
+          <p className="text-[15px] text-on-surface-variant">
+            Hanya outlet yang belum punya member, tim, perangkat, paket, pembayaran, menu, event, atau riwayat lain yang bisa dihapus.
+            Untuk outlet yang sudah dipakai, ubah statusnya menjadi Nonaktif supaya riwayat tetap utuh.
+          </p>
+          <ActionForm action={deleteOutlet} submit="Hapus permanen" pendingLabel="Menghapus..." variant="outline"
+            confirm={`Hapus outlet ${editing.name} permanen? Tindakan ini tidak bisa dibatalkan.`}>
+            <input type="hidden" name="id" value={editing.id} />
+            <label className="field"><span className="label">Ketik HAPUS untuk konfirmasi</span>
+              <input name="confirm" className="field-input" autoComplete="off" maxLength={10} /></label>
+          </ActionForm>
         </section>
       )}
 
