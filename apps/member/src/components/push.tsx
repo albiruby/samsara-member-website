@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { removePushSubscription, savePushSubscription } from "@/app/(member)/profil/push-actions";
+import { removePushSubscription, savePushSubscription, sendTestNotification } from "@/app/(member)/profil/push-actions";
 
 const VAPID = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? "";
 
@@ -29,7 +29,13 @@ async function detect(): Promise<PushState> {
   const reg = await navigator.serviceWorker.register("/sw.js");
   await navigator.serviceWorker.ready;
   const sub = await reg.pushManager.getSubscription();
-  return sub && Notification.permission === "granted" ? "on" : "off";
+  if (!sub || Notification.permission !== "granted") return "off";
+  // Browser bisa masih memegang langganan lama padahal barisnya sudah tidak ada
+  // di server (mis. akun pernah dibersihkan admin). Simpan ulang dulu supaya
+  // status "aktif" di sini berarti server benar-benar tahu ke mana mengirim.
+  const j = sub.toJSON();
+  const saved = await savePushSubscription({ endpoint: j.endpoint ?? "", p256dh: j.keys?.p256dh ?? "", auth: j.keys?.auth ?? "" });
+  return saved.ok ? "on" : "off";
 }
 
 export function usePush() {
@@ -84,6 +90,16 @@ const IOS_STEPS = (
 // Bagian "Notifikasi di HP ini" di profil.
 export function PushSettings() {
   const { state, busy, error, enable, disable } = usePush();
+  const [testing, setTesting] = useState(false);
+  const [test, setTest] = useState<{ ok: boolean; message: string } | null>(null);
+
+  const testPush = async () => {
+    setTesting(true); setTest(null);
+    try { setTest(await sendTestNotification()); }
+    catch { setTest({ ok: false, message: "Notifikasi tes gagal dikirim. Coba lagi." }); }
+    finally { setTesting(false); }
+  };
+
   return (
     <div className="flex flex-col gap-3">
       {state === "loading" && <p className="text-sm text-on-surface-variant">Memeriksa HP ini...</p>}
@@ -94,7 +110,11 @@ export function PushSettings() {
       {state === "off" && (<><p className="text-[15px]">Dapat kabar paket yang akan habis, undangan event, dan pengumuman langsung di HP ini.</p>
         <button type="button" className="btn btn-dark md:!w-auto md:self-start md:px-8" disabled={busy} onClick={enable}>{busy ? "Mengaktifkan..." : "Aktifkan notifikasi"}</button></>)}
       {state === "on" && (<><p className="text-[15px] font-semibold">Notifikasi aktif di HP ini.</p>
-        <button type="button" className="btn btn-outline md:!w-auto md:self-start md:px-8" disabled={busy} onClick={disable}>{busy ? "Mematikan..." : "Matikan di HP ini"}</button></>)}
+        <div className="flex flex-col gap-3 md:flex-row">
+          <button type="button" className="btn btn-dark md:!w-auto md:px-8" disabled={testing} onClick={testPush}>{testing ? "Mengirim..." : "Kirim notifikasi tes"}</button>
+          <button type="button" className="btn btn-outline md:!w-auto md:px-8" disabled={busy} onClick={disable}>{busy ? "Mematikan..." : "Matikan di HP ini"}</button>
+        </div>
+        {test && <p role={test.ok ? "status" : "alert"} className={test.ok ? "text-sm text-on-surface-variant" : "alert"}>{test.message}</p>}</>)}
       {error && <p role="alert" className="alert">{error}</p>}
     </div>
   );

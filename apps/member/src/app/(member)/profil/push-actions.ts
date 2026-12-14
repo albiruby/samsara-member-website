@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import type { FormResult } from "@/components/action-form";
 import { requireMember } from "@/lib/member";
+import { sendTestToMember } from "@/lib/push";
 import { adminClient } from "@/lib/supabase/admin";
 
 // Cookie menyimpan id langganan push HP ini, supaya logout bisa mencabutnya tanpa bantuan JavaScript.
@@ -45,4 +46,12 @@ export async function saveNotifPrefs(_: FormResult, form: FormData): Promise<For
   await adminClient().from("members").update({ notif_prefs: prefs }).eq("id", m.id);
   revalidatePath("/profil");
   return { ok: Date.now(), message: "Preferensi notifikasi tersimpan." };
+}
+
+// Tombol "Kirim tes" di profil: buktikan notifikasi HP benar-benar sampai.
+export async function sendTestNotification(): Promise<{ ok: boolean; message: string }> {
+  const m = await requireMember();
+  const r = await sendTestToMember(m.id);
+  if (!r.ok) return { ok: false, message: r.error ?? "Notifikasi tes gagal dikirim." };
+  return { ok: true, message: r.sent > 1 ? `Notifikasi tes dikirim ke ${r.sent} HP.` : "Notifikasi tes dikirim. Cek layar HP kamu." };
 }
