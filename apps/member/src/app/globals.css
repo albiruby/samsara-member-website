@@ -145,7 +145,8 @@ h1, h2, h3 { font-weight: 700; overflow-wrap: anywhere; }
    Tablet: foto lebar, form dalam panel krem yang menumpuk di atas foto.
    Desktop: layar terbagi, foto penuh di kiri, form di kanan. */
 .auth-photo { height: clamp(200px, 34vh, 300px); }
-.auth-body { background: var(--surface-low); padding: 16px 16px calc(40px + var(--safe-bottom)); }
+/* Panel harus di atas foto saat menumpuk (tablet), bukan tertutup olehnya. */
+.auth-body { position: relative; z-index: 1; background: var(--surface-low); padding: 16px 16px calc(40px + var(--safe-bottom)); }
 .auth-inner {
   display: flex; flex-direction: column; gap: 28px; width: 100%; max-width: 480px; margin-inline: auto; padding: 28px 22px;
   background: #fff; border: 1px solid var(--outline-variant); border-radius: 20px;
