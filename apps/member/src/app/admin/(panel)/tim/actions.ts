@@ -7,7 +7,7 @@ import type { ShareLink } from "@/lib/links";
 import { normalizePhone } from "@/lib/phone";
 import { pinProblem } from "@/lib/pin";
 import { purgeError } from "@/lib/purge";
-import { audit, requireStaff, type StaffRole } from "@/lib/staff";
+import { audit, requireStaff, type Staff, type StaffRole } from "@/lib/staff";
 import { issueStaffLink } from "@/lib/staff-links";
 import { hashStaffPin } from "@/lib/staff-pin";
 import { adminClient } from "@/lib/supabase/admin";
@@ -26,11 +26,23 @@ async function loadTarget(id: string): Promise<Target | null> {
   return (data as Target | null) ?? null;
 }
 
+// Superadmin mengurus semua akun. Admin outlet hanya staff kasir di outletnya
+// sendiri (tambah, PIN, buka kunci), supaya outlet tidak menunggu superadmin.
+function canManage(actor: Staff, t: Target) {
+  return actor.role === "superadmin" || (t.role === "staff" && !!actor.outlet_id && t.outlet_id === actor.outlet_id);
+}
+
 // Akun baru. Admin & superadmin: email + link aktivasi (password dibuat sendiri).
 // Staff kasir: tanpa email, masuk lewat perangkat kasir dengan PIN 6 angka.
 export async function createStaff(_: TeamState, form: FormData): Promise<TeamState> {
-  const actor = await requireStaff(["superadmin"]);
+  const actor = await requireStaff();
   const values = Object.fromEntries(["name", "role", "outlet", "email", "phone"].map((k) => [k, String(form.get(k) ?? "").trim()]));
+  // Admin outlet hanya boleh menambah staff kasir untuk outletnya sendiri.
+  if (actor.role !== "superadmin") {
+    if (!actor.outlet_id) return { error: "Akun ini tidak terikat ke outlet.", values };
+    values.role = "staff";
+    values.outlet = actor.outlet_id;
+  }
   const name = values.name.replace(/\s+/g, " ");
   const role = values.role as StaffRole;
   const email = values.email.toLowerCase();
@@ -177,9 +189,9 @@ export async function resetMfa(_: TeamState, form: FormData): Promise<TeamState>
 
 // PIN ganti pengguna di perangkat kasir. Dibuat bersama pemilik akun.
 export async function setSwitchPin(_: TeamState, form: FormData): Promise<TeamState> {
-  const actor = await requireStaff(["superadmin"]);
+  const actor = await requireStaff();
   const t = await loadTarget(String(form.get("id") ?? ""));
-  if (!t) return { error: "Akun tidak ditemukan." };
+  if (!t || !canManage(actor, t)) return { error: "Akun tidak ditemukan." };
   if (t.role === "superadmin") return { error: "Superadmin tidak memakai perangkat kasir." };
   const pin = String(form.get("pin") ?? "");
   const problem = pinProblem(pin, String(form.get("pin2") ?? ""));
@@ -192,9 +204,9 @@ export async function setSwitchPin(_: TeamState, form: FormData): Promise<TeamSt
 
 // Membuka kunci login (setelah 5 password / PIN salah).
 export async function unlockStaff(_: TeamState, form: FormData): Promise<TeamState> {
-  const actor = await requireStaff(["superadmin"]);
+  const actor = await requireStaff();
   const t = await loadTarget(String(form.get("id") ?? ""));
-  if (!t) return { error: "Akun tidak ditemukan." };
+  if (!t || !canManage(actor, t)) return { error: "Akun tidak ditemukan." };
   if (t.email) await clearGuard("staff", t.email);
   if (t.email) await clearGuard("totp", t.email);
   await clearGuard("staff", `pin:${t.id}`);

@@ -6,6 +6,7 @@ import type { FormResult } from "@/components/action-form";
 import { clearDeviceCookie, currentDevice, newDeviceSecret, setDeviceCookie } from "@/lib/device";
 import { purgeError } from "@/lib/purge";
 import { audit, canManageOutlet, requireStaff } from "@/lib/staff";
+import { sessionClient } from "@/lib/supabase/server";
 import { adminClient } from "@/lib/supabase/admin";
 
 // Daftarkan browser ini sebagai perangkat kasir outlet. Rahasia perangkat
@@ -25,6 +26,9 @@ export async function registerDevice(_: FormResult, form: FormData): Promise<For
   if (error || !data) { console.error("daftar perangkat gagal", error); return { error: "Perangkat belum terdaftar. Coba lagi." }; }
   await setDeviceCookie(data.id, secret);
   await audit(staff, "device.register", "outlet_devices", data.id, { outlet_id: outletId, label });
+  // Admin langsung keluar dari tablet ini supaya staff tidak bisa membuka
+  // /admin dengan sesi yang tertinggal. Pendaftaran perangkat tetap tersimpan.
+  await (await sessionClient()).auth.signOut({ scope: "local" });
   redirect("/kasir");
 }
 

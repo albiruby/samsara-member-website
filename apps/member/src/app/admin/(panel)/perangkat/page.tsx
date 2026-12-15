@@ -51,7 +51,7 @@ export default async function PerangkatPage() {
           </>
         ) : (
           <>
-            <p className="text-[15px] text-on-surface-variant">Buka halaman ini di tablet kasir, lalu daftarkan. Browser ini akan langsung membuka layar kasir.</p>
+            <p className="text-[15px] text-on-surface-variant">Buka halaman ini di tablet kasir, lalu daftarkan. Setelah terdaftar, akun kamu otomatis keluar dari browser ini dan layar kasir langsung terbuka untuk staff.</p>
             <ActionForm action={registerDevice} submit="Daftarkan perangkat ini" pendingLabel="Mendaftarkan..." className="grid gap-4 md:grid-cols-2">
               <label className="field"><span className="label">Outlet</span>
                 <select name="outlet" className="field-input">

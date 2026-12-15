@@ -30,7 +30,7 @@ const GROUPS: Group[] = [
   { title: "Sistem", links: [
     { href: "/admin/laporan", label: "Laporan", icon: "laporan", superOnly: true },
     { href: "/admin/outlet", label: "Outlet", icon: "outlet", superOnly: true },
-    { href: "/admin/tim", label: "Tim", icon: "tim", superOnly: true },
+    { href: "/admin/tim", label: "Tim", icon: "tim" },
     { href: "/admin/perangkat", label: "Perangkat", icon: "perangkat" },
     { href: "/admin/pengaturan", label: "Pengaturan", icon: "pengaturan", superOnly: true },
     { href: "/admin/audit", label: "Audit", icon: "audit", superOnly: true },

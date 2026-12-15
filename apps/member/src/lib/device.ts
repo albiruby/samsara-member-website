@@ -2,12 +2,13 @@ import "server-only";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { cache } from "react";
+import { DEVICE_COOKIE, deviceCookieOptions } from "@/lib/device-cookie";
 import type { Staff } from "@/lib/staff";
 import { adminClient } from "@/lib/supabase/admin";
 
 // Perangkat kasir (tablet outlet). Didaftarkan admin; identitasnya cookie
 // httpOnly "<deviceId>.<secret>", database hanya menyimpan sha256(secret).
-export const DEVICE_COOKIE = "samsara_kasir";
+export { DEVICE_COOKIE };
 export const SHIFT_HOURS = 12;
 export const IDLE_MINUTES = 5;
 
@@ -22,10 +23,7 @@ export function newDeviceSecret() {
 }
 
 export async function setDeviceCookie(id: string, secret: string) {
-  (await cookies()).set(DEVICE_COOKIE, `${id}.${secret}`, {
-    httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/",
-    maxAge: 400 * 86400, // batas maksimum browser; daftar ulang kalau cookie hilang
-  });
+  (await cookies()).set(DEVICE_COOKIE, `${id}.${secret}`, deviceCookieOptions());
 }
 
 export async function clearDeviceCookie() {

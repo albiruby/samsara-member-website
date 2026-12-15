@@ -22,13 +22,18 @@ const FILTERS: [string, string][] = [["", "Semua"], ["superadmin", "Superadmin"]
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("") || "?";
 
 export default async function TimPage({ searchParams }: PageProps<"/admin/tim">) {
-  await requireStaff(["superadmin"]);
+  const actor = await requireStaff();
+  const isSuper = actor.role === "superadmin";
   const sp = await searchParams;
   const db = adminClient();
-  const [{ data }, { data: outlets }] = await Promise.all([
-    db.from("staff_accounts").select("id, name, role, email, status, auth_user_id, switch_pin_hash, outlet_id, outlets(name, city)").order("name"),
-    db.from("outlets").select("id, name, city").neq("status", "inactive").order("name"),
-  ]);
+  // Admin outlet hanya melihat staff kasir di outletnya sendiri.
+  let accounts = db.from("staff_accounts").select("id, name, role, email, status, auth_user_id, switch_pin_hash, outlet_id, outlets(name, city)");
+  let outletQuery = db.from("outlets").select("id, name, city").neq("status", "inactive");
+  if (!isSuper) {
+    accounts = accounts.eq("role", "staff").eq("outlet_id", actor.outlet_id ?? "00000000-0000-0000-0000-000000000000");
+    outletQuery = outletQuery.eq("id", actor.outlet_id ?? "00000000-0000-0000-0000-000000000000");
+  }
+  const [{ data }, { data: outlets }] = await Promise.all([accounts.order("name"), outletQuery.order("name")]);
   const rows = (data ?? []) as unknown as Row[];
   const role = FILTERS.find(([v]) => v && v === sp.peran)?.[0] ?? "";
   const q = (typeof sp.q === "string" ? sp.q : "").trim().slice(0, 60).toLowerCase();
@@ -47,9 +52,13 @@ export default async function TimPage({ searchParams }: PageProps<"/admin/tim">)
         <div className="flex min-w-0 flex-col gap-2">
           <p className="label label-accent">{rows.filter((r) => r.status === "active").length} akun aktif{noPin ? ` · ${noPin} belum punya PIN` : ""}</p>
           <h1 className="page-title">Tim</h1>
-          <p className="lead max-w-2xl">Satu akun per orang, supaya setiap klaim dan perubahan tercatat atas nama yang melakukannya.</p>
+          <p className="lead max-w-2xl">
+            {isSuper
+              ? "Satu akun per orang, supaya setiap klaim dan perubahan tercatat atas nama yang melakukannya."
+              : "Staff kasir di outlet kamu. Tambah staff baru, ganti PIN, atau buka PIN yang terkunci tanpa menunggu superadmin."}
+          </p>
         </div>
-        <ExportLink name="tim" button label="Unduh CSV" icon={<Icon name="unduh" size={18} />} />
+        {isSuper && <ExportLink name="tim" button label="Unduh CSV" icon={<Icon name="unduh" size={18} />} />}
       </header>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start lg:gap-8">
@@ -60,12 +69,12 @@ export default async function TimPage({ searchParams }: PageProps<"/admin/tim">)
               <label className="sr-only" htmlFor="tim-q">Cari akun</label>
               <input id="tim-q" name="q" type="search" defaultValue={q} placeholder="Cari nama atau email…" maxLength={60} className="admin-chip w-[240px] max-w-full cursor-text" />
             </form>
-            <nav aria-label="Filter peran" className="flex flex-wrap gap-2">
+            {isSuper && <nav aria-label="Filter peran" className="flex flex-wrap gap-2">
               {FILTERS.map(([v, label]) => (
                 <Link key={v} href={href(v)} aria-current={role === v ? "page" : undefined}
                   className="label min-h-10 inline-flex items-center border border-outline-variant px-4 aria-[current=page]:border-primary aria-[current=page]:bg-primary aria-[current=page]:text-white">{label}</Link>
               ))}
-            </nav>
+            </nav>}
           </div>
           {groups.size === 0 && <p className="border-t border-black/8 p-5 text-on-surface-variant">Tidak ada akun yang cocok.</p>}
           {[...groups].map(([outlet, list]) => (
@@ -102,8 +111,8 @@ export default async function TimPage({ searchParams }: PageProps<"/admin/tim">)
         </section>
 
         <section className="card flex flex-col gap-4 p-5 md:p-6" aria-labelledby="baru">
-          <h2 id="baru" className="section-title">Tambah akun</h2>
-          <NewStaffForm outlets={(outlets ?? []).map((o) => ({ id: o.id, label: outletLabel(o) }))} />
+          <h2 id="baru" className="section-title">{isSuper ? "Tambah akun" : "Tambah staff kasir"}</h2>
+          <NewStaffForm staffOnly={!isSuper} outlets={(outlets ?? []).map((o) => ({ id: o.id, label: outletLabel(o) }))} />
         </section>
       </div>
     </div>

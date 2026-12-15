@@ -21,7 +21,8 @@ type Account = {
 const fmt = (d: string) => new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" }).format(new Date(d));
 
 export default async function AkunTimPage({ params }: PageProps<"/admin/tim/[id]">) {
-  const actor = await requireStaff(["superadmin"]);
+  const actor = await requireStaff();
+  const isSuper = actor.role === "superadmin";
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const db = adminClient();
@@ -33,6 +34,8 @@ export default async function AkunTimPage({ params }: PageProps<"/admin/tim/[id]
   ]);
   const a = data as unknown as Account | null;
   if (!a) notFound();
+  // Admin outlet hanya membuka staff kasir di outletnya sendiri.
+  if (!isSuper && (a.role !== "staff" || !actor.outlet_id || a.outlet_id !== actor.outlet_id)) notFound();
 
   const mfaFactors = a.auth_user_id
     ? ((await db.auth.admin.mfa.listFactors({ userId: a.auth_user_id })).data?.factors ?? []).filter((f) => f.status === "verified").length
@@ -80,7 +83,7 @@ export default async function AkunTimPage({ params }: PageProps<"/admin/tim/[id]
       </div>
 
       <div className="flex flex-col gap-10">
-        <section className="card flex flex-col gap-4 p-5 md:p-6" aria-labelledby="data">
+        {isSuper && <section className="card flex flex-col gap-4 p-5 md:p-6" aria-labelledby="data">
           <h2 id="data" className="section-title">Data akun</h2>
           <ActionForm action={updateStaff} submit="Simpan" className="grid gap-4 md:grid-cols-2">
             <input type="hidden" name="id" value={a.id} />
@@ -95,9 +98,9 @@ export default async function AkunTimPage({ params }: PageProps<"/admin/tim/[id]
                 </select></label>
             )}
           </ActionForm>
-        </section>
+        </section>}
 
-        {a.role !== "staff" && a.email && a.status === "active" && (
+        {isSuper && a.role !== "staff" && a.email && a.status === "active" && (
           <section className="card flex flex-col gap-3 p-5 md:p-6" aria-labelledby="pw">
             <h2 id="pw" className="section-title">{a.auth_user_id ? "Reset password" : "Link aktivasi"}</h2>
             <p className="text-[15px] text-on-surface-variant">
@@ -165,7 +168,7 @@ export default async function AkunTimPage({ params }: PageProps<"/admin/tim/[id]
           </section>
         )}
 
-        {!self && (
+        {isSuper && !self && (
           <section className="card flex flex-col gap-3 p-5 md:p-6" aria-labelledby="status">
             <h2 id="status" className="section-title">{a.status === "active" ? "Nonaktifkan akun" : "Aktifkan lagi"}</h2>
             <p className="text-[15px] text-on-surface-variant">
@@ -181,7 +184,7 @@ export default async function AkunTimPage({ params }: PageProps<"/admin/tim/[id]
           </section>
         )}
 
-        {!self && (
+        {isSuper && !self && (
           <section className="card flex flex-col gap-3 p-5 md:p-6" aria-labelledby="hapus-akun">
             <h2 id="hapus-akun" className="section-title text-error">Hapus akun permanen</h2>
             <p className="text-[15px] text-on-surface-variant">

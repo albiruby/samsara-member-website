@@ -15,7 +15,7 @@ const ROLE_HINT: Record<string, string> = {
 
 const ROLES: [string, string][] = [["staff", "Staff kasir"], ["admin", "Admin outlet"], ["superadmin", "Superadmin"]];
 
-export function NewStaffForm({ outlets }: { outlets: Outlet[] }) {
+export function NewStaffForm({ outlets, staffOnly = false }: { outlets: Outlet[]; staffOnly?: boolean }) {
   const [state, action, pending] = useActionState<TeamState, FormData>(createStaff, {});
   const [role, setRole] = useState(state.values?.role || "staff");
   const v = state.values ?? {};
@@ -23,12 +23,12 @@ export function NewStaffForm({ outlets }: { outlets: Outlet[] }) {
     <div className="flex flex-col gap-4">
       <form key={state.ok ?? 0} action={action} className="flex flex-col gap-4" noValidate>
         <input type="hidden" name="role" value={role} />
-        <div role="radiogroup" aria-label="Peran akun" className="grid grid-cols-3 gap-1 rounded-full bg-black/5 p-1">
+        {!staffOnly && <div role="radiogroup" aria-label="Peran akun" className="grid grid-cols-3 gap-1 rounded-full bg-black/5 p-1">
           {ROLES.map(([v, label]) => (
             <button key={v} type="button" role="radio" aria-checked={role === v} onClick={() => setRole(v)}
               className="min-h-10 rounded-full px-2 text-[14px] font-medium text-on-surface-variant aria-checked:bg-primary aria-checked:text-white">{label}</button>
           ))}
-        </div>
+        </div>}
         <p className="flex items-start gap-3 rounded-xl border border-outline-variant bg-surface-container px-4 py-3 text-[14px] leading-snug">
           <Icon name="info" size={18} className="mt-0.5 shrink-0 text-on-surface-variant" />{ROLE_HINT[role]}
         </p>
@@ -36,7 +36,7 @@ export function NewStaffForm({ outlets }: { outlets: Outlet[] }) {
           <span className="text-[15px] font-medium">Nama</span>
           <input name="name" className="field-input" defaultValue={v.name} maxLength={60} placeholder="Nama lengkap" required />
         </label>
-        {role !== "superadmin" && (
+        {role !== "superadmin" && !staffOnly && (
           <label className="field">
             <span className="text-[15px] font-medium">Outlet</span>
             <select name="outlet" className="field-input" defaultValue={v.outlet || outlets[0]?.id}>
