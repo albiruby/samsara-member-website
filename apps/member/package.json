@@ -16,7 +16,7 @@
     "node": "24.x"
   },
   "dependencies": {
-    "@sentry/nextjs": "^11.26.0",
+    "@sentry/nextjs": "^11.27.0",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.0",
     "jsqr": "^1.4.0",
@@ -30,15 +30,15 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.66.0",
-    "@tailwindcss/turbopack": "4.3.3",
+    "@tailwindcss/turbopack": "4.3.5",
     "@types/node": "^20",
     "@types/qrcode": "^1.5.6",
-    "@types/react": "^19",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19",
     "@types/web-push": "^3.6.4",
-    "eslint": "^10",
+    "eslint": "^10.17.0",
     "eslint-config-next": "16.5.1",
-    "tailwindcss": "4.3.3",
+    "tailwindcss": "4.3.5",
     "typescript": "^5",
     "vite": "^8.4.3",
     "vitest": "^5.1.2"
