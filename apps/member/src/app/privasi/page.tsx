@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Kebijakan privasi · Samsara Members
 // Halaman publik (tanpa login): ditautkan dari undangan, login, dan profil.
 export default function PrivasiPage() {
   return (
-    <main className="wrap flex max-w-[760px] flex-col gap-8 py-10 md:py-16">
+    <div className="wrap flex max-w-[760px] flex-col gap-8 py-10 md:py-16">
       <header className="flex flex-col gap-2">
         <p className="label label-accent">Samsara Group</p>
         <h1 className="page-title">Kebijakan privasi</h1>
@@ -15,7 +15,7 @@ export default function PrivasiPage() {
       <Suspense fallback={<div className="h-60 animate-pulse bg-surface-container" aria-busy="true" />}>
         <Policy />
       </Suspense>
-    </main>
+    </div>
   );
 }
 

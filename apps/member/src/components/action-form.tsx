@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, type ReactNode } from "react";
+import { startTransition, useActionState, useEffect, useRef, type FormEvent, type ReactNode } from "react";
 import { LinkCard } from "@/components/link-card";
 import type { ShareLink } from "@/lib/links";
 
@@ -16,10 +16,21 @@ export function ActionForm({
   variant?: "dark" | "outline";
 }) {
   const [state, run, pending] = useActionState<FormResult, FormData>(action, {});
+  const form = useRef<HTMLFormElement>(null);
+
+  // React mengosongkan form setelah action selesai, termasuk saat gagal. Karena itu dikirim manual,
+  // dan dikosongkan hanya bila berhasil (nilai bawaan terbaru dari server ikut terpakai).
+  useEffect(() => { if (!state.error) form.current?.reset(); }, [state]);
+
+  function send(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (confirm && !window.confirm(confirm)) return;
+    const data = new FormData(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter);
+    startTransition(() => run(data));
+  }
   return (
     <div className="flex flex-col gap-3">
-      <form action={run} className={className} noValidate
-        onSubmit={confirm ? (e) => { if (!window.confirm(confirm)) e.preventDefault(); } : undefined}>
+      <form ref={form} action={run} onSubmit={send} className={className} noValidate>
         {children}
         <button className={`btn ${variant === "dark" ? "btn-dark" : "btn-outline"} md:!w-auto md:self-start md:px-8`} disabled={pending}>
           {pending ? pendingLabel : submit}

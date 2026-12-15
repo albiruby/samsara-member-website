@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { fmtDate } from "@/lib/dates";
 import { rupiah } from "@/lib/packages";
+import { PAYMENT_METHOD, PAYMENT_STATUS } from "@/lib/payments";
 import { requireStaff } from "@/lib/staff";
 import { adminClient } from "@/lib/supabase/admin";
 import { VerifyForm } from "./verify-form";
@@ -17,9 +18,6 @@ type Row = {
   recorder: { name: string } | null;
   assignments: { packages: { name: string } }[];
 };
-
-const METHOD: Record<string, string> = { cash: "Tunai", qris: "QRIS", card: "Kartu", bank_transfer: "Transfer", complimentary: "Komplimen", gateway: "Online" };
-const STATUS: Record<string, string> = { paid: "Lunas", awaiting_verification: "Menunggu verifikasi", verified: "Terverifikasi", rejected: "Ditolak", refunded: "Dikembalikan" };
 
 export default async function PembayaranPage() {
   const staff = await requireStaff();
@@ -87,8 +85,8 @@ export default async function PembayaranPage() {
                 <span><Link href={`/admin/member/${r.members.id}`} className="font-semibold hover:underline">{r.members.name}</Link>
                   <span className="text-on-surface-variant"> · {r.assignments.map((a) => a.packages.name).join(", ")}</span></span>
                 <span className="font-mono text-sm">{rupiah(r.amount_idr)}</span>
-                <span className="label">{METHOD[r.method] ?? r.method}{r.esb_receipt_no ? ` · ${r.esb_receipt_no}` : ""} · {r.outlets.name} · {fmtDate(r.paid_on)}</span>
-                <span className={`label ${r.status === "rejected" ? "!text-error" : ""}`}>{STATUS[r.status] ?? r.status}</span>
+                <span className="label">{PAYMENT_METHOD[r.method] ?? r.method}{r.esb_receipt_no ? ` · ${r.esb_receipt_no}` : ""} · {r.outlets.name} · {fmtDate(r.paid_on)}</span>
+                <span className={`label ${r.status === "rejected" ? "!text-error" : ""}`}>{PAYMENT_STATUS[r.status] ?? r.status}</span>
                 {r.rejection_reason && <span className="col-span-full text-sm text-error">Alasan: {r.rejection_reason}</span>}
               </li>
             ))}

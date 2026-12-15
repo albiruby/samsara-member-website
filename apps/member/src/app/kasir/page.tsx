@@ -26,7 +26,7 @@ async function Kasir({ searchParams }: { searchParams: PageProps<"/kasir">["sear
   const state = await currentShift();
   if (!state) {
     return (
-      <main className="wrap flex min-h-dvh max-w-xl flex-col justify-center gap-4 py-10">
+      <div className="wrap flex min-h-dvh max-w-xl flex-col justify-center gap-4 py-10">
         <div className="m-card flex flex-col gap-4">
         <p className="label label-accent">Perangkat kasir</p>
         <h1 className="page-title">Perangkat belum terdaftar</h1>
@@ -36,7 +36,7 @@ async function Kasir({ searchParams }: { searchParams: PageProps<"/kasir">["sear
         </p>
         <Link href="/admin/perangkat" className="btn btn-dark md:!w-auto md:self-start md:px-8">Buka menu Perangkat</Link>
         </div>
-      </main>
+      </div>
     );
   }
 
@@ -48,13 +48,13 @@ async function Kasir({ searchParams }: { searchParams: PageProps<"/kasir">["sear
       .eq("outlet_id", device.outlet_id).eq("status", "active").in("role", ["staff", "admin"]).order("name");
     const people = (data ?? []).map((p) => ({ id: p.id, name: p.name, role: ROLE_LABEL[p.role as StaffRole], hasPin: !!p.switch_pin_hash }));
     return (
-      <main className="wrap flex min-h-dvh max-w-[960px] flex-col gap-8 py-8 md:py-12">
+      <div className="wrap flex min-h-dvh max-w-[960px] flex-col gap-8 py-8 md:py-12">
         <header className="flex flex-col gap-2">
           <p className="label label-accent">{place} · {device.label}</p>
           <h1 className="page-title">Layar kasir terkunci</h1>
         </header>
         <div className="m-card"><ShiftLogin people={people} /></div>
-      </main>
+      </div>
     );
   }
 
@@ -82,12 +82,12 @@ async function Kasir({ searchParams }: { searchParams: PageProps<"/kasir">["sear
           ))}
         </nav>
       </div>
-      <main className="wrap max-w-[1200px] pb-16 pt-6 md:pt-10">
+      <div className="wrap max-w-[1200px] pb-16 pt-6 md:pt-10">
         {mode === "scan"
           ? <Scanner outletId={device.outlet_id} outletName={device.outlets.name}
               api={{ lookupQr, lookupCode, claim, visit, startPairing, pollPairing, stopPairing }} />
           : <CheckIn events={await openEvents([device.outlet_id])} api={{ lookup: checkinLookup, confirm: checkinConfirm }} />}
-      </main>
+      </div>
     </>
   );
 }

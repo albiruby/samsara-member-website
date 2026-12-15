@@ -4,6 +4,7 @@ import { rejectMessage } from "@/lib/claims";
 import type { Column } from "@/lib/csv";
 import { addDays, wibToday } from "@/lib/dates";
 import { TOPIC_LABEL } from "@/lib/feedback";
+import { PAYMENT_METHOD, PAYMENT_STATUS } from "@/lib/payments";
 import { wibNow } from "@/lib/quota";
 import type { Staff } from "@/lib/staff";
 import { adminClient } from "@/lib/supabase/admin";
@@ -86,7 +87,7 @@ export const EXPORTS: Record<string, Dataset> = {
       type P = { paid_on: string; method: string; amount_idr: number; amount_note: string | null; esb_receipt_no: string | null; provider_ref: string | null;
         status: string; rejection_reason: string | null; members: { name: string }; outlets: { name: string } | null };
       return ((data ?? []) as unknown as P[]).map((x) => ({
-        tanggal: x.paid_on, member: x.members.name, outlet: clean(x.outlets?.name), metode: x.method, nominal: x.amount_idr, status: x.status,
+        tanggal: x.paid_on, member: x.members.name, outlet: clean(x.outlets?.name), metode: PAYMENT_METHOD[x.method] ?? x.method, nominal: x.amount_idr, status: PAYMENT_STATUS[x.status] ?? x.status,
         struk: clean(x.esb_receipt_no ?? x.provider_ref), catatan: clean(x.rejection_reason ?? x.amount_note),
       }));
     },
