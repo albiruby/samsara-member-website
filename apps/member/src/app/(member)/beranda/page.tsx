@@ -121,6 +121,9 @@ async function HomeBody() {
       )}
       <OnboardingCard />
 
+      {/* Desktop: pintasan + banner di kiri, ringkasan di kanan. Tablet & HP: satu kolom. */}
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start">
+      <div className="flex flex-col gap-5">
       {/* Bento: QR kasir + jumlah paket */}
       <section className="grid grid-cols-2 gap-3" aria-label="Pintasan">
         <Link href="/kartu" className="flex min-h-36 flex-col justify-between rounded-2xl bg-pine p-4 text-white">
@@ -148,7 +151,7 @@ async function HomeBody() {
 
       {/* Banner: undangan terdekat, atau foto suasana outlet bergantian */}
       <Link href={nextEvent ? `/undangan/${nextEvent.id}` : "/undangan"} className="samsara-card block overflow-hidden">
-        <div className={`m-photo aspect-[16/9] lg:aspect-[21/8] ${eventImage ? "" : "m-photo-shade"}`}>
+        <div className={`m-photo aspect-[16/9] md:aspect-[21/9] lg:aspect-[16/9] ${eventImage ? "" : "m-photo-shade"}`}>
           {eventImage
             // eslint-disable-next-line @next/next/no-img-element
             ? <img src={eventImage} alt="" decoding="async" />
@@ -165,8 +168,10 @@ async function HomeBody() {
           <ArrowRight className="size-4 shrink-0 text-brass" aria-hidden="true" />
         </div>
       </Link>
+      </div>
 
-      <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
+      <div className="flex flex-col gap-5">
+      <div className="grid gap-5 md:grid-cols-2 md:items-start lg:grid-cols-1">
         {/* Ringkasan manfaat: paket yang berjalan */}
         <section className="samsara-card p-4" aria-labelledby="manfaat">
           <div className="mb-1 flex items-center justify-between">
@@ -236,6 +241,8 @@ async function HomeBody() {
           </ul>
         </section>
       )}
+      </div>
+      </div>
     </>
   );
 }

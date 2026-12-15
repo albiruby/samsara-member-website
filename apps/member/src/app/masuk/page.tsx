@@ -33,7 +33,7 @@ export default async function MasukPage({ searchParams }: PageProps<"/masuk">) {
   return (
     <div className="m-app flex flex-col" style={{ paddingBottom: "max(0.75rem, var(--safe-bottom))" }}>
       <header className="border-b border-hairline" style={{ paddingTop: "var(--safe-top)" }}>
-        <div className="m-wrap flex h-14 items-center justify-between md:!max-w-lg">
+        <div className="m-wrap flex h-14 items-center justify-between md:!max-w-5xl">
           <a href="/" aria-label="Samsara Group, ke halaman depan" className="inline-flex min-h-11 items-center">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/assets/samsara-black.webp" alt="" width={600} height={163} className="h-auto w-[104px]" />
@@ -42,14 +42,16 @@ export default async function MasukPage({ searchParams }: PageProps<"/masuk">) {
         </div>
       </header>
 
-      <div className="m-wrap flex flex-1 flex-col gap-4 pt-5 md:!max-w-lg md:pt-10">
-        <figure>
-          <div className="m-photo aspect-[16/7] rounded-2xl border border-hairline">
-            <AmbienceImage photo={PHOTOS.lounge} sizes="(min-width: 768px) 512px, 100vw" priority />
+      {/* HP: foto di atas form. Tablet & desktop: foto dan form berdampingan. */}
+      <div className="m-wrap flex flex-1 flex-col gap-4 pt-5 md:grid md:!max-w-5xl md:grid-cols-2 md:items-stretch md:gap-8 md:py-10 lg:gap-12">
+        <figure className="md:flex md:flex-col">
+          <div className="m-photo aspect-[16/7] rounded-2xl border border-hairline md:aspect-auto md:min-h-[480px] md:flex-1">
+            <AmbienceImage photo={PHOTOS.lounge} sizes="(min-width: 768px) 50vw, 100vw" priority />
           </div>
           <figcaption className="samsara-mono-label mt-2 text-brass">{PHOTOS.lounge.caption}</figcaption>
         </figure>
 
+        <div className="flex flex-col md:justify-center">
         <section className="samsara-card p-5 md:p-7">
           <p className="samsara-mono-label text-brass">Samsara Membership</p>
           <h1 className="mt-1 font-display text-2xl font-bold tracking-tight">Masuk member</h1>
@@ -73,6 +75,7 @@ export default async function MasukPage({ searchParams }: PageProps<"/masuk">) {
         <p className="py-3 text-center">
           <a href="/privasi" className="text-xs text-muted underline underline-offset-4">Kebijakan privasi</a>
         </p>
+        </div>
       </div>
     </div>
   );

@@ -23,8 +23,8 @@ export default async function ProfilPage() {
   const prefs = (pr?.notif_prefs ?? {}) as Record<string, boolean>;
   const photo = await signedUrl("profile-photos", m.photo_path);
   return (
-    <div className="wrap flex max-w-[960px] flex-col gap-6 pb-12 pt-6 md:pt-10">
-      <header className="flex items-center gap-5">
+    <div className="m-wrap grid gap-6 pb-12 pt-5 md:pt-8 lg:grid-cols-2 lg:items-start">
+      <header className="flex items-center gap-5 lg:col-span-2">
         <Avatar name={m.name} url={photo} size={88} />
         <div className="flex min-w-0 flex-col gap-2">
           <p className="label label-accent">Member sejak {fmtDate(m.joined_at)}</p>
@@ -45,7 +45,7 @@ export default async function ProfilPage() {
         ))}
       </div></nav>
 
-      <section className="m-card flex flex-col gap-8" aria-labelledby="data">
+      <section className="m-card flex flex-col gap-8 lg:col-start-2 lg:row-span-4 lg:row-start-2" aria-labelledby="data">
         <h2 id="data" className="section-title">Data diri</h2>
         <PhotoForm name={m.name} photoUrl={photo} />
 

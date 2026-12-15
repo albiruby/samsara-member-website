@@ -434,7 +434,7 @@ body:has(.m-app) > header { display: none; }
 .m-app :focus-visible { outline-color: var(--color-pine); }
 .m-wrap { width: 100%; max-width: 28rem; margin-inline: auto; padding-inline: max(20px, env(safe-area-inset-left, 0px)) max(20px, env(safe-area-inset-right, 0px)); }
 @media (min-width: 768px) { .m-wrap { max-width: 46rem; padding-inline: 32px; } }
-@media (min-width: 1024px) { .m-wrap { max-width: 60rem; } }
+@media (min-width: 1024px) { .m-wrap { max-width: 72rem; padding-inline: 40px; } }
 
 .samsara-card { background: #fff; border: 1px solid var(--color-hairline); border-radius: 16px; }
 .samsara-btn-primary, .samsara-btn-outline {

@@ -60,7 +60,7 @@ export default async function NotifikasiPage({ searchParams }: PageProps<"/notif
             {all.length ? "Tidak ada pesan untuk saringan ini." : "Belum ada pesan. Info paket, undangan event, dan pengumuman akan muncul di sini."}
           </p>
         ) : (
-          <ul className="flex flex-col gap-3">
+          <ul className="grid gap-3 lg:grid-cols-2">
             {list.map((n) => (
               <li key={n.id}>
                 <form action={openNotification}>

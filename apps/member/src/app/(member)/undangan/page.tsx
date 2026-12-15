@@ -65,7 +65,7 @@ export default async function UndanganListPage({ searchParams }: PageProps<"/und
           upcoming.length === 0 ? (
             <p className="samsara-card p-4 text-sm text-muted">Belum ada undangan. Undangan event baru akan masuk ke inbox kamu.</p>
           ) : (
-            <ul className="grid gap-4 md:grid-cols-2 md:items-start">
+            <ul className="grid gap-4 md:grid-cols-2 md:items-start lg:grid-cols-3">
               {upcoming.map((e) => {
                 const r = resp.get(e.id);
                 const rsvpOpen = e.rsvp_deadline > now;
