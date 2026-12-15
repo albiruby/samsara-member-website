@@ -126,7 +126,7 @@ async function HomeBody() {
       <div className="flex flex-col gap-5">
       {/* Bento: QR kasir + jumlah paket */}
       <section className="grid grid-cols-2 gap-3" aria-label="Pintasan">
-        <Link href="/kartu" className="flex min-h-36 flex-col justify-between rounded-2xl bg-pine p-4 text-white">
+        <Link href="/kartu" className="flex min-h-36 flex-col justify-between rounded-2xl bg-pine p-4 text-white lg:min-h-44">
           <span className="grid size-10 place-items-center rounded-xl bg-white text-pine">
             <QrCode className="size-6" strokeWidth={1.8} aria-hidden="true" />
           </span>
@@ -135,7 +135,7 @@ async function HomeBody() {
             <span className="mt-0.5 block text-xs text-white/75">Scan cepat di outlet →</span>
           </span>
         </Link>
-        <Link href="/paket" className="samsara-card flex min-h-36 flex-col justify-between p-4">
+        <Link href="/paket" className="samsara-card flex min-h-36 flex-col justify-between p-4 lg:min-h-44">
           <span className="font-display text-3xl font-bold">{active.length}</span>
           <span className="mt-4 block">
             <span className="block font-display text-sm font-bold">Paket Aktif</span>
@@ -151,7 +151,7 @@ async function HomeBody() {
 
       {/* Banner: undangan terdekat, atau foto suasana outlet bergantian */}
       <Link href={nextEvent ? `/undangan/${nextEvent.id}` : "/undangan"} className="samsara-card block overflow-hidden">
-        <div className={`m-photo aspect-[16/9] md:aspect-[21/9] lg:aspect-[16/9] ${eventImage ? "" : "m-photo-shade"}`}>
+        <div className={`m-photo aspect-[16/9] md:aspect-[21/9] lg:aspect-[24/9] ${eventImage ? "" : "m-photo-shade"}`}>
           {eventImage
             // eslint-disable-next-line @next/next/no-img-element
             ? <img src={eventImage} alt="" decoding="async" />

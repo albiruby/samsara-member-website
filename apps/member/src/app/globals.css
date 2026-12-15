@@ -432,9 +432,10 @@ html[data-intro="out"] .intro { transform: translateY(-100%); transition: transf
 body:has(.m-app) > header { display: none; }
 .m-app { background: var(--color-canvas); color: var(--color-pine); font-family: var(--font-jakarta); accent-color: var(--color-pine); min-height: 100dvh; }
 .m-app :focus-visible { outline-color: var(--color-pine); }
+/* HP: kolom sempit ala aplikasi. Tablet & desktop: selebar layar, hanya diberi gutter. */
 .m-wrap { width: 100%; max-width: 28rem; margin-inline: auto; padding-inline: max(20px, env(safe-area-inset-left, 0px)) max(20px, env(safe-area-inset-right, 0px)); }
-@media (min-width: 768px) { .m-wrap { max-width: 46rem; padding-inline: 32px; } }
-@media (min-width: 1024px) { .m-wrap { max-width: 72rem; padding-inline: 40px; } }
+@media (min-width: 768px) { .m-wrap { max-width: none; padding-inline: 40px; } }
+@media (min-width: 1024px) { .m-wrap { padding-inline: 56px; } }
 
 .samsara-card { background: #fff; border: 1px solid var(--color-hairline); border-radius: 16px; }
 .samsara-btn-primary, .samsara-btn-outline {

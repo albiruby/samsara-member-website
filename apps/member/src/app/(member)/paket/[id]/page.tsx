@@ -28,7 +28,7 @@ export default async function PaketPage({ params }: PageProps<"/paket/[id]">) {
   return (
     <>
       <section className="bg-charcoal text-white">
-        <div className="wrap flex max-w-[1200px] flex-col gap-3 pb-8 pt-6 md:pb-12 md:pt-10">
+        <div className="wrap flex flex-col gap-3 pb-8 pt-6 md:pb-12 md:pt-10">
           <Link href="/beranda" className="label inline-flex min-h-11 w-fit items-center !text-warm-sand hover:underline">← Beranda</Link>
           <p className="label !text-warm-sand">{STATUS_LABEL[p.status] ?? p.status} · versi {p.version}</p>
           <h1 className="page-title text-white md:!text-[48px]">{p.name}</h1>
@@ -42,7 +42,7 @@ export default async function PaketPage({ params }: PageProps<"/paket/[id]">) {
         <img src={p.image} alt="" className="max-h-[320px] w-full object-cover" />
       )}
 
-      <div className="wrap grid max-w-[1200px] gap-10 pb-24 pt-8 md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] md:gap-14 md:pb-20 md:pt-12">
+      <div className="wrap grid gap-10 pb-24 pt-8 md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] md:gap-14 md:pb-20 md:pt-12">
         <section aria-labelledby="benefit" className="flex flex-col gap-5">
           <h2 id="benefit" className="section-title">Benefit</h2>
           {p.membershipExpired && (

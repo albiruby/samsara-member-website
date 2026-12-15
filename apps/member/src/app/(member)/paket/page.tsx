@@ -29,7 +29,7 @@ export default async function PaketPage() {
       {rows.length === 0 ? (
         <p className="samsara-card p-4 text-sm text-muted">Belum ada paket aktif. Paket muncul di sini setelah admin outlet meng-assign-nya untukmu.</p>
       ) : (
-        <ul className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid gap-3 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {rows.map((r) => {
             const Icon = TIERS.includes(r.packages.name) ? Ticket : ClipboardCheck;
             const used = usedBy.get(r.id);

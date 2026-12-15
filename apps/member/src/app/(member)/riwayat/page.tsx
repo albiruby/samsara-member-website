@@ -95,12 +95,14 @@ export default async function RiwayatPage({ searchParams }: PageProps<"/riwayat"
             {usage.length ? "Tidak ada riwayat untuk saringan ini." : "Klaim dan kunjungan akan muncul di sini setelah QR kamu discan staff."}
           </p>
         ) : (
-          [...groups].map(([label, items]) => (
-            <section key={label} className="flex flex-col gap-2.5" aria-label={label}>
-              <h2 className="samsara-mono-label text-brass">{label}</h2>
-              <div className="samsara-card"><UsageRows items={items} /></div>
-            </section>
-          ))
+          <div className="grid gap-5 xl:grid-cols-2 xl:items-start">
+            {[...groups].map(([label, items]) => (
+              <section key={label} className="flex flex-col gap-2.5" aria-label={label}>
+                <h2 className="samsara-mono-label text-brass">{label}</h2>
+                <div className="samsara-card"><UsageRows items={items} /></div>
+              </section>
+            ))}
+          </div>
         )}
         {usage.length >= LIMIT && <p className="text-xs text-muted">Menampilkan {LIMIT} pemakaian terakhir.</p>}
         {shown.some((u) => u.cancelled) && <p className="text-xs text-muted">Klaim yang dibatalkan staff tidak dihitung.</p>}

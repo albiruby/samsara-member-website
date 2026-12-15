@@ -23,7 +23,7 @@ export default async function ProfilPage() {
   const prefs = (pr?.notif_prefs ?? {}) as Record<string, boolean>;
   const photo = await signedUrl("profile-photos", m.photo_path);
   return (
-    <div className="m-wrap grid gap-6 pb-12 pt-5 md:pt-8 lg:grid-cols-2 lg:items-start">
+    <div className="m-wrap grid gap-6 pb-12 pt-5 md:pt-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.45fr)] lg:items-start">
       <header className="flex items-center gap-5 lg:col-span-2">
         <Avatar name={m.name} url={photo} size={88} />
         <div className="flex min-w-0 flex-col gap-2">
