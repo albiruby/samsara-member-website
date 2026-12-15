@@ -27,7 +27,7 @@ export default async function DuaFaktorPage() {
     const factor = list?.totp.find((f) => f.status === "verified");
     const remaining = await unusedRecoveryCodes(staff.id);
     return (
-      <AuthShell photo={PHOTOS.lounge}>
+      <AuthShell photo={PHOTOS.lounge} portal="Admin portal">
         <header className="flex flex-col gap-3">
           <p className="label label-accent">Keamanan akun</p>
           <h1 className="page-title">Verifikasi 2 langkah aktif</h1>
@@ -48,7 +48,7 @@ export default async function DuaFaktorPage() {
           Pakai ini saat pindah HP atau mengganti aplikasi. Authenticator lama tetap aktif sampai yang baru terbukti bisa dipakai.
         </p>
         <form action={staffLogout}>
-          <button className="text-link">Keluar</button>
+          <button className="text-link text-link-quiet">Keluar</button>
         </form>
       </AuthShell>
     );
@@ -59,7 +59,7 @@ export default async function DuaFaktorPage() {
     // Tombol "Isi kode uji" hanya untuk superadmin uji saat `pnpm dev`.
     const devCode = IS_DEV && !!process.env.DEV_SUPERADMIN_TOTP_SECRET && staff.email === process.env.DEV_SUPERADMIN_EMAIL;
     return (
-      <AuthShell photo={PHOTOS.lounge}>
+      <AuthShell photo={PHOTOS.lounge} portal="Admin portal">
         <header className="flex flex-col gap-3">
           <p className="label label-accent">Verifikasi 2 langkah</p>
           <h1 className="page-title">Masukkan kode</h1>
@@ -68,7 +68,7 @@ export default async function DuaFaktorPage() {
         <ChallengeForm dev={devCode} />
         <Link href="/admin/2fa/hilang" className="text-link">HP hilang / tidak bisa akses authenticator</Link>
         <form action={staffLogout}>
-          <button className="text-link">Keluar</button>
+          <button className="text-link text-link-quiet">Keluar</button>
         </form>
       </AuthShell>
     );
@@ -82,7 +82,7 @@ export default async function DuaFaktorPage() {
   const qr = usable ? await qrDataUrl(usable.uri) : null;
 
   return (
-    <AuthShell photo={PHOTOS.lounge}>
+    <AuthShell photo={PHOTOS.lounge} portal="Admin portal">
       <header className="flex flex-col gap-3">
         <p className="label label-accent">Verifikasi 2 langkah</p>
         <h1 className="page-title">Sambungkan authenticator</h1>
@@ -92,7 +92,7 @@ export default async function DuaFaktorPage() {
       </header>
       {qr && usable ? <EnrollVerify qr={qr} secret={usable.secret} /> : <BeginEnroll />}
       <form action={staffLogout}>
-        <button className="text-link">Keluar</button>
+        <button className="text-link text-link-quiet">Keluar</button>
       </form>
     </AuthShell>
   );

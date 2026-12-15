@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { AuthShell, PHOTOS } from "@/components/ambience";
+import { GlassShell, PHOTOS } from "@/components/ambience";
 import { sessionClient } from "@/lib/supabase/server";
 import type { DevFillAccount } from "@/components/dev-fill";
 import { IS_DEV } from "@/lib/dev";
@@ -30,31 +30,24 @@ export default async function MasukPage({ searchParams }: PageProps<"/masuk">) {
       ? [{ label: "Isi akun uji", values: { phone: process.env.DEV_MEMBER_PHONE, pin: process.env.DEV_MEMBER_PIN } }]
       : undefined;
 
-  // Sama seperti /admin/masuk: foto penuh di kiri, panel form di kanan.
+  // Kartu kaca: foto di kiri (desktop) atau di atas (HP & tablet), form di kartu buram.
   return (
-    <AuthShell photo={PHOTOS.lounge}>
-      <header className="flex flex-col gap-3">
-        <p className="label label-accent">Samsara Membership</p>
-        <h1 className="page-title">Masuk member</h1>
-        <p className="lead">Pakai nomor HP dan PIN 6 digit dari undangan outlet.</p>
+    <GlassShell
+      photo={PHOTOS.lounge}
+      footer={<>
+        <span>Belum jadi member? Khusus undangan outlet.</span>
+        <a href="/privasi">Kebijakan privasi</a>
+      </>}
+    >
+      <header className="flex flex-col gap-2">
+        <h1 className="page-title">Masuk Member</h1>
+        <p className="lead">Masukkan nomor HP dan PIN 6 digit dari undangan outlet.</p>
       </header>
 
-      <LoginForm dev={dev} next={next} />
-
-      <div className="lined text-sm text-on-surface-variant">
-        <InviteScan autoOpen={scan === "1"} />
-        <p className="py-4">
-          <b className="label block text-on-surface">Lupa PIN?</b>
-          Minta link reset PIN ke admin outlet.
-        </p>
-        <p className="py-4">
-          <b className="label block text-on-surface">Belum jadi member?</b>
-          Membership hanya lewat undangan tim Samsara.
-        </p>
-        <p className="py-4">
-          <a href="/privasi" className="underline underline-offset-4 hover:text-on-surface">Kebijakan privasi</a>
-        </p>
+      <div className="flex flex-col gap-3">
+        <LoginForm dev={dev} next={next} />
+        <InviteScan compact autoOpen={scan === "1"} />
       </div>
-    </AuthShell>
+    </GlassShell>
   );
 }

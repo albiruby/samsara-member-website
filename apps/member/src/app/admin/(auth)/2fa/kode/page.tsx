@@ -16,7 +16,7 @@ export default async function KodePemulihanPage() {
   if (!data?.codes?.length) redirect("/admin");
 
   return (
-    <AuthShell photo={PHOTOS.lounge}>
+    <AuthShell photo={PHOTOS.lounge} portal="Admin portal">
       <header className="flex flex-col gap-3">
         <p className="label label-accent">Kode pemulihan</p>
         <h1 className="page-title">Simpan 10 kode ini</h1>

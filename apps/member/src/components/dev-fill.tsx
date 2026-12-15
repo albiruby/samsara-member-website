@@ -20,7 +20,10 @@ export function DevFill({ accounts = [], load }: {
     if (!form) return;
     for (const [name, value] of Object.entries(values)) {
       const input = form.elements.namedItem(name);
-      if (input instanceof HTMLInputElement) input.value = value;
+      if (!(input instanceof HTMLInputElement)) continue;
+      // Lewat setter bawaan + event input supaya input terkontrol React (mis. OtpInput) ikut berubah.
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, value);
+      input.dispatchEvent(new Event("input", { bubbles: true }));
     }
   }
 

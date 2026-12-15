@@ -71,8 +71,9 @@ async function Greeting({ searchParams }: { searchParams: PageProps<"/beranda">[
   return (
     <section className="flex flex-col items-start gap-2">
       <p className="samsara-mono-label text-muted">{[today, home && placeLabel(home.outlets)].filter(Boolean).join(" · ")}</p>
-      <h1 className="font-display text-2xl font-bold tracking-tight md:text-3xl">{greeting()}, {member.name.split(" ")[0]}</h1>
-      <span className="samsara-mono-label inline-flex rounded-full bg-pine-soft px-3 py-1 font-medium text-pine">
+      <h1 className="font-display text-2xl font-bold tracking-tight md:text-3xl lg:text-[40px] lg:leading-tight">{greeting()}, {member.name.split(" ")[0]}</h1>
+      <span className="m-badge samsara-mono-label">
+        <span className="size-1.5 rounded-full bg-brass" aria-hidden="true" />
         {tier ? `${tier.packages.name} member` : "Member"}
       </span>
       {isNew && <p className="mt-1 text-sm leading-relaxed text-muted">{welcome || "Selamat datang di Samsara Membership. Tunjukkan kartu member ke staff saat berkunjung."}</p>}
@@ -126,7 +127,7 @@ async function HomeBody() {
       <div className="flex flex-col gap-5">
       {/* Bento: QR kasir + jumlah paket */}
       <section className="grid grid-cols-2 gap-3" aria-label="Pintasan">
-        <Link href="/kartu" className="flex min-h-36 flex-col justify-between rounded-2xl bg-pine p-4 text-white lg:min-h-44">
+        <Link href="/kartu" className="m-bento-dark flex min-h-36 flex-col justify-between rounded-[22px] bg-pine p-4 text-white lg:min-h-44 lg:p-6">
           <span className="grid size-10 place-items-center rounded-xl bg-white text-pine">
             <QrCode className="size-6" strokeWidth={1.8} aria-hidden="true" />
           </span>
@@ -135,7 +136,7 @@ async function HomeBody() {
             <span className="mt-0.5 block text-xs text-white/75">Scan cepat di outlet →</span>
           </span>
         </Link>
-        <Link href="/paket" className="samsara-card flex min-h-36 flex-col justify-between p-4 lg:min-h-44">
+        <Link href="/paket" className="samsara-card flex min-h-36 flex-col justify-between p-4 lg:min-h-44 lg:p-6">
           <span className="font-display text-3xl font-bold">{active.length}</span>
           <span className="mt-4 block">
             <span className="block font-display text-sm font-bold">Paket Aktif</span>

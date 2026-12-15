@@ -10,7 +10,7 @@ const INVALID = "QR atau link ini bukan undangan Samsara. Pastikan kamu memakai 
 // Scan QR undangan langsung di halaman masuk. Yang dibuka hanya token dari
 // link, jadi tidak ada pengalihan ke domain lain. Kalau kamera tidak bisa
 // dipakai, link undangan masih bisa ditempel di bawah.
-export function InviteScan({ autoOpen = false }: { autoOpen?: boolean }) {
+export function InviteScan({ autoOpen = false, compact = false }: { autoOpen?: boolean; compact?: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const router = useRouter();
   const [open, setOpen] = useState(autoOpen);
@@ -44,9 +44,9 @@ export function InviteScan({ autoOpen = false }: { autoOpen?: boolean }) {
   };
 
   return (
-    <div className="flex flex-col gap-2 py-3.5">
-      <p className="samsara-mono-label text-brass">Baru dapat undangan?</p>
-      <p className="text-muted">Scan QR undangan langsung di sini, tanpa aplikasi kamera lain.</p>
+    <div className={compact ? "flex flex-col" : "flex flex-col gap-2 py-3.5"}>
+      {!compact && <p className="samsara-mono-label text-brass">Baru dapat undangan?</p>}
+      {!compact && <p className="text-muted">Scan QR undangan langsung di sini, tanpa aplikasi kamera lain.</p>}
       <button type="button" className="btn btn-outline" onClick={() => { setError(null); setOpen(true); }}>
         <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
           <path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z" />

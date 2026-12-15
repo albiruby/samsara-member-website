@@ -9,15 +9,15 @@ export type PreviewData = {
 // Paket seperti yang akan dilihat member. Dipakai di pembuat paket (langsung berubah) dan di detail paket.
 export function PackagePreview({ p }: { p: PreviewData }) {
   return (
-    <article className="flex flex-col bg-white shadow-[0_1px_0_var(--outline-variant)]" aria-label="Pratinjau paket untuk member">
+    <article className="card flex flex-col overflow-hidden" aria-label="Pratinjau paket untuk member">
       {p.image && (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={p.image} alt="" className="aspect-[3/2] w-full object-cover" />
       )}
-      <header className="flex flex-col gap-2 bg-charcoal p-5 text-white">
-        <p className="label !text-warm-sand">{p.outlets.join(" · ") || "Outlet belum dipilih"}</p>
-        <h3 className="text-[26px] font-extrabold uppercase leading-none">{p.name || "Nama paket"}</h3>
-        <p className="label !text-white/80">{rupiah(p.price_idr)} · {durationLabel(p.duration_days)}</p>
+      <header className="flex flex-col gap-2 border-b border-outline-variant p-5">
+        <p className="label label-accent">{p.outlets.join(" · ") || "Outlet belum dipilih"}</p>
+        <h3 className="text-[26px] font-extrabold leading-none">{p.name || "Nama paket"}</h3>
+        <p className="label">{rupiah(p.price_idr)} · {durationLabel(p.duration_days)}</p>
       </header>
       <div className="flex flex-col gap-4 p-5">
         {p.description && <p className="text-[15px] leading-relaxed text-on-surface-variant">{p.description}</p>}

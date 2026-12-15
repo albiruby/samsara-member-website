@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 
 export default function AktivasiPage({ params }: PageProps<"/admin/aktivasi/[token]">) {
   return (
-    <AuthShell photo={PHOTOS.lounge}>
+    <AuthShell photo={PHOTOS.lounge} portal="Admin portal">
       <Suspense fallback={<div className="h-40 animate-pulse bg-surface-container" aria-busy="true" />}>
         <Setup params={params} />
       </Suspense>

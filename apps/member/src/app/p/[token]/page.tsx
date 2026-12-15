@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 export default function PairingPage({ params }: PageProps<"/p/[token]">) {
   return (
-    <AuthShell photo={PHOTOS.fasad}>
+    <AuthShell photo={PHOTOS.fasad} portal="Admin portal">
       <Suspense fallback={<div className="h-40 animate-pulse bg-surface-container" aria-busy="true" />}>
         <Pairing params={params} />
       </Suspense>

@@ -3,16 +3,13 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { DevFill } from "@/components/dev-fill";
+import { OtpInput } from "@/components/otp-input";
 import { beginEnroll, devTotpCode, verifyCode, verifyEnroll, type CodeState, type EnrollState } from "./actions";
 
 function CodeField({ error }: { error?: string }) {
   return (
     <>
-      <label className="field">
-        <span className="label">Kode 6 digit</span>
-        <input name="code" className="field-input field-pin" placeholder="000000" inputMode="numeric" autoComplete="one-time-code"
-          maxLength={7} aria-invalid={error ? true : undefined} autoFocus />
-      </label>
+      <OtpInput invalid={!!error} autoFocus />
       {error && <p role="alert" className="alert">{error}</p>}
     </>
   );

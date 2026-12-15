@@ -26,7 +26,7 @@ export default async function GantiAuthenticatorPage() {
   const qr = usable ? await qrDataUrl(usable.uri) : null;
 
   return (
-    <AuthShell photo={PHOTOS.lounge}>
+    <AuthShell photo={PHOTOS.lounge} portal="Admin portal">
       <header className="flex flex-col gap-3">
         <p className="label label-accent">Ganti authenticator</p>
         <h1 className="page-title">{usable ? "Scan QR di HP baru" : "Konfirmasi password"}</h1>

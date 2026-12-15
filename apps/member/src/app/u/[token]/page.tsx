@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { AuthShell, PHOTOS } from "@/components/ambience";
+import { GlassShell, PHOTOS } from "@/components/ambience";
 import { hashToken } from "@/lib/tokens";
 import { adminClient } from "@/lib/supabase/admin";
 import { InviteFlow } from "./invite-flow";
@@ -13,11 +13,11 @@ export const metadata: Metadata = {
 
 export default function UndanganPage({ params }: PageProps<"/u/[token]">) {
   return (
-    <AuthShell photo={PHOTOS.fasad}>
-      <Suspense fallback={<div className="h-40 animate-pulse bg-surface-container" aria-busy="true" />}>
+    <GlassShell photo={PHOTOS.fasad} footer={<a href="/privasi">Kebijakan privasi</a>}>
+      <Suspense fallback={<div className="h-40 animate-pulse rounded-2xl bg-surface-container" aria-busy="true" />}>
         <Invite params={params} />
       </Suspense>
-    </AuthShell>
+    </GlassShell>
   );
 }
 

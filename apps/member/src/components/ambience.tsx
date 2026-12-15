@@ -27,18 +27,37 @@ export function AmbienceImage({ photo, sizes, priority }: { photo: Photo; sizes:
   );
 }
 
-// Bingkai halaman masuk & undangan: foto + panel form (lihat .auth di globals.css).
-export function AuthShell({ photo, children }: { photo: Photo; children: ReactNode }) {
+// Bingkai halaman masuk, 2FA, aktivasi & reset tim: kartu kaca yang sama dengan halaman masuk member,
+// ditambah label portal (mis. "Admin portal") di atas logo.
+export function AuthShell({ photo, portal = "Membership", children }: { photo: Photo; portal?: string; children: ReactNode }) {
+  return <GlassShell photo={photo} portal={portal}>{children}</GlassShell>;
+}
+
+// Bingkai kartu kaca untuk member (halaman masuk & undangan): latar terang, foto bersudut bulat,
+// form di kartu kaca buram. HP & tablet tegak: kartu menumpang di ujung bawah foto, jadi efek
+// kacanya terlihat di atas foto. Tablet mendatar & desktop: foto di kiri, kartu di kanan.
+export function GlassShell({ photo, portal, footer, children }: { photo: Photo; portal?: string; footer?: ReactNode; children: ReactNode }) {
   return (
-    <div className="auth">
-      <figure className="ambience auth-photo">
-        <AmbienceImage photo={photo} sizes="(min-width: 1024px) 55vw, 100vw" priority />
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/assets/samsara-white.webp" alt="Samsara Group" width={600} height={163} className="ambience-logo" />
-        <figcaption>{photo.caption}</figcaption>
+    <div className="glass-auth">
+      <figure className="glass-photo">
+        <AmbienceImage photo={photo} sizes="(min-width: 1024px) and (orientation: landscape) 50vw, 100vw" priority />
+        <figcaption>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/assets/mark-white.webp" alt="" width={240} height={259} />
+          {photo.caption}
+        </figcaption>
       </figure>
-      <div className="auth-body">
-        <div className="auth-inner">{children}</div>
+      <div className="glass-body">
+        <div className="glass-card">
+          {portal && <p className="glass-portal">{portal}</p>}
+          {/* <a>, bukan <Link>: halaman depan adalah HTML statis di luar router aplikasi. */}
+          <a href="/" className="glass-logo" aria-label="Samsara Group, ke halaman depan">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/assets/samsara-black.webp" alt="" width={600} height={163} />
+          </a>
+          {children}
+        </div>
+        {footer && <div className="glass-foot">{footer}</div>}
       </div>
     </div>
   );

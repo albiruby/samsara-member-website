@@ -39,7 +39,7 @@ const GROUPS: Group[] = [
 
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("") || "?";
 
-// Sidebar gelap di desktop; di HP jadi bilah atas dengan laci yang dibuka tombol menu.
+// Sidebar kaca terang di desktop; di HP jadi bilah atas dengan laci yang dibuka tombol menu.
 export function AdminSidebar({ superadmin, name, roleLabel, outletName, logout }: {
   superadmin: boolean; name: string; roleLabel: string; outletName: string | null; logout: () => Promise<void>;
 }) {
@@ -58,9 +58,9 @@ export function AdminSidebar({ superadmin, name, roleLabel, outletName, logout }
       <header className="admin-topbar">
         <a href="/" aria-label="Samsara Group, ke halaman depan" className="inline-flex min-h-11 items-center">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/assets/samsara-white.webp" alt="" width={600} height={163} className="h-auto w-[104px]" />
+          <img src="/assets/samsara-black.webp" alt="" width={600} height={163} className="h-auto w-[104px]" />
         </a>
-        <span className="label ml-3 !text-warm-sand">Admin</span>
+        <span className="label label-accent ml-3">Admin</span>
         <button type="button" className="admin-burger" aria-label={open ? "Tutup menu" : "Buka menu"} aria-expanded={open} aria-controls="admin-side"
           onClick={() => setOpenAt(open ? null : path)}>
           <Icon name={open ? "tutup" : "hamburger"} size={22} />
@@ -72,15 +72,15 @@ export function AdminSidebar({ superadmin, name, roleLabel, outletName, logout }
         <div className="flex shrink-0 items-center gap-3 px-6 pb-4 pt-6">
           <a href="/" aria-label="Samsara Group, ke halaman depan" className="inline-flex min-h-11 items-center">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/assets/samsara-white.webp" alt="" width={600} height={163} className="h-auto w-[120px]" />
+            <img src="/assets/samsara-black.webp" alt="" width={600} height={163} className="h-auto w-[120px]" />
           </a>
-          <span className="label !text-warm-sand">Admin</span>
+          <span className="label label-accent">Admin</span>
         </div>
 
         <nav aria-label="Menu admin" className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-3 py-3">
           {groups.map((g) => (
             <div key={g.title} className="flex flex-col gap-1">
-              <p className="px-3 pb-1 font-mono text-[11px] uppercase tracking-[.08em] text-white/45">{g.title}</p>
+              <p className="px-3 pb-1 font-mono text-[11px] uppercase tracking-[.08em] text-on-surface-variant">{g.title}</p>
               {g.links.map((l) => (
                 <Link key={l.href} href={l.href} aria-current={active === l.href ? "page" : undefined} className="admin-link">
                   <Icon name={l.icon} size={19} />
@@ -91,13 +91,13 @@ export function AdminSidebar({ superadmin, name, roleLabel, outletName, logout }
           ))}
         </nav>
 
-        <div className="flex shrink-0 items-center gap-3 border-t border-white/10 px-5 py-4">
-          <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-white/12 text-sm font-bold text-white">{initials(name)}</span>
+        <div className="flex shrink-0 items-center gap-3 border-t border-black/[.06] px-5 py-4">
+          <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-black/[.06] text-sm font-bold text-on-surface">{initials(name)}</span>
           <p className="min-w-0 flex-1 leading-tight">
-            <span className="block truncate text-[14px] font-semibold text-white">{name}</span>
-            <span className="block truncate text-[12px] text-white/60">{roleLabel}{outletName ? ` · ${outletName}` : ""}</span>
+            <span className="block truncate text-[14px] font-semibold text-on-surface">{name}</span>
+            <span className="block truncate text-[12px] text-on-surface-variant">{roleLabel}{outletName ? ` · ${outletName}` : ""}</span>
           </p>
-          <span title="Sesi aktif" className="size-2 shrink-0 rounded-full bg-emerald-400" />
+          <span title="Sesi aktif" className="size-2 shrink-0 rounded-full bg-emerald-500" />
         </div>
         <form action={logout} className="shrink-0 px-3 pb-4">
           <button className="admin-link w-full"><Icon name="keluar" size={19} />Keluar</button>

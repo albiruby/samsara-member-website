@@ -7,12 +7,12 @@ export const metadata: Metadata = { title: "Kebijakan privasi · Samsara Members
 // Halaman publik (tanpa login): ditautkan dari undangan, login, dan profil.
 export default function PrivasiPage() {
   return (
-    <div className="wrap flex max-w-[760px] flex-col gap-8 py-10 md:py-16">
+    <div className="site-page wrap flex !max-w-[820px] flex-col gap-6 py-8 md:gap-8 md:py-14">
       <header className="flex flex-col gap-2">
         <p className="label label-accent">Samsara Group</p>
         <h1 className="page-title">Kebijakan privasi</h1>
       </header>
-      <Suspense fallback={<div className="h-60 animate-pulse bg-surface-container" aria-busy="true" />}>
+      <Suspense fallback={<div className="h-60 animate-pulse rounded-[20px] bg-surface-container" aria-busy="true" />}>
         <Policy />
       </Suspense>
     </div>
@@ -25,7 +25,7 @@ async function Policy() {
   const get = (k: string) => { const v = data?.find((r) => r.key === k)?.value; return typeof v === "string" ? v : ""; };
   const blocks = get("privacy_policy").split(/\n\s*\n/).map((b) => b.trim()).filter(Boolean);
   return (
-    <article className="flex flex-col gap-5 text-[17px] leading-relaxed">
+    <article className="card flex flex-col gap-5 p-6 text-[16px] leading-relaxed md:p-10 md:text-[17px]">
       {get("privacy_policy_version") && <p className="label">Versi {get("privacy_policy_version")}</p>}
       {blocks.map((b, i) => {
         const [first, ...rest] = b.split("\n");

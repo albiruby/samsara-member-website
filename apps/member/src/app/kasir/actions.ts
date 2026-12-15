@@ -49,7 +49,7 @@ export async function startShift(_: ShiftState, form: FormData): Promise<ShiftSt
   redirect("/kasir");
 }
 
-// Kunci layar / ganti pengguna / otomatis setelah 5 menit tidak dipakai.
+// Kunci layar / ganti pengguna / otomatis setelah IDLE_MINUTES (15 menit) tidak dipakai.
 export async function endShift() {
   const state = await currentShift();
   if (state?.shift) await adminClient().from("device_shifts").update({ ended_at: new Date().toISOString() }).eq("id", state.shift.id);

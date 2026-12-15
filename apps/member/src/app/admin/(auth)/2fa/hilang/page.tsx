@@ -20,7 +20,7 @@ export default async function HilangAuthenticatorPage() {
   const remaining = await unusedRecoveryCodes(staff.id);
 
   return (
-    <AuthShell photo={PHOTOS.lounge}>
+    <AuthShell photo={PHOTOS.lounge} portal="Admin portal">
       <header className="flex flex-col gap-3">
         <p className="label label-accent">HP hilang</p>
         <h1 className="page-title">Pakai kode pemulihan</h1>

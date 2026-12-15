@@ -7,8 +7,8 @@
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#171613",
-  "theme_color": "#171613",
+  "background_color": "#eef1f2",
+  "theme_color": "#eef1f2",
   "shortcuts": [
     {
       "name": "Scan undangan",

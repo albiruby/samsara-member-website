@@ -10,8 +10,8 @@ const fmt = (iso: string) =>
 export function InviteCard({ invite }: { invite: Invite }) {
   const [copied, setCopied] = useState<boolean | "msg">(false);
   return (
-    <section aria-label="Undangan siap" className="bg-charcoal p-4 md:p-5">
-      <div className="grid gap-6 bg-surface p-6 md:grid-cols-[auto_1fr] md:items-center md:gap-8 md:p-8">
+    <section aria-label="Undangan siap" className="card overflow-hidden">
+      <div className="grid gap-6 p-6 md:grid-cols-[auto_1fr] md:items-center md:gap-8 md:p-8">
         {/* eslint-disable-next-line @next/next/no-img-element -- QR dibuat di server */}
         <img src={invite.qr} alt={`QR undangan untuk ${invite.name}`} width={220} height={220}
           className="mx-auto size-[220px] border border-outline-variant bg-white p-2" />

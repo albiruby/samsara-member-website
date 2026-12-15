@@ -21,17 +21,15 @@ export default async function AdminMasukPage() {
   ].flatMap(({ label, email, password }) => (email && password ? [{ label, values: { email, password } }] : []));
 
   return (
-    <AuthShell photo={PHOTOS.lounge}>
+    <AuthShell photo={PHOTOS.lounge} portal="Admin portal">
       <header className="flex flex-col gap-3">
-        <p className="label label-accent">Tim Samsara</p>
         <h1 className="page-title">Masuk admin</h1>
         <p className="lead">Untuk admin outlet dan superadmin. Superadmin juga diminta kode dari aplikasi authenticator.</p>
       </header>
       <StaffLoginForm dev={dev.length ? dev : undefined} />
-      <div className="lined text-sm text-on-surface-variant">
-        <p className="py-4"><b className="label block text-on-surface">Belum punya akun?</b>Akun tim dibuat superadmin dan diaktifkan lewat link aktivasi.</p>
-        <p className="py-4"><b className="label block text-on-surface">Lupa password?</b>Minta link reset ke superadmin.</p>
-      </div>
+      <p className="text-center text-[13px] leading-relaxed text-on-surface-variant">
+        Belum punya akun atau lupa password? Akun tim dibuat superadmin, dan link aktivasi atau reset juga dikirim olehnya.
+      </p>
     </AuthShell>
   );
 }

@@ -16,9 +16,11 @@ export const metadata: Metadata = { title: "Kasir · Samsara", robots: { index: 
 
 export default function KasirPage({ searchParams }: PageProps<"/kasir">) {
   return (
-    <Suspense fallback={<div className="wrap py-10"><div className="h-40 animate-pulse bg-surface-container" aria-busy="true" /></div>}>
-      <Kasir searchParams={searchParams} />
-    </Suspense>
+    <div className="kasir-shell">
+      <Suspense fallback={<div className="wrap py-10"><div className="h-40 animate-pulse rounded-2xl bg-surface-container" aria-busy="true" /></div>}>
+        <Kasir searchParams={searchParams} />
+      </Suspense>
+    </div>
   );
 }
 
@@ -26,7 +28,7 @@ async function Kasir({ searchParams }: { searchParams: PageProps<"/kasir">["sear
   const state = await currentShift();
   if (!state) {
     return (
-      <div className="wrap flex min-h-dvh max-w-xl flex-col justify-center gap-4 py-10">
+      <div className="wrap flex min-h-[calc(100dvh-var(--header-h))] !max-w-xl flex-col justify-center gap-4 py-10">
         <div className="m-card flex flex-col gap-4">
         <p className="label label-accent">Perangkat kasir</p>
         <h1 className="page-title">Perangkat belum terdaftar</h1>
@@ -48,7 +50,7 @@ async function Kasir({ searchParams }: { searchParams: PageProps<"/kasir">["sear
       .eq("outlet_id", device.outlet_id).eq("status", "active").in("role", ["staff", "admin"]).order("name");
     const people = (data ?? []).map((p) => ({ id: p.id, name: p.name, role: ROLE_LABEL[p.role as StaffRole], hasPin: !!p.switch_pin_hash }));
     return (
-      <div className="wrap flex min-h-dvh max-w-[960px] flex-col gap-8 py-8 md:py-12">
+      <div className="wrap flex min-h-[calc(100dvh-var(--header-h))] !max-w-[960px] flex-col gap-8 py-8 md:py-12">
         <header className="flex flex-col gap-2">
           <p className="label label-accent">{place} · {device.label}</p>
           <h1 className="page-title">Layar kasir terkunci</h1>
@@ -63,7 +65,7 @@ async function Kasir({ searchParams }: { searchParams: PageProps<"/kasir">["sear
   return (
     <>
       <IdleLock minutes={IDLE_MINUTES} />
-      <div className="border-b border-outline-variant bg-white">
+      <div className="kasir-bar">
         <div className="wrap flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-3">
           <p className="text-sm">
             <b className="font-semibold">{shift.staff.name}</b>

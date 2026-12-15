@@ -10,7 +10,7 @@ import { adminClient } from "@/lib/supabase/admin";
 // httpOnly "<deviceId>.<secret>", database hanya menyimpan sha256(secret).
 export { DEVICE_COOKIE };
 export const SHIFT_HOURS = 12;
-export const IDLE_MINUTES = 5;
+export const IDLE_MINUTES = 15; // cukup longgar saat outlet ramai atau kasir merangkap tugas lain
 
 export type Device = { id: string; outlet_id: string; label: string; outlets: { name: string; city: string | null } };
 export type Shift = { id: string; startedAt: string; staff: Staff };

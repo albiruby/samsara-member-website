@@ -10,8 +10,8 @@ const fmt = (iso: string) =>
 export function LinkCard({ data }: { data: ShareLink }) {
   const [copied, setCopied] = useState(false);
   return (
-    <section aria-label={data.title} className="bg-charcoal p-4 md:p-5">
-      <div className="grid gap-6 bg-surface p-6 md:grid-cols-[auto_1fr] md:items-center md:gap-8">
+    <section aria-label={data.title} className="card overflow-hidden">
+      <div className="grid gap-6 p-6 md:grid-cols-[auto_1fr] md:items-center md:gap-8">
         {/* eslint-disable-next-line @next/next/no-img-element -- QR dibuat di server */}
         <img src={data.qr} alt={`QR ${data.title.toLowerCase()} untuk ${data.name}`} width={200} height={200}
           className="mx-auto size-[200px] border border-outline-variant bg-white p-2" />

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ActionForm } from "@/components/action-form";
 import { SelectableRow, SelectionProvider, SelectionToolbar } from "@/components/selection";
-import { currentDevice, shiftCutoff } from "@/lib/device";
+import { currentDevice, IDLE_MINUTES, shiftCutoff } from "@/lib/device";
 import { manageableOutlets, outletLabel } from "@/lib/outlets";
 import { requireStaff } from "@/lib/staff";
 import { adminClient } from "@/lib/supabase/admin";
@@ -35,7 +35,7 @@ export default async function PerangkatPage() {
         <h1 className="page-title">Perangkat kasir</h1>
         <p className="lead max-w-2xl">
           Tablet di kasir dipakai bergantian: staff memilih namanya dan mengetik PIN 6 angka, sehingga setiap klaim tercatat
-          atas nama orang yang bertugas. Layar terkunci sendiri setelah 5 menit tidak disentuh.
+          atas nama orang yang bertugas. Layar terkunci sendiri setelah {IDLE_MINUTES} menit tidak disentuh.
         </p>
       </header>
 
