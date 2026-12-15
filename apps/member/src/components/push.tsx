@@ -146,7 +146,7 @@ export function OnboardingCard() {
   if (!needInstall && !needPush) return null;
 
   return (
-    <section aria-labelledby="onboard" className="flex flex-col gap-3 border border-outline-variant bg-white p-5">
+    <section aria-labelledby="onboard" className="m-card flex flex-col gap-3">
       <p className="label label-accent">Langkah berikutnya</p>
       <h2 id="onboard" className="section-title">Pasang Samsara di HP kamu</h2>
       {needInstall && (

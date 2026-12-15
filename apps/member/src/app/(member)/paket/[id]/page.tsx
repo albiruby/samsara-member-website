@@ -94,7 +94,7 @@ export default async function PaketPage({ params }: PageProps<"/paket/[id]">) {
       {live && (
         // Di HP: tombol tetap di bawah supaya QR cepat dibuka saat di kasir.
         <div className="fixed inset-x-0 z-10 border-t border-outline-variant bg-surface/95 p-4 backdrop-blur md:hidden" style={{ bottom: "calc(60px + var(--safe-bottom))" }}>
-          <Link href="/beranda#kartu" className="btn btn-dark w-full">Tampilkan QR member</Link>
+          <Link href="/kartu" className="btn btn-dark w-full">Tampilkan QR member</Link>
         </div>
       )}
     </>

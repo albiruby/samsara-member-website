@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { AuthShell, PHOTOS } from "@/components/ambience";
-import { GroupStrip } from "@/components/group-strip";
+import { AmbienceImage, PHOTOS } from "@/components/ambience";
 import { sessionClient } from "@/lib/supabase/server";
 import type { DevFillAccount } from "@/components/dev-fill";
 import { IS_DEV } from "@/lib/dev";
@@ -32,20 +31,49 @@ export default async function MasukPage({ searchParams }: PageProps<"/masuk">) {
       : undefined;
 
   return (
-    <AuthShell photo={PHOTOS.kacaPatri}>
-      <header className="flex flex-col gap-3">
-        <p className="label label-accent">Samsara Membership</p>
-        <h1 className="page-title">Masuk member</h1>
-        <p className="lead">Pakai nomor HP dan PIN yang kamu buat saat menerima undangan.</p>
+    <div className="m-app flex flex-col" style={{ paddingBottom: "max(0.75rem, var(--safe-bottom))" }}>
+      <header className="border-b border-hairline" style={{ paddingTop: "var(--safe-top)" }}>
+        <div className="m-wrap flex h-14 items-center justify-between md:!max-w-lg">
+          <a href="/" aria-label="Samsara Group, ke halaman depan" className="inline-flex min-h-11 items-center">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/assets/samsara-black.webp" alt="" width={600} height={163} className="h-auto w-[104px]" />
+          </a>
+          <span className="samsara-mono-label text-pine">Membership</span>
+        </div>
       </header>
-      <LoginForm dev={dev} next={next} />
-      <div className="lined text-sm text-on-surface-variant">
-        <InviteScan autoOpen={scan === "1"} />
-        <p className="py-4"><b className="label block text-on-surface">Lupa PIN?</b>Minta link reset PIN ke admin outlet.</p>
-        <p className="py-4"><b className="label block text-on-surface">Belum jadi member?</b>Membership hanya lewat undangan tim Samsara.</p>
-        <p className="py-4"><a href="/privasi" className="underline underline-offset-2">Kebijakan privasi</a></p>
+
+      <div className="m-wrap flex flex-1 flex-col gap-4 pt-5 md:!max-w-lg md:pt-10">
+        <figure>
+          <div className="m-photo aspect-[16/7] rounded-2xl border border-hairline">
+            <AmbienceImage photo={PHOTOS.lounge} sizes="(min-width: 768px) 512px, 100vw" priority />
+          </div>
+          <figcaption className="samsara-mono-label mt-2 text-brass">{PHOTOS.lounge.caption}</figcaption>
+        </figure>
+
+        <section className="samsara-card p-5 md:p-7">
+          <p className="samsara-mono-label text-brass">Samsara Membership</p>
+          <h1 className="mt-1 font-display text-2xl font-bold tracking-tight">Masuk member</h1>
+          <p className="mt-1.5 text-sm text-muted">Pakai nomor HP dan PIN 6 digit dari undangan outlet.</p>
+
+          <LoginForm dev={dev} next={next} />
+
+          <div className="mt-5 divide-y divide-hairline border-t border-hairline text-sm">
+            <InviteScan autoOpen={scan === "1"} />
+            <div className="py-3.5">
+              <p className="samsara-mono-label text-brass">Lupa PIN?</p>
+              <p className="mt-1 text-muted">Minta link reset PIN ke admin outlet.</p>
+            </div>
+            <div className="pt-3.5">
+              <p className="samsara-mono-label text-brass">Belum jadi member?</p>
+              <p className="mt-1 text-muted">Membership hanya lewat undangan tim Samsara.</p>
+            </div>
+          </div>
+        </section>
+
+        <p className="py-3 text-center">
+          <a href="/privasi" className="text-xs text-muted underline underline-offset-4">Kebijakan privasi</a>
+        </p>
       </div>
-      <GroupStrip />
-    </AuthShell>
+    </div>
   );
 }

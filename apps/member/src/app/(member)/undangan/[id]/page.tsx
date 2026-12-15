@@ -90,7 +90,7 @@ export default async function UndanganDetailPage({ params }: PageProps<"/undanga
               )}
             </div>
           )}
-          {mine?.response === "going" && <Link href="/beranda#kartu" className="btn btn-dark md:!w-auto md:self-start md:px-8">Tampilkan QR member</Link>}
+          {mine?.response === "going" && <Link href="/kartu" className="btn btn-dark md:!w-auto md:self-start md:px-8">Tampilkan QR member</Link>}
         </section>
       )}
 

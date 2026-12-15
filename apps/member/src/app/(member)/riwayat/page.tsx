@@ -1,102 +1,110 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { fmtDate } from "@/lib/dates";
-import { STATUS_LABEL, memberHistory, requireMember } from "@/lib/member";
-import { usageStats, whenParts, whenShort } from "@/lib/usage-stats";
-import { UsageTable } from "./usage-table";
+import { PageHeader } from "@/components/page-header";
+import { type UsageItem, memberHistory, requireMember } from "@/lib/member";
+import { usageStats } from "@/lib/usage-stats";
+import { UsageRows } from "./usage-rows";
 
 export const metadata: Metadata = { title: "Riwayat · Samsara Membership" };
 export const instant = false;
 
 const LIMIT = 200;
+const TZ = "Asia/Jakarta";
+const ymd = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(d);
+const monthKey = (d: Date) => ymd(d).slice(0, 7);
+const monthLabel = (d: Date) => new Intl.DateTimeFormat("id-ID", { month: "long", year: "numeric", timeZone: TZ }).format(d);
+
+// Senin pada minggu tanggal WIB tersebut, sebagai "YYYY-MM-DD".
+function weekStart(day: string) {
+  const d = new Date(`${day}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+  return d.toISOString().slice(0, 10);
+}
+
+// Kelompok: minggu ini, minggu lalu, lalu per bulan.
+function groupLabel(iso: string, thisWeek: string, lastWeek: string) {
+  const d = new Date(iso);
+  const w = weekStart(ymd(d));
+  return w === thisWeek ? "Minggu ini" : w === lastWeek ? "Minggu lalu" : monthLabel(d);
+}
 
 export default async function RiwayatPage({ searchParams }: PageProps<"/riwayat">) {
   const member = await requireMember();
-  const { usage, past } = await memberHistory(member.id);
-  const stats = usageStats(usage);
+  const { usage } = await memberHistory(member.id);
+  const sp = await searchParams;
 
-  // ?paket=<id> menyaring tabel ke satu paket (hanya id yang ada di riwayat member ini).
-  const wanted = (await searchParams).paket;
-  const picked = typeof wanted === "string" ? stats.byPackage.find((p) => p.assignmentId === wanted) : undefined;
-  const shown = picked ? usage.filter((u) => u.assignmentId === picked.assignmentId) : usage;
-  const lastAt = stats.last ? whenParts(stats.last) : null;
+  // ?paket=<id> (dari detail paket) dan ?outlet=<nama> menyaring daftar.
+  const picked = typeof sp.paket === "string" ? usageStats(usage).byPackage.find((p) => p.assignmentId === sp.paket) : undefined;
+  const outlets = [...new Set(usage.map((u) => u.outlet))].sort();
+  const outlet = typeof sp.outlet === "string" && outlets.includes(sp.outlet) ? sp.outlet : "";
+  const shown = usage.filter((u) => (!picked || u.assignmentId === picked.assignmentId) && (!outlet || u.outlet === outlet));
 
-  const tiles: { label: string; value: string; sub?: string }[] = [
-    { label: "Total klaim", value: String(stats.claims) },
-    { label: "Klaim bulan ini", value: String(stats.claimsThisMonth) },
-    { label: "Kunjungan", value: String(stats.visits) },
-    { label: "Terakhir dipakai", value: lastAt ? lastAt.time : "-", sub: lastAt ? `${lastAt.day}, ${lastAt.date}` : "Belum pernah" },
-  ];
+  const now = new Date();
+  const thisMonth = shown.filter((u) => !u.cancelled && monthKey(new Date(u.at)) === monthKey(now));
+  const thisWeek = weekStart(ymd(now));
+  const lastWeek = weekStart(ymd(new Date(Date.parse(`${thisWeek}T00:00:00Z`) - 864e5)));
+  const groups = new Map<string, UsageItem[]>();
+  for (const u of shown) {
+    const g = groupLabel(u.at, thisWeek, lastWeek);
+    groups.set(g, [...(groups.get(g) ?? []), u]);
+  }
+
+  const href = (o: string) => {
+    const p = new URLSearchParams();
+    if (picked?.assignmentId) p.set("paket", picked.assignmentId);
+    if (o) p.set("outlet", o);
+    const qs = p.toString();
+    return qs ? `/riwayat?${qs}` : "/riwayat";
+  };
+  const chip = (active: boolean) =>
+    `inline-flex min-h-9 shrink-0 items-center rounded-full px-4 text-xs font-semibold transition-colors ${active ? "bg-pine text-white" : "border border-hairline bg-white text-pine"}`;
 
   return (
-    <div className="wrap flex max-w-[1040px] flex-col gap-6 pb-[calc(48px+var(--safe-bottom))] pt-6 md:pt-12">
-      <header className="flex flex-col gap-3">
-        <Link href="/beranda" className="label inline-flex min-h-11 w-fit items-center hover:underline">← Beranda</Link>
-        <h1 className="page-title">Riwayat</h1>
-        <p className="lead">
-          {usage.length ? "Semua klaim dan kunjungan kamu: hari apa, jam berapa, di outlet mana." : "Klaim dan kunjungan akan muncul di sini setelah QR kamu discan staff."}
-        </p>
-      </header>
+    <>
+      <PageHeader title="Riwayat Klaim"
+        right={<span className="samsara-mono-label shrink-0 text-brass">{new Intl.DateTimeFormat("id-ID", { month: "short", year: "numeric", timeZone: TZ }).format(now)}</span>} />
 
-      {usage.length > 0 && (
-        <>
-          <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            {tiles.map((t) => (
-              <div key={t.label} className="m-card flex flex-col gap-1 !p-4">
-                <dt className="label">{t.label}</dt>
-                <dd className="text-[32px] font-extrabold leading-none tabular-nums">{t.value}</dd>
-                {t.sub && <dd className="text-sm text-on-surface-variant">{t.sub}</dd>}
-              </div>
-            ))}
-          </dl>
-
-          <section aria-labelledby="perpaket" className="m-card flex flex-col gap-2">
-            <h2 id="perpaket" className="section-title">Per paket</h2>
-            <ul className="lined">
-              {stats.byPackage.map((p) => (
-                <li key={p.key}>
-                  <Link href={p.assignmentId ? `/riwayat?paket=${p.assignmentId}` : "/riwayat"} scroll={false}
-                    aria-current={picked?.key === p.key ? "true" : undefined}
-                    className="grid grid-cols-[1fr_auto] items-baseline gap-x-4 gap-y-1 py-4 hover:bg-surface-low aria-[current=true]:bg-surface-low">
-                    <b className="font-bold uppercase">{p.name}</b>
-                    <span className="font-mono text-[13px] tabular-nums"><b>{p.claims}</b> klaim{p.visits > 0 && <> · <b>{p.visits}</b> kunjungan</>}</span>
-                    <span className="text-sm text-on-surface-variant">Terakhir {whenShort(p.last)} WIB</span>
-                  </Link>
-                </li>
+      {(outlets.length > 1 || picked) && (
+        <nav aria-label="Saring outlet" className="m-wrap m-tabs flex gap-2 overflow-x-auto py-4">
+          {picked && <Link href={outlet ? `/riwayat?outlet=${encodeURIComponent(outlet)}` : "/riwayat"} className={chip(true)}>{picked.name} ✕<span className="sr-only"> hapus saringan paket</span></Link>}
+          {outlets.length > 1 && (
+            <>
+              <Link href={href("")} scroll={false} aria-current={!outlet ? "page" : undefined} className={chip(!outlet)}>Semua Outlet</Link>
+              {outlets.map((o) => (
+                <Link key={o} href={href(o)} scroll={false} aria-current={outlet === o ? "page" : undefined} className={chip(outlet === o)}>{o}</Link>
               ))}
-            </ul>
-          </section>
-        </>
+            </>
+          )}
+        </nav>
       )}
 
-      <section aria-labelledby="pemakaian" className="m-card flex flex-col gap-4">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-          <h2 id="pemakaian" className="section-title">{picked ? `Riwayat ${picked.name}` : "Riwayat lengkap"}</h2>
-          {picked && <Link href="/riwayat" scroll={false} className="text-link">Tampilkan semua paket</Link>}
-        </div>
-        <UsageTable items={shown} showPackage={!picked} empty="Belum ada pemakaian." />
-        {usage.length >= LIMIT && <p className="text-sm text-on-surface-variant">Menampilkan {LIMIT} pemakaian terakhir.</p>}
-        {stats.cancelled > 0 && <p className="text-sm text-on-surface-variant">{stats.cancelled} klaim dibatalkan staff dan tidak dihitung.</p>}
-      </section>
-
-      {past.length > 0 && (
-        <section aria-labelledby="lama" className="m-card flex flex-col gap-2">
-          <h2 id="lama" className="section-title">Paket sebelumnya</h2>
-          <ul className="lined">
-            {past.map((p) => (
-              <li key={p.id}>
-                <Link href={`/paket/${p.id}`} className="grid grid-cols-[1fr_auto] items-baseline gap-4 py-4 hover:bg-surface-low">
-                  <span>
-                    <b className="font-bold uppercase">{p.name}</b>
-                    <span className="block text-sm text-on-surface-variant">{fmtDate(p.start)}{p.end ? ` – ${fmtDate(p.end)}` : ""}</span>
-                  </span>
-                  <span className="label">{STATUS_LABEL[p.status] ?? p.status}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+      <div className={`m-wrap flex flex-col gap-5 ${outlets.length > 1 || picked ? "" : "pt-5"}`}>
+        <section className="samsara-card grid grid-cols-2 divide-x divide-hairline py-4 text-center" aria-label="Ringkasan bulan ini">
+          <div>
+            <p className="font-display text-2xl font-bold tabular-nums">{thisMonth.filter((u) => u.kind === "visit").length}</p>
+            <p className="mt-1 text-xs text-muted">Kunjungan bulan ini</p>
+          </div>
+          <div>
+            <p className="font-display text-2xl font-bold tabular-nums">{thisMonth.filter((u) => u.kind === "claim").length}</p>
+            <p className="mt-1 text-xs text-muted">Klaim bulan ini</p>
+          </div>
         </section>
-      )}
-    </div>
+
+        {shown.length === 0 ? (
+          <p className="samsara-card p-4 text-sm text-muted">
+            {usage.length ? "Tidak ada riwayat untuk saringan ini." : "Klaim dan kunjungan akan muncul di sini setelah QR kamu discan staff."}
+          </p>
+        ) : (
+          [...groups].map(([label, items]) => (
+            <section key={label} className="flex flex-col gap-2.5" aria-label={label}>
+              <h2 className="samsara-mono-label text-brass">{label}</h2>
+              <div className="samsara-card"><UsageRows items={items} /></div>
+            </section>
+          ))
+        )}
+        {usage.length >= LIMIT && <p className="text-xs text-muted">Menampilkan {LIMIT} pemakaian terakhir.</p>}
+        {shown.some((u) => u.cancelled) && <p className="text-xs text-muted">Klaim yang dibatalkan staff tidak dihitung.</p>}
+      </div>
+    </>
   );
 }

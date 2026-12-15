@@ -413,3 +413,68 @@ html[data-intro="out"] .intro { transform: translateY(-100%); transition: transf
 @layer components {
   [class~="border-dashed"] { border-style: solid; border-color: transparent; background: var(--surface-container); border-radius: 14px; }
 }
+
+/* ---------- Tampilan member "Botanical Daylight" ----------
+   Area member dan halaman masuk: latar hijau pucat, kartu putih bergaris tipis, aksen pinus & kuningan.
+   Judul Montserrat, isi Plus Jakarta Sans, label Roboto Mono. Halaman yang memakai .m-app punya bilah atas sendiri. */
+@theme {
+  --color-canvas: #F3F5F2;
+  --color-hairline: #E2E7E1;
+  --color-pine: #16261F;
+  --color-pine-soft: #E8EFEA;
+  --color-brass: #8A7147;
+  --color-brass-soft: #F6F1E6;
+  --color-muted: #626E68;
+  --color-clay: #A8533B;
+  --font-display: var(--font-montserrat), Arial, sans-serif;
+  --font-jakarta: var(--font-plus-jakarta), Arial, sans-serif;
+}
+body:has(.m-app) > header { display: none; }
+.m-app { background: var(--color-canvas); color: var(--color-pine); font-family: var(--font-jakarta); accent-color: var(--color-pine); min-height: 100dvh; }
+.m-app :focus-visible { outline-color: var(--color-pine); }
+.m-wrap { width: 100%; max-width: 28rem; margin-inline: auto; padding-inline: max(20px, env(safe-area-inset-left, 0px)) max(20px, env(safe-area-inset-right, 0px)); }
+@media (min-width: 768px) { .m-wrap { max-width: 46rem; padding-inline: 32px; } }
+@media (min-width: 1024px) { .m-wrap { max-width: 60rem; } }
+
+.samsara-card { background: #fff; border: 1px solid var(--color-hairline); border-radius: 16px; }
+.samsara-btn-primary, .samsara-btn-outline {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 18px;
+  border-radius: 12px; font: 600 14px/1.2 var(--font-jakarta); text-decoration: none;
+  transition: opacity 150ms ease, transform 120ms ease, border-color 150ms ease;
+}
+.samsara-btn-primary { background: var(--color-pine); color: #fff; }
+.samsara-btn-outline { background: #fff; color: var(--color-pine); border: 1px solid var(--color-hairline); }
+.samsara-btn-primary:active, .samsara-btn-outline:active { opacity: .9; transform: scale(.99); }
+.samsara-btn-primary:disabled { opacity: .6; cursor: progress; }
+@media (hover: hover) { .samsara-btn-outline:hover { border-color: var(--color-pine); } }
+.samsara-mono-label { font: 500 11px/1.4 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; }
+.m-input {
+  width: 100%; min-height: 48px; padding: 0 14px; border: 1px solid var(--color-hairline); border-radius: 12px;
+  background: #fff; color: var(--color-pine); font: 400 16px/1.2 var(--font-jakarta); transition: border-color 150ms ease;
+}
+.m-input:focus { outline: none; border-color: var(--color-pine); box-shadow: inset 0 0 0 1px var(--color-pine); }
+.m-input[aria-invalid="true"] { border-color: var(--color-clay); }
+.m-input::placeholder { color: var(--color-muted); opacity: .7; }
+.m-input-pin { font-family: var(--font-mono); letter-spacing: .35em; }
+.m-photo { position: relative; overflow: hidden; background: var(--color-pine-soft); }
+.m-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.m-photo-shade::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to bottom, transparent 55%, rgba(0,0,0,.45)); }
+.m-photo-shade > p, .m-photo-shade > div { z-index: 2; }
+.m-tabs::-webkit-scrollbar { display: none; }
+.m-tabs { scrollbar-width: none; }
+
+/* Halaman member lain (profil, detail paket, undangan, masukan) ikut palet baru lewat kelas bersama */
+.m-app .member-shell, .member-shell { background: var(--color-canvas); }
+.m-app .m-card { border-color: var(--color-hairline); box-shadow: none; }
+.m-app .lined > * { border-color: var(--color-hairline); }
+.m-app .label-accent { color: var(--color-brass); }
+.m-app .page-title, .m-app .section-title { font-family: var(--font-display); color: var(--color-pine); }
+.m-app .page-title { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
+@media (min-width: 1024px) { .m-app .page-title { font-size: 34px; } }
+.m-app .lead, .m-app .text-on-surface-variant { color: var(--color-muted); }
+.m-app .btn { border-radius: 12px; font: 600 14px/1.2 var(--font-jakarta); text-transform: none; letter-spacing: 0; }
+.m-app .btn-dark { background: var(--color-pine); }
+.m-app .btn-outline { background: #fff; color: var(--color-pine); border-color: var(--color-hairline); }
+@media (hover: hover) { .m-app .btn-outline:hover { background: #fff; color: var(--color-pine); border-color: var(--color-pine); } }
+.m-app .field-input { border-color: var(--color-hairline); border-radius: 12px; }
+.m-app .field-input:focus { border-color: var(--color-pine); box-shadow: inset 0 0 0 1px var(--color-pine); }

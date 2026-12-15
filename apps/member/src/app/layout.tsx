@@ -1,11 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import { Instrument_Serif, Montserrat, Roboto_Mono } from "next/font/google";
+import { Instrument_Serif, Montserrat, Plus_Jakarta_Sans, Roboto_Mono } from "next/font/google";
 import { HeaderLabel } from "@/components/header-label";
 import { INTRO_GATE, Intro } from "@/components/intro";
 import { Suspense } from "react";
 import "./globals.css";
 
 const montserrat = Montserrat({ subsets: ["latin"], weight: ["400", "500", "600", "700", "800"], variable: "--font-montserrat" });
+const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-plus-jakarta" });
 const robotoMono = Roboto_Mono({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--font-roboto-mono" });
 
 const instrumentSerif = Instrument_Serif({ subsets: ["latin"], weight: "400", style: ["normal", "italic"], variable: "--font-instrument" });
@@ -27,7 +28,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="id" className={`${montserrat.variable} ${robotoMono.variable} ${instrumentSerif.variable}`} suppressHydrationWarning>
+    <html lang="id" className={`${montserrat.variable} ${jakarta.variable} ${robotoMono.variable} ${instrumentSerif.variable}`} suppressHydrationWarning>
       <body className="min-h-dvh">
         <script dangerouslySetInnerHTML={{ __html: INTRO_GATE }} />
         <Intro />
