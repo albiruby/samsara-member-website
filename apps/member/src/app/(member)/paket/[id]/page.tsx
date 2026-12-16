@@ -18,10 +18,10 @@ export default async function PaketPage({ params }: PageProps<"/paket/[id]">) {
   if (!p) notFound();
 
   const today = wibToday();
-  const live = p.status === "active" && p.start <= today && !p.membershipExpired;
+  const live = (p.status === "active" || p.status === "scheduled") && p.start <= today && !p.membershipExpired;
   const period = p.end ? `${fmtDate(p.start)} – ${fmtDate(p.end)}` : `Sejak ${fmtDate(p.start)} · tanpa batas waktu`;
   const timing =
-    p.status === "scheduled" || p.start > today ? `Mulai berlaku dalam ${daysBetween(today, p.start)} hari`
+    p.start > today ? `Mulai berlaku dalam ${daysBetween(today, p.start)} hari`
     : live && p.end ? (daysBetween(today, p.end) === 0 ? "Hari terakhir" : `Sisa ${daysBetween(today, p.end) + 1} hari`)
     : null;
 

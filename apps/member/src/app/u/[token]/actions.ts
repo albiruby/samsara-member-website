@@ -122,12 +122,21 @@ export async function activate(_: InviteState, form: FormData): Promise<InviteSt
 
   const { data: version } = await db.from("app_settings").select("value").eq("key", "privacy_policy_version").maybeSingle();
   const now = new Date().toISOString();
-  await db.from("members").update({
+  const { data: linked, error: linkError } = await db.from("members").update({
     auth_user_id: created.user.id,
     activated_at: now,
     pdp_consent_at: now,
     pdp_consent_version: (version?.value as string) ?? null,
-  }).eq("id", row.member_id);
+  }).eq("id", row.member_id).is("auth_user_id", null).select("id");
+  // Akun login yang tidak tersambung ke member membuat link terpakai tapi member tidak bisa masuk,
+  // dan undangan ulang pun gagal karena akunnya sudah ada. Batalkan semuanya supaya bisa diulang.
+  if (linkError || !linked?.length) {
+    console.error("sambung akun member gagal", linkError);
+    const { error: delError } = await db.auth.admin.deleteUser(created.user.id);
+    if (delError) console.error("hapus akun yatim gagal", delError);
+    await undo();
+    return { ...back, error: "Akun belum bisa dibuat. Coba lagi sebentar." };
+  }
 
   const supabase = await sessionClient();
   await supabase.auth.signInWithPassword({ email: authEmailFor(row.member_id), password: memberPassword(row.member_id, pin) });

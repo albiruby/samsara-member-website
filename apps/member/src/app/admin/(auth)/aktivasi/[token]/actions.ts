@@ -62,7 +62,16 @@ export async function activateStaff(_: SetupState, form: FormData): Promise<Setu
       console.error("createUser staff gagal", error);
       return { error: "Akun belum bisa dibuat. Coba lagi sebentar." };
     }
-    await db.from("staff_accounts").update({ auth_user_id: created.user.id }).eq("id", row.staff_id);
+    const { data: linked, error: linkError } = await db.from("staff_accounts")
+      .update({ auth_user_id: created.user.id }).eq("id", row.staff_id).is("auth_user_id", null).select("id");
+    // Sama dengan aktivasi member: jangan tinggalkan akun login yang tidak tersambung.
+    if (linkError || !linked?.length) {
+      console.error("sambung akun staf gagal", linkError);
+      const { error: delError } = await db.auth.admin.deleteUser(created.user.id);
+      if (delError) console.error("hapus akun yatim gagal", delError);
+      await undo();
+      return { error: "Akun belum bisa dibuat. Coba lagi sebentar." };
+    }
     await db.from("audit_logs").insert({ actor_id: row.staff_id, action: "staff.activate", entity: "staff_accounts", entity_id: row.staff_id });
   } else {
     const { error } = await db.auth.admin.updateUserById(acc.auth_user_id!, { password });

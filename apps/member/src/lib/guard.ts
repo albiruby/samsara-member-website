@@ -3,7 +3,8 @@ import { clientIp } from "@/lib/ratelimit";
 import { adminClient } from "@/lib/supabase/admin";
 
 // Penguncian login bersama untuk member (nomor HP) dan akun tim (email):
-// 5 salah -> kunci 15 menit; 5 salah lagi -> terkunci sampai di-reset.
+// Sesuai brief: 5 salah -> dikunci sementara 15 menit, lalu boleh mencoba lagi.
+// (Kunci permanen lama, hard_locked_at, tidak dibuat lagi; yang sudah ada tetap bisa dibuka admin.)
 const MAX_FAILS = 5;
 export const SOFT_LOCK_MINUTES = 15;
 
@@ -43,7 +44,7 @@ export async function recordAttempt(kind: Kind, identifier: string, success: boo
 
   const { data: g } = await db
     .from("login_guards")
-    .select("failed_count, soft_locks")
+    .select("failed_count")
     .eq("subject_kind", kind)
     .eq("identifier", identifier)
     .maybeSingle();
@@ -52,10 +53,9 @@ export async function recordAttempt(kind: Kind, identifier: string, success: boo
     await db.from("login_guards").upsert({ subject_kind: kind, identifier, failed_count: fails, updated_at: now });
     return { left: MAX_FAILS - fails };
   }
-  const hard = (g?.soft_locks ?? 0) >= 1;
   await db.from("login_guards").upsert({
     subject_kind: kind, identifier, failed_count: 0, updated_at: now,
-    ...(hard ? { hard_locked_at: now } : { soft_locks: 1, locked_until: new Date(Date.now() + SOFT_LOCK_MINUTES * 60000).toISOString() }),
+    locked_until: new Date(Date.now() + SOFT_LOCK_MINUTES * 60000).toISOString(),
   });
-  return { locked: true, hard, minutes: SOFT_LOCK_MINUTES };
+  return { locked: true, hard: false, minutes: SOFT_LOCK_MINUTES };
 }

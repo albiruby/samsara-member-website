@@ -115,7 +115,7 @@ export async function packageDetail(memberId: string, assignmentId: string): Pro
   // Masa keanggotaan yang berakhir juga memblokir klaim di server
   // (claim_benefit). UI harus menampilkan hal yang sama.
   const membershipExpired = !!owner?.membership_valid_until && owner.membership_valid_until < now.date;
-  const live = r.status === "active" && r.start_date <= now.date && !membershipExpired;
+  const live = (r.status === "active" || r.status === "scheduled") && r.start_date <= now.date && !membershipExpired;
 
   const blocks = [...v.benefit_blocks].sort((a, b) => a.sort_order - b.sort_order).map((b): MemberBlock => {
     const menus = b.benefit_block_menu_items.map((m) => m.menu_items).filter((m) => m.is_active).map((m) => m.name);

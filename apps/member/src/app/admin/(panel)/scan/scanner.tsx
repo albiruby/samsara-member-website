@@ -34,6 +34,13 @@ export type ScanApi = {
   stopPairing: (id: string) => Promise<void>;
 };
 
+// Permintaan putus di tengah jalan: server mungkin sudah mencatat. Jangan kembali ke daftar menu
+// yang lama, supaya kasir tidak mengulang tanpa mengecek.
+function unsure(detail: string): ClaimResult {
+  const time = new Intl.DateTimeFormat("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "Asia/Jakarta" }).format(new Date());
+  return { ok: false, unsure: true, code: null, title: "Koneksi terputus", detail, view: null, time };
+}
+
 export function Scanner({ outletId, outletName, api }: { outletId: string; outletName: string; api: ScanApi }) {
   const { claim, lookupCode, lookupQr, visit, startPairing, pollPairing, stopPairing } = api;
   const [screen, setScreen] = useState<Screen>({ kind: "scan" });
@@ -61,7 +68,7 @@ export function Scanner({ outletId, outletName, api }: { outletId: string; outle
   if (screen.kind === "result") {
     const { result, session } = screen;
     return (
-      <Verdict ok={result.ok} title={result.title}
+      <Verdict ok={result.ok} label={result.unsure ? "Belum pasti" : undefined} title={result.title}
         sub={result.view ? `${result.view.name} · ${result.time} WIB` : result.time}
         detail={result.ok ? result.detail : result.code ? rejectMessage(result.code) : result.detail}>
         {result.view && (
@@ -80,8 +87,9 @@ export function Scanner({ outletId, outletName, api }: { outletId: string; outle
     return (
       <ConfirmClaim view={view} menu={menu} packageName={screen.packageName} busy={busy} onCancel={back}
         onConfirm={() => start(async () => {
-          const result = await claim(session, assignmentId, blockId, menu.id).catch(() => null);
-          setScreen(result ? { kind: "result", session, result } : { kind: "member", session, view });
+          const result = await claim(session, assignmentId, blockId, menu.id)
+            .catch(() => unsure("Klaim mungkin sudah tercatat. Scan ulang QR member dan cek sisa kuota sebelum mengklaim lagi."));
+          setScreen({ kind: "result", session, result });
         })} />
     );
   }
@@ -97,8 +105,9 @@ export function Scanner({ outletId, outletName, api }: { outletId: string; outle
           if (pkg && menu) setScreen({ kind: "confirm", session: screen.session, view: screen.view, assignmentId: a, blockId: b, menu, packageName: pkg.name });
         }}
         onVisit={(a, receipt, amount) => start(async () => {
-          const result = await visit(screen.session, a, receipt, amount).catch(() => null);
-          setScreen(result ? { kind: "result", session: screen.session, result } : { ...screen });
+          const result = await visit(screen.session, a, receipt, amount)
+            .catch(() => unsure("Kunjungan mungkin sudah tercatat. Cek Log klaim atau tanya admin sebelum mencatat ulang."));
+          setScreen({ kind: "result", session: screen.session, result });
         })} />
     );
   }
@@ -186,13 +195,13 @@ export function ManualForms({ busy, onPayload, onCode }: { busy: boolean; onPayl
   );
 }
 
-export function Verdict({ ok, title, sub, detail, children }: { ok: boolean; title: string; sub?: string; detail?: string | null; children: React.ReactNode }) {
+export function Verdict({ ok, label, title, sub, detail, children }: { ok: boolean; label?: string; title: string; sub?: string; detail?: string | null; children: React.ReactNode }) {
   return (
     <section role="status" aria-live="assertive" className={`flex flex-col gap-6 p-6 text-white md:p-10 ${ok ? "bg-[#2f5a34]" : "bg-error"}`}>
       <div className="flex items-start gap-5">
         <span aria-hidden="true" className="grid size-16 shrink-0 place-items-center border-2 border-white text-[34px] font-bold leading-none">{ok ? "✓" : "✕"}</span>
         <div className="flex min-w-0 flex-col gap-2">
-          <p className="label !text-white/80">{ok ? "Berhasil" : "Ditolak"}</p>
+          <p className="label !text-white/80">{label ?? (ok ? "Berhasil" : "Ditolak")}</p>
           <p className="text-[26px] font-extrabold uppercase leading-[1.05] md:text-[34px]">{title}</p>
           {sub && <p className="text-white/85">{sub}</p>}
         </div>

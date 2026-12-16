@@ -191,7 +191,8 @@ export async function memberView(memberId: string, outletId: string): Promise<Me
   const packages = list.map((r): ViewPackage => {
     const v = r.package_versions;
     const covered = v.outlet_ids.includes(outletId);
-    const started = r.status === "active" && r.start_date <= now.date;
+    // Status "terjadwal" yang tanggalnya sudah masuk tetap berjalan, walau tugas malam belum memindahkannya.
+    const started = (r.status === "active" || r.status === "scheduled") && r.start_date <= now.date;
     const validAt = v.outlet_ids.map((id) => outletName.get(id)).filter((n): n is string => !!n).sort((a, b) => a.localeCompare(b));
     const note = !covered ? "Tidak berlaku di outlet ini" : !started ? `Mulai ${shortDate(r.start_date)}` : null;
     const blocks = [...v.benefit_blocks].sort((a, b) => a.sort_order - b.sort_order).map((b): ViewBlock => {

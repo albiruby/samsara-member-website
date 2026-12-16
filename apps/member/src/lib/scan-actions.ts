@@ -11,6 +11,7 @@ export type LookupResult = { found: Found } | { rejected: Rejected } | { error: 
 export type ClaimResult = {
   ok: boolean; code: string | null; title: string; detail: string | null;
   view: MemberView | null; time: string;
+  unsure?: boolean; // koneksi putus: belum diketahui tercatat atau tidak
 };
 
 export const time = () => new Intl.DateTimeFormat("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "Asia/Jakarta" }).format(new Date());
