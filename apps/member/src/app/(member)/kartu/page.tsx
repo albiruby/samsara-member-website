@@ -2,8 +2,6 @@ import type { Metadata } from "next";
 import { Avatar } from "@/components/avatar";
 import { fmtDate, wibToday } from "@/lib/dates";
 import { requireMember } from "@/lib/member";
-import { PACKAGE_SELECT, type PackageRow, TIERS } from "@/lib/member-packages";
-import { adminClient } from "@/lib/supabase/admin";
 import { signedUrl } from "@/lib/upload";
 import { MemberQr } from "../beranda/member-qr";
 
@@ -13,11 +11,7 @@ export const instant = false;
 // Kartu member dengan QR yang discan kasir.
 export default async function KartuPage() {
   const m = await requireMember();
-  const [{ data }, photo] = await Promise.all([
-    adminClient().from("assignments").select(PACKAGE_SELECT).eq("member_id", m.id).eq("status", "active"),
-    signedUrl("profile-photos", m.photo_path),
-  ]);
-  const tier = ((data ?? []) as unknown as PackageRow[]).find((r) => TIERS.includes(r.packages.name));
+  const photo = await signedUrl("profile-photos", m.photo_path);
   const until = m.membership_valid_until;
 
   return (
@@ -33,7 +27,7 @@ export default async function KartuPage() {
           <div className="min-w-0">
             <p className="truncate font-display text-lg font-bold leading-tight">{m.name}</p>
             <p className="samsara-mono-label mt-1 text-white/70">
-              {tier ? `${tier.packages.name} member · ${tier.outlets.name}${tier.outlets.city ? " " + tier.outlets.city : ""}` : "Member"}
+              Samsara Member
             </p>
           </div>
         </div>
