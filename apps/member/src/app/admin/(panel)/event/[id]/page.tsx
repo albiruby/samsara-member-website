@@ -37,11 +37,13 @@ export default async function EventDetailPage({ params }: PageProps<"/admin/even
   const [opts, stats, { count: invited }, { data: rsvpRows }, { data: attRows }, { data: answers }] = await Promise.all([
     targetOptions(), rsvpStats(e.id),
     db.from("event_invitations").select("member_id", { count: "exact", head: true }).eq("event_id", e.id),
-    db.from("event_rsvps").select("member_id, response, guests, responded_at, waitlisted_at, members(name, phone)").eq("event_id", e.id),
+    db.from("event_rsvps").select("member_id, response, guests, responded_at, waitlisted_at, event_invitations(members(name, phone))").eq("event_id", e.id),
     db.from("event_attendance").select("member_id, kind, guests_arrived, checked_in_at, members(name, phone)").eq("event_id", e.id).order("checked_in_at"),
     db.from("event_answers").select("question_id, rating, answer_text").in("question_id", questions.map((q) => q.id)),
   ]);
-  const rsvps = (rsvpRows ?? []) as unknown as Rsvp[];
+  // RSVP tidak punya relasi langsung ke members; namanya lewat undangan.
+  const rsvps = ((rsvpRows ?? []) as unknown as (Rsvp & { event_invitations: { members: Rsvp["members"] } })[])
+    .map((r) => ({ ...r, members: r.event_invitations.members }));
   const attendance = (attRows ?? []) as unknown as Att[];
   const waitlist = rsvps.filter((r) => r.response === "waitlisted").sort((a, b) => (a.waitlisted_at ?? "").localeCompare(b.waitlisted_at ?? ""));
   const going = rsvps.filter((r) => r.response === "going").sort((a, b) => a.members.name.localeCompare(b.members.name));
