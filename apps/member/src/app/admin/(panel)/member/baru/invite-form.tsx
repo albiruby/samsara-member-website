@@ -47,7 +47,7 @@ export function InviteForm({ outlets, fixedOutlet, canChoose }: {
         <label className="field">
           <span className="label">Outlet yang mengundang</span>
           <input name="outlet" list="outlet-options" className="field-input" autoComplete="off"
-            defaultValue={v?.outlet} maxLength={80} placeholder="Ketik atau pilih, mis. Outpace · Bogor" required />
+            defaultValue={v?.outlet} maxLength={80} placeholder="Pilih outlet" required />
           <datalist id="outlet-options">
             {outlets.map((o) => <option key={o.id} value={outletLabel(o)}>{o.status === "coming_soon" ? "Segera buka" : undefined}</option>)}
           </datalist>

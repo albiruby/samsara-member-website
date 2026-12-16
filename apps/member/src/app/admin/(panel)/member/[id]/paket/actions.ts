@@ -7,6 +7,7 @@ import { notifyMember } from "@/lib/notify";
 import { z } from "zod";
 import { fmtDate, wibToday } from "@/lib/dates";
 import { outletLabel } from "@/lib/outlet-match";
+import { canViewMember } from "@/lib/member-access";
 import { audit, canManageOutlet, requireStaff } from "@/lib/staff";
 import { adminClient } from "@/lib/supabase/admin";
 
@@ -40,7 +41,8 @@ export async function assignPackage(_: AssignState, form: FormData): Promise<Ass
 
   const db = adminClient();
   const { data: member } = await db.from("members").select("id, name, invited_outlet_id").eq("id", v.memberId).maybeSingle();
-  if (!member || !canManageOutlet(staff, member.invited_outlet_id)) return { error: "Member tidak ditemukan.", values };
+  // Semua admin boleh meng-assign ke member mana pun, tapi hanya untuk outletnya sendiri (dicek di bawah).
+  if (!member || !canViewMember(staff)) return { error: "Member tidak ditemukan.", values };
   if (!canManageOutlet(staff, v.outletId)) return { error: "Outlet tidak boleh dipakai akun ini.", values };
 
   const { data: pkg } = await db.from("packages")

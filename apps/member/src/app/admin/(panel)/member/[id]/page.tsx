@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { formatPhone } from "@/lib/phone";
-import { canManageOutlet, requireStaff } from "@/lib/staff";
+import { canManageMember, canSeePayment, canViewMember } from "@/lib/member-access";
+import { requireStaff } from "@/lib/staff";
 import { adminClient } from "@/lib/supabase/admin";
 import { memberStatus, type MemberStatus, type TokenRow } from "../status";
 import { Icon } from "../../admin-icons";
@@ -26,7 +27,7 @@ type Member = {
 
 type Assignment = {
   id: string; status: "scheduled" | "active" | "expired" | "ended" | "cancelled"; start_date: string; end_date: string | null;
-  created_at: string; close_reason: string | null;
+  created_at: string; close_reason: string | null; assigned_outlet_id: string | null;
   packages: { name: string }; package_versions: { version_no: number };
   payments: { method: string; amount_idr: number; status: string; esb_receipt_no: string | null } | null;
 };
@@ -56,19 +57,23 @@ export default async function MemberDetailPage({ params, searchParams }: PagePro
     .select(`id, name, phone, email, birth_date, membership_valid_until, activated_at, account_status, joined_at, invited_outlet_id,
       outlets!members_invited_outlet_id_fkey(name, city), staff_accounts!members_invited_by_fkey(name),
       member_tokens(purpose, expires_at, used_at, revoked_at, created_at),
-      assignments(id, status, start_date, end_date, created_at, close_reason, packages!inner(name),
+      assignments(id, status, start_date, end_date, created_at, close_reason, assigned_outlet_id, packages!inner(name),
         package_versions(version_no), payments(method, amount_idr, status, esb_receipt_no))`)
     .eq("id", id)
     .maybeSingle();
   const m = data as unknown as Member | null;
-  if (!m || !canManageOutlet(staff, m.invited_outlet_id)) notFound();
+  if (!m || !canViewMember(staff)) notFound();
+  // Undang ulang dan reset PIN hanya untuk outlet pengundang (atau superadmin).
+  const own = canManageMember(staff, m.invited_outlet_id);
 
   const st = memberStatus(m);
   const { data: guard } = await adminClient().from("login_guards").select("locked_until, hard_locked_at")
     .eq("subject_kind", "member").eq("identifier", m.phone).maybeSingle();
   const locked = !!guard?.hard_locked_at || (!!guard?.locked_until && new Date(guard.locked_until) > new Date());
   const isSuper = staff.role === "superadmin";
-  const justAssigned = (await searchParams).assign === "1";
+  const sp = await searchParams;
+  const justAssigned = sp.assign === "1";
+  const registered = sp.terdaftar === "1";
   const byDate = [...m.assignments].sort((a, b) => b.start_date.localeCompare(a.start_date) || b.created_at.localeCompare(a.created_at));
   const current = byDate.filter((a) => a.status === "active" || a.status === "scheduled");
   const past = byDate.filter((a) => a.status !== "active" && a.status !== "scheduled");
@@ -89,6 +94,12 @@ export default async function MemberDetailPage({ params, searchParams }: PagePro
         </div>
         {m.account_status === "active" && <Link href={`/admin/member/${m.id}/paket`} className="btn btn-dark !w-auto px-6"><Icon name="tambah" size={18} />Assign paket</Link>}
       </header>
+
+      {registered && (
+        <p role="status" className="border-l-2 border-[#2f5a34] bg-white px-4 py-3 text-sm font-semibold">
+          Nomor ini sudah terdaftar sebagai member. {m.account_status === "active" ? "Assign paket langsung dari halaman ini." : "Akun ini sedang diblokir."}
+        </p>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:items-start lg:gap-8">
       <section className="card p-5 md:p-6" aria-labelledby="profil">
@@ -112,13 +123,13 @@ export default async function MemberDetailPage({ params, searchParams }: PagePro
       </section>
 
       <div className="flex flex-col gap-6">
-        {st.kind !== "active" && (
+        {own && st.kind !== "active" && (
           <section className="card flex flex-col gap-4 p-5 md:p-6" aria-labelledby="undangan">
             <h2 id="undangan" className="section-title">Undangan</h2>
             <Reissue memberId={m.id} pending={st.kind === "pending"} />
           </section>
         )}
-        {m.activated_at && m.account_status === "active" && (
+        {own && m.activated_at && m.account_status === "active" && (
           <section className="card flex flex-col gap-3 p-5 md:p-6" aria-labelledby="pin">
             <h2 id="pin" className="section-title">Reset PIN</h2>
             <p className="text-[15px] text-on-surface-variant">
@@ -142,7 +153,7 @@ export default async function MemberDetailPage({ params, searchParams }: PagePro
           {justAssigned && <p role="status" className="border-l-2 border-[#2f5a34] bg-white px-4 py-3 text-sm font-semibold">Paket di-assign dan pembayaran tercatat.</p>}
           {current.length ? (
             <ul className="lined">
-              {current.map((a) => <AssignmentRow key={a.id} a={a} canClose={staff.role === "superadmin"} />)}
+              {current.map((a) => <AssignmentRow key={a.id} a={a} canClose={staff.role === "superadmin"} showPay={canSeePayment(staff, a.assigned_outlet_id)} />)}
             </ul>
           ) : (
             <p className="border border-dashed border-outline-variant p-4 text-sm text-on-surface-variant">Belum ada paket yang berjalan.</p>
@@ -150,7 +161,7 @@ export default async function MemberDetailPage({ params, searchParams }: PagePro
           {past.length > 0 && (
             <details className="mt-2">
               <summary className="label cursor-pointer">Riwayat paket · {past.length}</summary>
-              <ul className="lined mt-3">{past.map((a) => <AssignmentRow key={a.id} a={a} canClose={false} />)}</ul>
+              <ul className="lined mt-3">{past.map((a) => <AssignmentRow key={a.id} a={a} canClose={false} showPay={canSeePayment(staff, a.assigned_outlet_id)} />)}</ul>
             </details>
           )}
         </section>
@@ -219,8 +230,8 @@ export default async function MemberDetailPage({ params, searchParams }: PagePro
   );
 }
 
-function AssignmentRow({ a, canClose }: { a: Assignment; canClose: boolean }) {
-  const p = a.payments;
+function AssignmentRow({ a, canClose, showPay }: { a: Assignment; canClose: boolean; showPay: boolean }) {
+  const p = showPay ? a.payments : null;
   const period = a.status === "scheduled"
     ? `Mulai ${fmtDate(a.start_date)}${a.end_date ? " s.d. " + fmtDate(a.end_date) : ""}`
     : `${fmtDate(a.start_date)} – ${a.end_date ? fmtDate(a.end_date) : "tanpa batas"}`;

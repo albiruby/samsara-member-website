@@ -1,5 +1,6 @@
 "use server";
 
+import { redirect } from "next/navigation";
 import { issueInvite, type Invite } from "@/lib/invites";
 import { matchOutlet, outletLabel } from "@/lib/outlet-match";
 import { normalizePhone, formatPhone } from "@/lib/phone";
@@ -48,15 +49,10 @@ export async function inviteMember(_: InviteFormState, form: FormData): Promise<
   }
   if (!outlet || !canManageOutlet(staff, outlet.id)) return { error: "Outlet tidak aktif atau tidak boleh dipakai akun ini.", values };
 
-  const { data: existing } = await db.from("members").select("id, activated_at").eq("phone", phone).maybeSingle();
-  if (existing) {
-    return {
-      error: existing.activated_at
-        ? `Nomor ${formatPhone(phone)} sudah terdaftar sebagai member aktif.`
-        : `Nomor ${formatPhone(phone)} sudah pernah diundang. Buat undangan baru dari halaman member.`,
-      values,
-    };
-  }
+  // Nomor yang sudah terdaftar: buka halaman member itu (akun member berlaku di semua
+  // outlet), supaya admin bisa langsung meng-assign paket di sana.
+  const { data: existing } = await db.from("members").select("id").eq("phone", phone).maybeSingle();
+  if (existing) redirect(`/admin/member/${existing.id}?terdaftar=1`);
 
   const { data: member, error } = await db.from("members")
     .insert({ name, phone, invited_by: staff.id, invited_outlet_id: outlet.id })

@@ -30,7 +30,9 @@ export default async function MemberListPage({ searchParams }: PageProps<"/admin
     .select("id, name, phone, activated_at, account_status, joined_at, outlets!members_invited_outlet_id_fkey(name), member_tokens(purpose, expires_at, used_at, revoked_at, created_at)")
     .order("created_at", { ascending: false })
     .limit(200);
-  if (staff.role !== "superadmin") query = query.eq("invited_outlet_id", staff.outlet_id!);
+  // Tanpa kata kunci, admin outlet melihat member undangan outletnya. Pencarian mencakup
+  // semua member, karena akun member berlaku di semua outlet.
+  if (staff.role !== "superadmin" && !q) query = query.eq("invited_outlet_id", staff.outlet_id!);
   if (q) {
     const digits = q.replace(/\D/g, "").replace(/^0/, "");
     // Kata kunci dibersihkan dari karakter filter PostgREST sebelum dipakai.
@@ -54,7 +56,7 @@ export default async function MemberListPage({ searchParams }: PageProps<"/admin
 
       <form className="flex gap-2" role="search">
         <label className="sr-only" htmlFor="q">Cari nama atau nomor HP</label>
-        <input id="q" name="q" defaultValue={q} placeholder="Cari nama atau nomor HP" className="field-input md:max-w-sm" />
+        <input id="q" name="q" defaultValue={q} placeholder={staff.role === "superadmin" ? "Cari nama atau nomor HP" : "Cari member semua outlet"} className="field-input md:max-w-sm" />
         <button className="btn btn-outline !w-auto px-5">Cari</button>
       </form>
 

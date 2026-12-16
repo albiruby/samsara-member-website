@@ -50,6 +50,17 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
   const db = adminClient();
 
   const memberQ = db.from("members").select("id", { count: "exact", head: true }).eq("account_status", "active").not("activated_at", "is", null);
+  // Member aktif per outlet = member yang memegang paket aktif di outlet itu
+  // (bukan outlet yang mengundang), dihitung sekali per member.
+  const activeMembersAt = async (outletId: string, day: string) => {
+    const { data } = await db.from("assignments")
+      .select("member_id, members!inner(account_status, activated_at)")
+      .eq("status", "active").eq("assigned_outlet_id", outletId).lte("start_date", day)
+      .or(`end_date.is.null,end_date.gte.${day}`)
+      .eq("members.account_status", "active").not("members.activated_at", "is", null)
+      .limit(20000);
+    return { count: new Set((data ?? []).map((r) => r.member_id)).size };
+  };
   const payQ = db.from("payments").select("id", { count: "exact", head: true }).eq("status", "awaiting_verification");
 
   const [daily, week, month, holders, packages, members, expiring, payments, feedback, events, recent] = await Promise.all([
@@ -60,7 +71,7 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
     db.from("assignments").select("package_id").eq("status", "active").lte("start_date", today)
       .or(`end_date.is.null,end_date.gte.${today}`).in("assigned_outlet_id", scopeIds).limit(20000),
     db.from("packages").select("id, name, package_templates(name), package_outlets(outlet_id)").eq("status", "active").order("name"),
-    outletArg ? memberQ.eq("invited_outlet_id", outletArg) : memberQ,
+    outletArg ? activeMembersAt(outletArg, today) : memberQ,
     db.from("assignments").select("id, end_date, members(id, name), packages(name)").eq("status", "active")
       .gte("end_date", today).lte("end_date", addDays(today, 5)).in("assigned_outlet_id", scopeIds).order("end_date").limit(50),
     isSuper ? (picked ? payQ.eq("outlet_id", picked.id) : payQ) : Promise.resolve({ count: 0 }),

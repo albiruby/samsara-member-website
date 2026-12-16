@@ -3,7 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { addDays, wibToday } from "@/lib/dates";
 import { outletLabel } from "@/lib/outlet-match";
-import { canManageOutlet, requireStaff } from "@/lib/staff";
+import { canViewMember } from "@/lib/member-access";
+import { requireStaff } from "@/lib/staff";
 import { adminClient } from "@/lib/supabase/admin";
 import { AssignForm, type AssignOption } from "./assign-form";
 
@@ -27,7 +28,7 @@ export default async function AssignPage({ params }: PageProps<"/admin/member/[i
     db.from("assignments").select("package_id, end_date").eq("member_id", id).in("status", ["active", "scheduled"]),
     db.from("outlets").select("id, name, city, status").order("name"),
   ]);
-  if (!member || !canManageOutlet(staff, member.invited_outlet_id)) notFound();
+  if (!member || !canViewMember(staff)) notFound();
 
   const allOutlets = (outlets ?? []) as { id: string; name: string; city: string | null; status: string }[];
   const outletName = new Map(allOutlets.map((o) => [o.id, outletLabel(o)]));
