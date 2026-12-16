@@ -4,6 +4,7 @@ import { rejectMessage } from "@/lib/claims";
 import { addDays, fmtDate, wibToday } from "@/lib/dates";
 import { manageableOutlets, outletLabel, pickOutlet } from "@/lib/outlets";
 import { rupiah } from "@/lib/packages";
+import { runReport } from "@/lib/reports";
 import { requireStaff } from "@/lib/staff";
 import { adminClient } from "@/lib/supabase/admin";
 import { CancelUsageForm } from "./cancel-form";
@@ -36,10 +37,13 @@ export default async function KlaimPage({ searchParams }: PageProps<"/admin/klai
   const today = wibToday();
   const date = typeof sp.tanggal === "string" && /^\d{4}-\d{2}-\d{2}$/.test(sp.tanggal) && sp.tanggal <= today ? sp.tanggal : today;
 
-  const { data } = await adminClient().from("usage_logs")
+  const cancelFrom = addDays(today, -29);
+  const [{ data }, cancelRows] = await Promise.all([adminClient().from("usage_logs")
     .select(`id, kind, result, reject_code, created_at, esb_receipt_no, bill_amount_idr, cancelled_at, cancel_reason,
       members(id, name), assignments(package_id, packages(name)), menu_items(name), staff:staff_accounts!usage_logs_staff_id_fkey(id, name)`)
-    .eq("outlet_id", outlet.id).eq("local_date", date).order("created_at", { ascending: false }).limit(500);
+    .eq("outlet_id", outlet.id).eq("local_date", date).order("created_at", { ascending: false }).limit(500),
+    runReport("cancel", { from: cancelFrom, to: today, outlet: outlet.id }),
+  ]);
   const all = (data ?? []) as unknown as Log[];
   // Pilihan filter diambil dari log hari itu, jadi hanya paket/staff yang memang muncul.
   const packageOpts = [...new Map(all.filter((l) => l.assignments).map((l) => [l.assignments!.package_id, l.assignments!.packages.name])).entries()].sort((a, b) => a[1].localeCompare(b[1]));
@@ -129,6 +133,20 @@ export default async function KlaimPage({ searchParams }: PageProps<"/admin/klai
           ))}
         </ul>
       )}
+      <section className="card flex flex-col gap-3 p-5 md:p-6" aria-labelledby="batal">
+        <h2 id="batal" className="section-title">Pembatalan per kasir</h2>
+        <p className="text-sm text-on-surface-variant">{fmtDate(cancelFrom)} – {fmtDate(today)} di {outlet.name}. Klaim dan kunjungan berhasil yang dicatat tiap kasir, dan berapa yang kemudian dibatalkan.</p>
+        {cancelRows.length === 0 ? <p className="text-on-surface-variant">Belum ada klaim di 30 hari terakhir.</p> : (
+          <div className="relative overflow-x-auto">
+            <table className="dash-table w-full text-left">
+              <thead><tr><th>Kasir</th><th>Klaim & kunjungan</th><th>Dibatalkan</th><th>Persen batal</th></tr></thead>
+              <tbody>{cancelRows.map((r, i) => (
+                <tr key={i}><td>{String(r.staff)}</td><td>{String(r.recorded)}</td><td>{String(r.cancelled)}</td><td>{String(r.rate)}</td></tr>
+              ))}</tbody>
+            </table>
+          </div>
+        )}
+      </section>
       {staff.role !== "superadmin" && (
         <p className="text-sm text-on-surface-variant">Admin outlet bisa membatalkan dalam 15 menit setelah klaim. Lewat dari itu, minta superadmin.</p>
       )}

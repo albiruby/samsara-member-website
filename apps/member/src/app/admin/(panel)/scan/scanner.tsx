@@ -13,10 +13,16 @@ type Screen =
   | { kind: "scan"; error?: string }
   | { kind: "member"; session: string; view: MemberView }
   | { kind: "rejected"; code: string; name?: string }
+  | { kind: "confirm"; session: string; view: MemberView; assignmentId: string; blockId: string; menu: MenuOption; packageName: string }
   | { kind: "result"; session: string; result: ClaimResult };
 
 const shortDate = (d: string) =>
   new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${d}T00:00:00Z`));
+
+type MenuOption = Extract<ViewBlock, { type: "claim_quota" }>["menus"][number];
+
+const KIND_LABEL: Record<MenuOption["kind"], string> = { drink: "Minuman", food: "Makanan", other: "Lainnya" };
+const KIND_EDGE: Record<MenuOption["kind"], string> = { drink: "border-l-[#2f6f8f]", food: "border-l-[#b5643c]", other: "border-l-outline-variant" };
 
 export type ScanApi = {
   lookupQr: (outletId: string, text: string) => Promise<LookupResult>;
@@ -68,13 +74,28 @@ export function Scanner({ outletId, outletName, api }: { outletId: string; outle
     );
   }
 
+  if (screen.kind === "confirm") {
+    const { session, view, assignmentId, blockId, menu } = screen;
+    const back = () => setScreen({ kind: "member", session, view });
+    return (
+      <ConfirmClaim view={view} menu={menu} packageName={screen.packageName} busy={busy} onCancel={back}
+        onConfirm={() => start(async () => {
+          const result = await claim(session, assignmentId, blockId, menu.id).catch(() => null);
+          setScreen(result ? { kind: "result", session, result } : { kind: "member", session, view });
+        })} />
+    );
+  }
+
   if (screen.kind === "member") {
     return (
       <MemberPanel view={screen.view} outletName={outletName} busy={busy} onDone={next}
-        onClaim={(a, b, m) => start(async () => {
-          const result = await claim(screen.session, a, b, m).catch(() => null);
-          setScreen(result ? { kind: "result", session: screen.session, result } : { ...screen });
-        })}
+        onClaim={(a, b, m) => {
+          // Klaim belum disimpan: kasir melihat dulu nama member dan menu yang dipilih.
+          const pkg = screen.view.packages.find((p) => p.assignmentId === a);
+          const block = pkg?.blocks.find((x) => x.id === b);
+          const menu = block?.type === "claim_quota" ? block.menus.find((x) => x.id === m) : undefined;
+          if (pkg && menu) setScreen({ kind: "confirm", session: screen.session, view: screen.view, assignmentId: a, blockId: b, menu, packageName: pkg.name });
+        }}
         onVisit={(a, receipt, amount) => start(async () => {
           const result = await visit(screen.session, a, receipt, amount).catch(() => null);
           setScreen(result ? { kind: "result", session: screen.session, result } : { ...screen });
@@ -107,6 +128,32 @@ export function Scanner({ outletId, outletName, api }: { outletId: string; outle
         onPayload={(text) => { setPairingOpen(false); run(() => lookupQr(outletId, text)); }}
       />
     </>
+  );
+}
+
+function ConfirmClaim({ view, menu, packageName, busy, onCancel, onConfirm }: {
+  view: MemberView; menu: MenuOption; packageName: string; busy: boolean; onCancel: () => void; onConfirm: () => void;
+}) {
+  return (
+    <section aria-labelledby="konfirmasi" className="mx-auto flex w-full max-w-xl flex-col gap-6 border border-outline-variant bg-white p-6 md:p-8">
+      <p id="konfirmasi" className="label label-accent">Periksa sebelum klaim</p>
+      <div className="flex items-center gap-4">
+        <Avatar name={view.name} url={view.photoUrl} size={88} />
+        <div className="min-w-0">
+          <p className="label">Member</p>
+          <p className="text-[26px] font-extrabold uppercase leading-[1.05] md:text-[30px]">{view.name}</p>
+          <p className="label mt-1">HP ••••{view.phoneTail}</p>
+        </div>
+      </div>
+      <div className={`border border-outline-variant border-l-[6px] ${KIND_EDGE[menu.kind]} bg-surface-low p-4`}>
+        <p className="label">{menu.category ?? KIND_LABEL[menu.kind]} · {packageName}</p>
+        <p className="mt-1 text-[28px] font-extrabold leading-tight md:text-[32px]">{menu.name}</p>
+      </div>
+      <button type="button" className="btn btn-dark min-h-16 text-[20px]" disabled={busy} onClick={onConfirm} autoFocus>
+        {busy ? "Mencatat..." : "Klaim"}
+      </button>
+      <button type="button" className="btn btn-outline" disabled={busy} onClick={onCancel}>Batal, pilih ulang</button>
+    </section>
   );
 }
 
@@ -252,14 +299,12 @@ function PackageCard({ p, busy, onClaim, onVisit }: { p: ViewPackage; busy: bool
 }
 
 function BlockRow({ b, busy, onClaim }: { b: ViewBlock; busy: boolean; onClaim: (blockId: string, menuId: string) => void }) {
-  const [menu, setMenu] = useState<string | null>(null);
   if (b.type === "discount") {
     return <p className="flex gap-3 text-[15px]"><span className="label label-accent w-24 shrink-0 pt-0.5">Diskon</span><span>{b.text}. Berikan di kasir.</span></p>;
   }
   if (b.type === "privilege") {
     return <p className="flex gap-3 text-[15px]"><span className="label label-accent w-24 shrink-0 pt-0.5">Privilege</span><span>{b.text}</span></p>;
   }
-  const chosen = b.menus.find((m) => m.id === menu);
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
@@ -275,17 +320,18 @@ function BlockRow({ b, busy, onClaim }: { b: ViewBlock; busy: boolean; onClaim: 
         <p className="text-sm text-on-surface-variant">Belum ada menu aktif untuk blok ini di outlet ini.</p>
       ) : (
         <>
-          <div role="radiogroup" aria-label="Pilih menu" className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          <p className="text-sm text-on-surface-variant">Pilih menu. Urutan dari yang paling sering diklaim di outlet ini. Klaim baru tersimpan setelah dikonfirmasi.</p>
+          <ul aria-label="Pilih menu" className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {b.menus.map((m) => (
-              <button key={m.id} type="button" role="radio" aria-checked={menu === m.id} onClick={() => setMenu(m.id)}
-                className="min-h-14 border border-outline-variant px-3 py-2 text-left text-[15px] font-semibold aria-checked:border-primary aria-checked:bg-primary aria-checked:text-white">
-                {m.name}
-              </button>
+              <li key={m.id}>
+                <button type="button" disabled={busy} onClick={() => onClaim(b.id, m.id)}
+                  className={`flex min-h-16 w-full flex-col justify-center gap-0.5 border border-outline-variant border-l-[6px] ${KIND_EDGE[m.kind]} bg-white px-4 py-3 text-left hover:bg-surface-low focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-60`}>
+                  <span className="text-[17px] font-semibold leading-snug">{m.name}</span>
+                  <span className="label">{m.category ?? KIND_LABEL[m.kind]}</span>
+                </button>
+              </li>
             ))}
-          </div>
-          <button type="button" className="btn btn-dark" disabled={!chosen || busy} onClick={() => chosen && onClaim(b.id, chosen.id)}>
-            {busy ? "Mencatat..." : chosen ? `Klaim ${chosen.name}` : "Pilih menu dulu"}
-          </button>
+          </ul>
         </>
       )}
     </div>

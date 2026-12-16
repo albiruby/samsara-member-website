@@ -1,9 +1,11 @@
 import "server-only";
+import { summarizeCancellations, type CancelLog } from "@/lib/cancel-stats";
 import { csvFile } from "@/lib/csv";
 import { addDays, wibToday } from "@/lib/dates";
 import { adminClient } from "@/lib/supabase/admin";
 
-export type ReportKind = "daily" | "menu" | "events" | "packages";
+export type ReportKind = "daily" | "menu" | "events" | "packages" | "cancel";
+export const REPORT_KINDS: ReportKind[] = ["daily", "menu", "events", "packages", "cancel"];
 export type Range = { from: string; to: string; outlet: string | null };
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -27,6 +29,7 @@ export const COLUMNS: Record<ReportKind, [string, string][]> = {
     ["attended", "Datang (RSVP)"], ["walk_in", "Walk-in"], ["guests_arrived", "Tamu datang"], ["feedback", "Mengisi feedback"]],
   packages: [["package", "Paket"], ["holders", "Pemegang aktif"], ["ended", "Berakhir di rentang"], ["renewed", "Diperpanjang"], ["renewal_rate", "Perpanjangan"],
     ["eligible", "Paket berlaku"], ["claimers", "Pernah klaim"], ["claim_rate", "Tingkat klaim"], ["claims", "Total klaim"]],
+  cancel: [["outlet", "Outlet"], ["staff", "Kasir"], ["recorded", "Klaim & kunjungan"], ["cancelled", "Dibatalkan"], ["rate", "Persen batal"]],
 };
 
 const pct = (n: number, d: number) => (d > 0 ? `${Math.round((n / d) * 100)}%` : "–");
@@ -39,7 +42,31 @@ export async function retention(r: Range): Promise<{ base: number; kept: number 
   return { base: Number(row?.base ?? 0), kept: Number(row?.kept ?? 0) };
 }
 
+// Pembatalan per kasir: klaim dan kunjungan berhasil di rentang, dibaca per 1000 baris.
+async function cancelReport(r: Range): Promise<Record<string, unknown>[]> {
+  const db = adminClient();
+  const logs: CancelLog[] = [];
+  for (let page = 0; page < 100; page++) {
+    let q = db.from("usage_logs").select("outlet_id, staff_id, cancelled_at")
+      .in("kind", ["claim", "visit"]).eq("result", "success").gte("local_date", r.from).lte("local_date", r.to);
+    if (r.outlet) q = q.eq("outlet_id", r.outlet);
+    const { data, error } = await q.order("id").range(page * 1000, page * 1000 + 999);
+    if (error) { console.error("laporan pembatalan gagal", error); break; }
+    logs.push(...((data ?? []) as CancelLog[]));
+    if (!data || data.length < 1000) break;
+  }
+  if (!logs.length) return [];
+  const [{ data: staff }, { data: outlets }] = await Promise.all([
+    db.from("staff_accounts").select("id, name").in("id", [...new Set(logs.map((l) => l.staff_id))]),
+    db.from("outlets").select("id, name, city").in("id", [...new Set(logs.map((l) => l.outlet_id))]),
+  ]);
+  return summarizeCancellations(logs,
+    new Map((staff ?? []).map((s) => [s.id, s.name])),
+    new Map((outlets ?? []).map((o) => [o.id, o.city ? `${o.name} ${o.city}` : o.name])));
+}
+
 export async function runReport(kind: ReportKind, r: Range): Promise<Record<string, unknown>[]> {
+  if (kind === "cancel") return cancelReport(r);
   const db = adminClient();
   if (kind === "packages") {
     const { data, error } = await db.rpc("report_packages", { p_from: r.from, p_to: r.to });

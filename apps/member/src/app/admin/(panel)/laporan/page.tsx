@@ -7,16 +7,16 @@ import { adminClient } from "@/lib/supabase/admin";
 export const metadata: Metadata = { title: "Laporan · Admin Samsara", robots: { index: false } };
 export const instant = false;
 
-const TITLE: Record<ReportKind, string> = { daily: "Rekap harian per outlet", menu: "Klaim per menu", events: "Event", packages: "Retensi, perpanjangan, dan klaim per paket" };
+const TITLE: Record<ReportKind, string> = { daily: "Rekap harian per outlet", menu: "Klaim per menu", events: "Event", packages: "Retensi, perpanjangan, dan klaim per paket", cancel: "Pembatalan per kasir" };
 
 export default async function LaporanPage({ searchParams }: PageProps<"/admin/laporan">) {
   await requireStaff(["superadmin"]);
   const sp = await searchParams;
   const range = readRange(sp);
-  const [{ data: outlets }, daily, menu, events, packages, keep] = await Promise.all([
+  const [{ data: outlets }, daily, menu, events, packages, keep, cancel] = await Promise.all([
 
     adminClient().from("outlets").select("id, name, city").neq("status", "inactive").order("name"),
-    runReport("daily", range), runReport("menu", range), runReport("events", range), runReport("packages", range), retention(range),
+    runReport("daily", range), runReport("menu", range), runReport("events", range), runReport("packages", range), retention(range), runReport("cancel", range),
   ]);
   const qs = (kind: ReportKind) => new URLSearchParams({ kind, from: range.from, to: range.to, ...(range.outlet ? { outlet: range.outlet } : {}) }).toString();
   const total = (k: string) => daily.reduce((n, r) => n + Number(r[k] ?? 0), 0);
@@ -53,12 +53,13 @@ export default async function LaporanPage({ searchParams }: PageProps<"/admin/la
         <p className="mt-3 text-sm text-on-surface-variant">{keep.kept} dari {keep.base} member yang punya paket di {fmtDate(range.from)}, masih punya di {fmtDate(range.to)}</p>
       </section>
 
-      {([["daily", daily], ["menu", menu], ["events", events], ["packages", packages]] as [ReportKind, Record<string, unknown>[]][]).map(([kind, rows]) => (
+      {([["daily", daily], ["cancel", cancel], ["menu", menu], ["events", events], ["packages", packages]] as [ReportKind, Record<string, unknown>[]][]).map(([kind, rows]) => (
         <section key={kind} className="card flex flex-col gap-3 p-5 md:p-6" aria-labelledby={`r-${kind}`}>
           <div className="flex flex-wrap items-baseline justify-between gap-4">
             <h2 id={`r-${kind}`} className="section-title">{TITLE[kind]}</h2>
             <a href={`/admin/laporan/csv?${qs(kind)}`} className="text-link" download>Unduh CSV</a>
           </div>
+          {kind === "cancel" && <p className="text-sm text-on-surface-variant">Klaim dan kunjungan berhasil yang dicatat tiap kasir, dan berapa yang kemudian dibatalkan.</p>}
           {kind === "events" && range.outlet && <p className="text-sm text-on-surface-variant">Laporan event mencakup semua outlet.</p>}
           {rows.length === 0 ? <p className="text-on-surface-variant">Tidak ada data di rentang ini.</p> : (
             <div className="relative overflow-x-auto">

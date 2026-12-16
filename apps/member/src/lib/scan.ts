@@ -1,6 +1,8 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { STEP_WINDOW, currentStep, parseQr, qrToken } from "@/lib/qr";
+import { addDays } from "@/lib/dates";
+import { menuKind, orderMenus, type MenuKind } from "@/lib/menu-order";
 import { daysLabel, type BlockType } from "@/lib/packages";
 import { quotaBlocked, wibNow, type QuotaParams } from "@/lib/quota";
 import { adminClient } from "@/lib/supabase/admin";
@@ -113,7 +115,7 @@ export async function logRejection(memberId: string, outletId: string, staffId: 
 // Status "bisa diklaim" di sini hanya petunjuk; keputusan akhir di claim_benefit.
 // ---------------------------------------------------------------------------
 export type ViewBlock =
-  | { id: string; type: "claim_quota"; rule: string; menus: { id: string; name: string }[];
+  | { id: string; type: "claim_quota"; rule: string; menus: { id: string; name: string; category: string | null; kind: MenuKind }[];
       today: number; maxPerDay: number; total: number; maxTotal: number | null; blocked: string | null }
   | { id: string; type: "discount"; text: string }
   | { id: string; type: "privilege"; text: string };
@@ -138,7 +140,7 @@ type Row = {
   package_versions: {
     version_no: number; outlet_ids: string[];
     benefit_blocks: { id: string; type: BlockType; params: Record<string, unknown>; sort_order: number;
-      benefit_block_menu_items: { menu_items: { id: string; name: string; is_active: boolean; outlet_id: string } }[] }[];
+      benefit_block_menu_items: { menu_items: { id: string; name: string; category: string | null; is_active: boolean; outlet_id: string } }[] }[];
   };
 };
 
@@ -152,7 +154,7 @@ export async function memberView(memberId: string, outletId: string): Promise<Me
     db.from("members").select("id, name, phone, joined_at, photo_path, account_status, membership_valid_until").eq("id", memberId).maybeSingle(),
     db.from("assignments").select(`id, status, start_date, end_date, packages!inner(name),
       package_versions(version_no, outlet_ids, benefit_blocks(id, type, params, sort_order,
-        benefit_block_menu_items(menu_items(id, name, is_active, outlet_id))))`)
+        benefit_block_menu_items(menu_items(id, name, category, is_active, outlet_id))))`)
       .eq("member_id", memberId).in("status", ["active", "scheduled"]).order("start_date"),
     db.from("public_holidays").select("name").eq("holiday_date", now.date).maybeSingle(),
   ]);
@@ -168,6 +170,16 @@ export async function memberView(memberId: string, outletId: string): Promise<Me
     ? await db.from("usage_logs").select("assignment_id, block_id, local_date")
       .in("assignment_id", list.map((r) => r.id)).eq("kind", "claim").eq("result", "success").is("cancelled_at", null)
     : { data: [] as { assignment_id: string; block_id: string; local_date: string }[] };
+
+  // Menu yang paling sering diklaim di outlet ini (30 hari) tampil lebih dulu di layar kasir.
+  const menuIds = [...new Set(list.flatMap((r) => r.package_versions.benefit_blocks.flatMap((b) =>
+    b.benefit_block_menu_items.map((x) => x.menu_items).filter((x) => x.outlet_id === outletId).map((x) => x.id))))];
+  const { data: popular } = menuIds.length
+    ? await db.from("usage_logs").select("menu_item_id").eq("outlet_id", outletId).eq("kind", "claim").eq("result", "success")
+      .is("cancelled_at", null).gte("local_date", addDays(now.date, -29)).in("menu_item_id", menuIds).limit(5000)
+    : { data: [] as { menu_item_id: string | null }[] };
+  const claimCounts = new Map<string, number>();
+  for (const u of popular ?? []) if (u.menu_item_id) claimCounts.set(u.menu_item_id, (claimCounts.get(u.menu_item_id) ?? 0) + 1);
 
   const problem = m.account_status === "blocked" ? "MEMBER_BLOCKED"
     : m.membership_valid_until && m.membership_valid_until < now.date ? "MEMBERSHIP_EXPIRED" : null;
@@ -195,8 +207,8 @@ export async function memberView(memberId: string, outletId: string): Promise<Me
       return {
         id: b.id, type: "claim_quota",
         rule: `${p.max_per_day}x per hari · ${daysLabel(p.days)}${hours}${p.block_public_holidays ? " · libur nasional tidak berlaku" : ""}`,
-        menus: b.benefit_block_menu_items.map((x) => x.menu_items).filter((x) => x.is_active && x.outlet_id === outletId)
-          .map(({ id, name }) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name)),
+        menus: orderMenus(b.benefit_block_menu_items.map((x) => x.menu_items).filter((x) => x.is_active && x.outlet_id === outletId)
+          .map(({ id, name, category }) => ({ id, name, category, kind: menuKind(category) })), claimCounts),
         today, maxPerDay: p.max_per_day, total: mine.length, maxTotal: p.max_total, blocked,
       };
     });

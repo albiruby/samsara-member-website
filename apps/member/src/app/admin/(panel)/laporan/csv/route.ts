@@ -1,12 +1,12 @@
 import type { NextRequest } from "next/server";
-import { runReport, readRange, toCsv, type ReportKind } from "@/lib/reports";
+import { REPORT_KINDS, runReport, readRange, toCsv, type ReportKind } from "@/lib/reports";
 import { audit, requireStaff } from "@/lib/staff";
 
 // Unduh laporan sebagai CSV (superadmin).
 export async function GET(request: NextRequest) {
   const staff = await requireStaff(["superadmin"]);
   const sp = Object.fromEntries(request.nextUrl.searchParams);
-  const kind = (["daily", "menu", "events", "packages"].includes(sp.kind) ? sp.kind : "daily") as ReportKind;
+  const kind = (REPORT_KINDS.includes(sp.kind as ReportKind) ? sp.kind : "daily") as ReportKind;
   const range = readRange(sp);
   const csv = toCsv(kind, await runReport(kind, range));
   await audit(staff, "report.export", "reports", null, { kind, ...range });
