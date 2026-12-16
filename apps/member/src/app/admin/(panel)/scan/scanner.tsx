@@ -198,7 +198,7 @@ export function Verdict({ ok, title, sub, detail, children }: { ok: boolean; tit
         </div>
       </div>
       {detail && <p className="text-[17px] leading-relaxed">{detail}</p>}
-      <div className="flex flex-col gap-3 sm:flex-row [&_.btn-outline]:border-white [&_.btn-outline]:text-white [&_.btn-dark]:bg-white [&_.btn-dark]:text-on-surface">{children}</div>
+      <div className="verdict-actions flex flex-col gap-3 sm:flex-row">{children}</div>
     </section>
   );
 }
