@@ -90,24 +90,27 @@ const toUsage = (u: UsageRow): UsageItem => ({
 export async function packageDetail(memberId: string, assignmentId: string): Promise<PackageDetail | null> {
   if (!/^[0-9a-f-]{36}$/.test(assignmentId)) return null;
   const db = adminClient();
-  const { data } = await db.from("assignments")
+  const { data, error } = await db.from("assignments")
     .select(`id, status, start_date, end_date, packages!inner(name),
       package_versions(version_no, description, terms, outlet_ids, image_path, benefit_blocks(id, type, params, sort_order,
         benefit_block_menu_items(menu_items(name, is_active)))),
       payments(method, amount_idr, status)`)
     .eq("id", assignmentId).eq("member_id", memberId).maybeSingle();
+  if (error) throw new Error("Gagal memuat paket", { cause: error });
   const r = data as unknown as DetailRow | null;
   if (!r) return null;
 
   const now = wibNow();
   const v = r.package_versions;
-  const [{ data: outlets }, { data: used }, { data: holiday }, { data: owner }] = await Promise.all([
+  const [{ data: outlets }, { data: used, error: usedError }, { data: holiday }, { data: owner }] = await Promise.all([
     db.from("outlets").select("id, name, city").in("id", v.outlet_ids),
     db.from("usage_logs").select(USAGE_SELECT).eq("assignment_id", r.id).eq("result", "success")
       .order("created_at", { ascending: false }).limit(500),
     db.from("public_holidays").select("holiday_date").eq("holiday_date", now.date).maybeSingle(),
     db.from("members").select("membership_valid_until").eq("id", memberId).maybeSingle(),
   ]);
+  // Tanpa riwayat, sisa kuota akan tampil utuh padahal belum tentu.
+  if (usedError) throw new Error("Gagal memuat pemakaian", { cause: usedError });
   const usage = ((used ?? []) as unknown as UsageRow[]);
   // Masa keanggotaan yang berakhir juga memblokir klaim di server
   // (claim_benefit). UI harus menampilkan hal yang sama.
@@ -146,12 +149,13 @@ export type PastPackage = { id: string; name: string; status: string; start: str
 // Riwayat pemakaian (klaim & kunjungan yang berhasil, termasuk yang dibatalkan) dan paket yang sudah selesai.
 export async function memberHistory(memberId: string) {
   const db = adminClient();
-  const [{ data: used }, { data: past }] = await Promise.all([
+  const [{ data: used, error: usedError }, { data: past, error: pastError }] = await Promise.all([
     db.from("usage_logs").select(USAGE_SELECT).eq("member_id", memberId).eq("result", "success")
       .order("created_at", { ascending: false }).limit(200),
     db.from("assignments").select("id, status, start_date, end_date, packages!inner(name)")
       .eq("member_id", memberId).in("status", ["expired", "ended", "cancelled"]).order("start_date", { ascending: false }),
   ]);
+  if (usedError || pastError) throw new Error("Gagal memuat riwayat", { cause: usedError ?? pastError });
   return {
     usage: ((used ?? []) as unknown as UsageRow[]).map(toUsage),
     past: ((past ?? []) as unknown as { id: string; status: string; start_date: string; end_date: string | null; packages: { name: string } }[])

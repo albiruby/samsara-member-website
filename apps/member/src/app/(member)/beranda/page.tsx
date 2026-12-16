@@ -34,15 +34,17 @@ const getHome = cache(async () => {
   if (!auth.user) redirect("/masuk");
 
   const db = adminClient();
-  const { data: member } = await db.from("members").select("id, name, joined_at, photo_path, membership_valid_until").eq("auth_user_id", auth.user.id).maybeSingle();
+  const { data: member, error: memberError } = await db.from("members").select("id, name, joined_at, photo_path, membership_valid_until").eq("auth_user_id", auth.user.id).maybeSingle();
+  if (memberError) throw new Error("Gagal memuat member", { cause: memberError });
   if (!member) redirect("/masuk");
 
-  const { data } = await db
+  const { data, error } = await db
     .from("assignments")
     .select(PACKAGE_SELECT)
     .eq("member_id", member.id)
     .in("status", ["active", "scheduled"])
     .order("start_date");
+  if (error) throw new Error("Gagal memuat paket", { cause: error });
   return { member, rows: (data ?? []) as unknown as Row[] };
 });
 

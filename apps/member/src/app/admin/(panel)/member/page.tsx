@@ -60,6 +60,12 @@ export default async function MemberListPage({ searchParams }: PageProps<"/admin
         <button className="btn btn-outline !w-auto px-5">Cari</button>
       </form>
 
+      {staff.role !== "superadmin" && (
+        <p className="-mt-4 text-sm text-on-surface-variant">
+          {q ? "Hasil pencarian mencakup member semua outlet." : "Menampilkan member undangan outletmu. Cari nama atau nomor HP untuk melihat semua outlet."}
+        </p>
+      )}
+
       {rows.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-outline-variant p-6 text-on-surface-variant">
           {q ? `Tidak ada member yang cocok dengan "${q}".` : "Belum ada member. Mulai dengan mengundang tamu pertama."}

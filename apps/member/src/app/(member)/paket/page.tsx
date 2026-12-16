@@ -12,17 +12,19 @@ export const instant = false;
 
 export default async function PaketPage() {
   const m = await requireMember();
-  const [{ data }, { usage, past }] = await Promise.all([
+  const [{ data, error }, { usage, past }] = await Promise.all([
     adminClient().from("assignments").select(PACKAGE_SELECT).eq("member_id", m.id).in("status", ["active", "scheduled"]).order("start_date"),
     memberHistory(m.id),
   ]);
+  if (error) throw new Error("Gagal memuat paket", { cause: error });
   const rows = (data ?? []) as unknown as PackageRow[];
+  const scheduled = rows.filter((r) => r.status === "scheduled").length;
   const usedBy = new Map(usageStats(usage).byPackage.map((p) => [p.assignmentId, p]));
 
   return (
     <div className="m-wrap flex flex-col gap-5 pt-5 md:pt-8">
       <header className="flex flex-col gap-1">
-        <p className="samsara-mono-label text-brass">{rows.length} paket berjalan</p>
+        <p className="samsara-mono-label text-brass">{rows.length - scheduled} paket berjalan{scheduled > 0 ? ` · ${scheduled} terjadwal` : ""}</p>
         <h1 className="font-display text-2xl font-bold tracking-tight md:text-3xl">Paket Kamu</h1>
       </header>
 

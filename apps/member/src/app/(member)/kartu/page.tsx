@@ -13,6 +13,7 @@ export default async function KartuPage() {
   const m = await requireMember();
   const photo = await signedUrl("profile-photos", m.photo_path);
   const until = m.membership_valid_until;
+  const expired = !!until && until < wibToday();
 
   return (
     <div className="m-wrap flex flex-col gap-5 pt-5 md:pt-8">
@@ -20,6 +21,12 @@ export default async function KartuPage() {
         <p className="samsara-mono-label text-brass">Tunjukkan ke kasir</p>
         <h1 className="font-display text-2xl font-bold tracking-tight md:text-3xl">Kartu Member</h1>
       </header>
+
+      {expired && (
+        <p role="alert" className="mx-auto w-full max-w-md rounded-2xl border border-clay/30 bg-white p-4 text-sm font-medium leading-relaxed text-clay">
+          Keanggotaan kamu berakhir {fmtDate(until)}. Klaim benefit ditolak sampai outlet memperpanjang masa keanggotaan.
+        </p>
+      )}
 
       <section id="kartu" aria-label="Kartu member" className="samsara-card mx-auto w-full max-w-md overflow-hidden">
         <div className="flex items-center gap-4 bg-pine px-5 py-5 text-white">
@@ -31,7 +38,7 @@ export default async function KartuPage() {
             </p>
           </div>
         </div>
-        <div className="px-5 pb-6 text-center">
+        <div className={`px-5 pb-6 text-center ${expired ? "opacity-40" : ""}`}>
           <MemberQr />
         </div>
         <dl className="grid grid-cols-2 divide-x divide-hairline border-t border-hairline text-center">
@@ -41,8 +48,8 @@ export default async function KartuPage() {
           </div>
           <div className="p-4">
             <dt className="samsara-mono-label text-muted">Membership</dt>
-            <dd className={`mt-1 text-sm font-semibold ${until && until < wibToday() ? "text-clay" : ""}`}>
-              {!until ? "Tanpa batas" : until < wibToday() ? `Berakhir ${fmtDate(until)}` : `S.d. ${fmtDate(until)}`}
+            <dd className={`mt-1 text-sm font-semibold ${expired ? "text-clay" : ""}`}>
+              {!until ? "Tanpa batas" : expired ? `Berakhir ${fmtDate(until)}` : `S.d. ${fmtDate(until)}`}
             </dd>
           </div>
         </dl>
