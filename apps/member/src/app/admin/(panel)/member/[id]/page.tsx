@@ -63,7 +63,7 @@ export default async function MemberDetailPage({ params, searchParams }: PagePro
     .maybeSingle();
   const m = data as unknown as Member | null;
   if (!m || !canViewMember(staff)) notFound();
-  // Undang ulang dan reset PIN hanya untuk outlet pengundang (atau superadmin).
+  // Reset PIN hanya untuk outlet pengundang (atau superadmin).
   const own = canManageMember(staff, m.invited_outlet_id);
 
   const st = memberStatus(m);
@@ -123,7 +123,7 @@ export default async function MemberDetailPage({ params, searchParams }: PagePro
       </section>
 
       <div className="flex flex-col gap-6">
-        {own && st.kind !== "active" && (
+        {st.kind !== "active" && (
           <section className="card flex flex-col gap-4 p-5 md:p-6" aria-labelledby="undangan">
             <h2 id="undangan" className="section-title">Undangan</h2>
             <Reissue memberId={m.id} pending={st.kind === "pending"} />

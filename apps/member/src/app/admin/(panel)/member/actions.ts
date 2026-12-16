@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { issueInvite, type Invite } from "@/lib/invites";
+import { canViewMember } from "@/lib/member-access";
 import { matchOutlet, outletLabel } from "@/lib/outlet-match";
 import { normalizePhone, formatPhone } from "@/lib/phone";
 import { canManageOutlet, requireStaff } from "@/lib/staff";
@@ -65,12 +66,13 @@ export async function inviteMember(_: InviteFormState, form: FormData): Promise<
 }
 
 // Undangan ulang untuk member yang belum aktivasi (link lama otomatis dicabut).
+// Boleh oleh admin outlet mana pun, karena akun member berlaku di semua outlet.
 export async function reissueInvite(_: InviteFormState, form: FormData): Promise<InviteFormState> {
   const staff = await requireStaff();
   const { data: member } = await adminClient().from("members")
-    .select("id, name, phone, activated_at, invited_outlet_id")
+    .select("id, name, phone, activated_at")
     .eq("id", String(form.get("memberId") ?? "")).maybeSingle();
-  if (!member || !canManageOutlet(staff, member.invited_outlet_id)) return { error: "Member tidak ditemukan." };
+  if (!member || !canViewMember(staff)) return { error: "Member tidak ditemukan." };
   if (member.activated_at) return { error: "Member ini sudah aktif. Untuk lupa PIN, pakai reset PIN." };
   return { invite: await issueInvite(staff, { ...member, phone: formatPhone(member.phone) }, true) };
 }
