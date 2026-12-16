@@ -3,6 +3,7 @@ import * as webpush from "web-push";
 import { queueCutoff, sendableIds } from "@/lib/push-queue";
 import { wibNow } from "@/lib/quota";
 import { adminClient } from "@/lib/supabase/admin";
+import { safeInternalPath } from "@/lib/safe-path";
 
 // Web Push: mengirim antrean notifications (want_push, push_sent_at kosong, push_after lewat).
 // Tidak dikirim 21.00-07.00 WIB; baris tetap antre dan terkirim pagi hari maksimal 6 jam.
@@ -28,7 +29,7 @@ function payloadFor(n: Due) {
   return JSON.stringify({
     title: safe ? "Samsara Membership" : n.title.slice(0, 80),
     body: safe ? "Ada kabar baru di inbox kamu." : n.body.slice(0, 140),
-    url: n.link_path && n.link_path.startsWith("/") ? n.link_path : "/notifikasi",
+    url: safeInternalPath(n.link_path, "/notifikasi"),
     tag: n.id,
   });
 }

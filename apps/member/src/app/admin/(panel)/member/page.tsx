@@ -42,12 +42,16 @@ export default async function MemberListPage({ searchParams }: PageProps<"/admin
   const { data, error } = await query;
   if (error) console.error("daftar member gagal", error);
   const rows = (data ?? []) as unknown as Row[];
+  const isSuper = staff.role === "superadmin";
+  // Outlet pengundang ditampilkan bila daftar bisa berisi member dari outlet lain.
+  const showOutlet = isSuper || !!q;
+  const scope = isSuper ? "Semua outlet" : q ? "Hasil dari semua outlet" : `Member undangan ${staff.outlets?.name ?? "outletmu"}`;
 
   return (
     <div className="flex flex-col gap-8">
       <header className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
         <div className="flex flex-col gap-3">
-          <p className="label label-accent">{staff.role === "superadmin" ? "Semua outlet" : staff.outlets?.name}</p>
+          <p className="label label-accent">{scope}</p>
           <h1 className="page-title">Member</h1>
           <ExportLink name="member" />
         </div>
@@ -66,7 +70,13 @@ export default async function MemberListPage({ searchParams }: PageProps<"/admin
         </p>
       )}
 
-      {rows.length === 0 ? (
+      {error ? (
+        <div role="alert" className="flex flex-col items-start gap-3 rounded-2xl border border-error/30 bg-white p-6">
+          <p className="font-semibold text-error">Daftar member belum bisa dimuat.</p>
+          <p className="text-sm text-on-surface-variant">Data member tetap tersimpan. Periksa koneksi, lalu coba lagi.</p>
+          <a href={q ? `/admin/member?q=${encodeURIComponent(q)}` : "/admin/member"} className="btn btn-outline !w-auto px-5">Coba lagi</a>
+        </div>
+      ) : rows.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-outline-variant p-6 text-on-surface-variant">
           {q ? `Tidak ada member yang cocok dengan "${q}".` : "Belum ada member. Mulai dengan mengundang tamu pertama."}
         </p>
@@ -85,7 +95,7 @@ export default async function MemberListPage({ searchParams }: PageProps<"/admin
                       <b className="font-bold uppercase">{m.name}</b>
                       <span className={`inline-flex shrink-0 rounded-full px-2.5 py-1 text-[12px] font-semibold ${STATUS_PILL[st.kind]}`}>{st.label}</span>
                     </span>
-                    <span className="label">{formatPhone(m.phone)}{staff.role === "superadmin" && m.outlets ? ` · ${m.outlets.name}` : ""}</span>
+                    <span className="label">{formatPhone(m.phone)}{showOutlet && m.outlets ? ` · Diundang oleh ${m.outlets.name}` : ""}</span>
                   </Link>
                 </li>
               );
@@ -98,9 +108,9 @@ export default async function MemberListPage({ searchParams }: PageProps<"/admin
               <tr>
                 <th>Nama</th>
                 <th>Nomor HP</th>
-                {staff.role === "superadmin" && <th>Outlet</th>}
+                {showOutlet && <th>Diundang oleh</th>}
                 <th>Status</th>
-                <th className="hidden lg:table-cell">Diundang</th>
+                <th className="hidden lg:table-cell">Tanggal diundang</th>
                 <th><span className="sr-only">Aksi</span></th>
               </tr>
             </thead>
@@ -111,7 +121,7 @@ export default async function MemberListPage({ searchParams }: PageProps<"/admin
                   <tr key={m.id}>
                     <td className="font-semibold">{m.name}</td>
                     <td className="tabular-nums">{formatPhone(m.phone)}</td>
-                    {staff.role === "superadmin" && <td>{m.outlets?.name}</td>}
+                    {showOutlet && <td>{m.outlets?.name ?? "-"}</td>}
                     <td><span className={`inline-flex rounded-full px-2.5 py-1 text-[12px] font-semibold ${STATUS_PILL[st.kind]}`}>{st.label}</span></td>
                     <td className="hidden text-on-surface-variant lg:table-cell">{fmtDate(m.joined_at)}</td>
                     <td className="text-right">

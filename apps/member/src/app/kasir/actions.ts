@@ -26,18 +26,21 @@ export async function startShift(_: ShiftState, form: FormData): Promise<ShiftSt
   if (!/^\d{6}$/.test(pin)) return { error: "PIN 6 angka." };
 
   const db = adminClient();
-  const { data: staff } = await db.from("staff_accounts").select("id, switch_pin_hash")
+  const { data: staff } = await db.from("staff_accounts").select("id, role, switch_pin_hash")
     .eq("id", staffId).eq("outlet_id", device.outlet_id).eq("status", "active").maybeSingle();
-  if (!staff?.switch_pin_hash) return { error: "Akun ini belum punya PIN kasir. Minta superadmin mengaturnya." };
+  if (!staff) return { error: "Akun ini belum punya PIN kasir. Minta admin outlet atau superadmin mengaturnya di menu Tim." };
+  // PIN staff diatur admin outlet atau superadmin; PIN admin outlet hanya oleh superadmin.
+  const who = staff.role === "staff" ? "admin outlet atau superadmin" : "superadmin";
+  if (!staff.switch_pin_hash) return { error: `Akun ini belum punya PIN kasir. Minta ${who} mengaturnya di menu Tim.` };
 
   const key = `pin:${staff.id}`;
   const status = await guardStatus("staff", key);
-  if (status.locked) return { error: status.hard ? "PIN terkunci. Minta superadmin membuka kunci di menu Tim." : `Terlalu banyak PIN salah. Coba lagi dalam ${status.minutes} menit.` };
+  if (status.locked) return { error: status.hard ? `PIN terkunci. Minta ${who} membuka kunci di menu Tim.` : `Terlalu banyak PIN salah. Coba lagi dalam ${status.minutes} menit.` };
 
   const ok = verifyStaffPin(pin, staff.switch_pin_hash);
   const result = await recordAttempt("staff", key, ok);
   if (!ok) {
-    if ("locked" in result && result.locked) return { error: result.hard ? "PIN terkunci. Minta superadmin membuka kunci di menu Tim." : `Terlalu banyak PIN salah. Coba lagi dalam ${result.minutes} menit.` };
+    if ("locked" in result && result.locked) return { error: result.hard ? `PIN terkunci. Minta ${who} membuka kunci di menu Tim.` : `Terlalu banyak PIN salah. Coba lagi dalam ${result.minutes} menit.` };
     return { error: `PIN salah. Sisa ${"left" in result ? result.left : 0} percobaan.` };
   }
 

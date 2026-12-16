@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { formatPhone } from "@/lib/phone";
-import { canManageMember, canSeePayment, canViewMember } from "@/lib/member-access";
+import { canResetPin, canSeePayment, canViewMember } from "@/lib/member-access";
 import { requireStaff } from "@/lib/staff";
 import { adminClient } from "@/lib/supabase/admin";
 import { memberStatus, type MemberStatus, type TokenRow } from "../status";
@@ -52,7 +52,7 @@ export default async function MemberDetailPage({ params, searchParams }: PagePro
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
 
-  const { data } = await adminClient()
+  const { data, error } = await adminClient()
     .from("members")
     .select(`id, name, phone, email, birth_date, membership_valid_until, activated_at, account_status, joined_at, invited_outlet_id,
       outlets!members_invited_outlet_id_fkey(name, city), staff_accounts!members_invited_by_fkey(name),
@@ -61,10 +61,11 @@ export default async function MemberDetailPage({ params, searchParams }: PagePro
         package_versions(version_no), payments(method, amount_idr, status, esb_receipt_no))`)
     .eq("id", id)
     .maybeSingle();
+  if (error) throw new Error("Gagal memuat member", { cause: error });
   const m = data as unknown as Member | null;
   if (!m || !canViewMember(staff)) notFound();
-  // Reset PIN hanya untuk outlet pengundang (atau superadmin).
-  const own = canManageMember(staff, m.invited_outlet_id);
+  // Reset PIN: outlet pengundang, outlet yang memberi paket aktif, atau superadmin.
+  const own = canResetPin(staff, m.invited_outlet_id, m.assignments.filter((a) => a.status === "active").map((a) => a.assigned_outlet_id));
 
   const st = memberStatus(m);
   const { data: guard } = await adminClient().from("login_guards").select("locked_until, hard_locked_at")

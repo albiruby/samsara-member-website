@@ -15,7 +15,7 @@ export function ShiftLogin({ people }: { people: Person[] }) {
     return (
       <div className="flex flex-col gap-4">
         <h2 className="section-title">Siapa yang bertugas?</h2>
-        {people.length === 0 && <p className="lead">Belum ada akun tim dengan PIN kasir di outlet ini. Minta superadmin mengaturnya di menu Tim.</p>}
+        {people.length === 0 && <p className="lead">Belum ada akun tim dengan PIN kasir di outlet ini. Minta admin outlet atau superadmin mengaturnya di menu Tim.</p>}
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {people.map((p) => (
             <li key={p.id}>

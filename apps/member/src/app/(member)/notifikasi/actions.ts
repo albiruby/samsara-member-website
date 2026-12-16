@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireMember } from "@/lib/member";
+import { isSafeInternalPath } from "@/lib/safe-path";
 import { adminClient } from "@/lib/supabase/admin";
 
 // Buka satu notifikasi: tandai dibaca lalu menuju halamannya (kalau ada).
@@ -14,9 +15,8 @@ export async function openNotification(form: FormData) {
     .eq("id", id).eq("member_id", m.id).is("read_at", null).select("link_path").maybeSingle();
   const link = data?.link_path ?? "";
   revalidatePath("/", "layout");
-  // Hanya path internal. Browser membaca "//host" dan "/\host" sebagai alamat
-  // luar, jadi keduanya (dan karakter kontrol) ditolak.
-  if (/^\/(?![/\\])[^\s\x00-\x1f]*$/.test(link)) redirect(link);
+  // Hanya path internal (lihat isSafeInternalPath).
+  if (isSafeInternalPath(link)) redirect(link);
 }
 
 export async function readAll() {

@@ -150,7 +150,7 @@ const shortDate = (d: string) =>
 export async function memberView(memberId: string, outletId: string): Promise<MemberView | null> {
   const db = adminClient();
   const now = wibNow();
-  const [{ data: m }, { data: rows }, { data: holiday }] = await Promise.all([
+  const [{ data: m, error: memberError }, { data: rows, error: rowsError }, { data: holiday }] = await Promise.all([
     db.from("members").select("id, name, phone, joined_at, photo_path, account_status, membership_valid_until").eq("id", memberId).maybeSingle(),
     db.from("assignments").select(`id, status, start_date, end_date, packages!inner(name),
       package_versions(version_no, outlet_ids, benefit_blocks(id, type, params, sort_order,
@@ -158,6 +158,8 @@ export async function memberView(memberId: string, outletId: string): Promise<Me
       .eq("member_id", memberId).in("status", ["active", "scheduled"]).order("start_date"),
     db.from("public_holidays").select("name").eq("holiday_date", now.date).maybeSingle(),
   ]);
+  // Gagal baca database jangan sampai tampil sebagai "tidak ada paket" di layar kasir.
+  if (memberError || rowsError) throw new Error("Gagal memuat member", { cause: memberError ?? rowsError });
   if (!m) return null;
   const list = (rows ?? []) as unknown as Row[];
 
@@ -166,10 +168,12 @@ export async function memberView(memberId: string, outletId: string): Promise<Me
     : { data: [] as { id: string; name: string; city: string | null }[] };
   const outletName = new Map((outletRows ?? []).map((o) => [o.id, o.city ? `${o.name} ${o.city}` : o.name]));
 
-  const { data: used } = list.length
+  const { data: used, error: usedError } = list.length
     ? await db.from("usage_logs").select("assignment_id, block_id, local_date")
       .in("assignment_id", list.map((r) => r.id)).eq("kind", "claim").eq("result", "success").is("cancelled_at", null)
-    : { data: [] as { assignment_id: string; block_id: string; local_date: string }[] };
+    : { data: [] as { assignment_id: string; block_id: string; local_date: string }[], error: null };
+  // Tanpa riwayat klaim, sisa kuota akan tampil utuh padahal belum tentu.
+  if (usedError) throw new Error("Gagal memuat pemakaian", { cause: usedError });
 
   // Menu yang paling sering diklaim di outlet ini (30 hari) tampil lebih dulu di layar kasir.
   const menuIds = [...new Set(list.flatMap((r) => r.package_versions.benefit_blocks.flatMap((b) =>

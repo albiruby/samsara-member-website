@@ -6,8 +6,9 @@ import type { FormResult } from "@/components/action-form";
 import { wibToday } from "@/lib/dates";
 import { issuePinReset } from "@/lib/invites";
 import { notifyMember } from "@/lib/notify";
+import { canResetPin } from "@/lib/member-access";
 import { formatPhone, normalizePhone } from "@/lib/phone";
-import { audit, canManageOutlet, requireStaff } from "@/lib/staff";
+import { audit, requireStaff } from "@/lib/staff";
 import { adminClient } from "@/lib/supabase/admin";
 
 type Target = {
@@ -23,11 +24,15 @@ async function load(id: string): Promise<Target | null> {
   return (data as Target | null) ?? null;
 }
 
-// Admin outlet & superadmin: link reset PIN setelah identitas member dipastikan.
+// Admin outlet pengundang, admin outlet dengan paket aktif member, & superadmin:
+// link reset PIN setelah identitas member dipastikan.
 export async function pinResetLink(_: FormResult, form: FormData): Promise<FormResult> {
   const staff = await requireStaff();
   const m = await load(String(form.get("id") ?? ""));
-  if (!m || !canManageOutlet(staff, m.invited_outlet_id)) return { error: "Member tidak ditemukan." };
+  if (!m) return { error: "Member tidak ditemukan." };
+  const { data: active } = await adminClient().from("assignments").select("assigned_outlet_id")
+    .eq("member_id", m.id).eq("status", "active");
+  if (!canResetPin(staff, m.invited_outlet_id, (active ?? []).map((a) => a.assigned_outlet_id))) return { error: "Member tidak ditemukan." };
   if (!m.auth_user_id) return { error: "Member belum aktivasi. Buat undangan baru saja." };
   if (m.account_status !== "active") return { error: "Member diblokir. Aktifkan dulu." };
   if (form.get("verified") !== "on") return { error: "Centang konfirmasi bahwa identitas member sudah dicek." };

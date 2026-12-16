@@ -11,6 +11,8 @@ export const REJECT_MESSAGE: Record<string, string> = {
   OUTLET_NOT_COVERED: "Paket ini tidak berlaku di outlet ini.",
   NOT_STARTED: "Paket belum mulai berlaku.",
   EXPIRED: "Masa paket sudah habis.",
+  CANCELLED: "Paket ini sudah dibatalkan.",
+  ENDED: "Paket ini sudah diakhiri admin.",
   MENU_NOT_INCLUDED: "Menu ini tidak termasuk paket.",
   NOT_ALLOWED_DAY: "Paket tidak bisa diklaim hari ini.",
   HOLIDAY: "Paket tidak berlaku di hari libur nasional.",

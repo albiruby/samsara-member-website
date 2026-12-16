@@ -1,4 +1,6 @@
 -- DATA CONTOH untuk development. JANGAN dijalankan di production.
+-- Sengaja di luar supabase/migrations supaya tidak ikut terpasang saat migrasi.
+-- Jalankan manual hanya di database lokal/uji.
 DO $$
 DECLARE
   o_sbg uuid; s_sup uuid; s_adm uuid;

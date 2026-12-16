@@ -51,6 +51,12 @@ export async function lookupCodeAs(actor: Actor, outletId: string, phoneInput: s
   return finish(actor, await verifyCode(phone, code), outletId);
 }
 
+// Setelah klaim/kunjungan, hasilnya tetap ditampilkan walau tampilan member gagal dimuat ulang,
+// supaya kasir tidak mengulang klaim yang sebenarnya sudah tercatat.
+async function viewAfter(memberId: string, outletId: string) {
+  try { return await memberView(memberId, outletId); } catch (e) { console.error("muat ulang member gagal", e); return null; }
+}
+
 export const EXPIRED: ClaimResult = { ok: false, code: null, title: "Sesi scan habis", detail: "Scan ulang QR member.", view: null, time: "" };
 
 export async function claimAs(actor: Actor, session: string, assignmentId: string, blockId: string, menuId: string): Promise<ClaimResult> {
@@ -62,12 +68,12 @@ export async function claimAs(actor: Actor, session: string, assignmentId: strin
   const { data, error } = await db.rpc("claim_benefit", {
     p_member: s.m, p_assignment: assignmentId, p_block: blockId, p_menu: menuId, p_outlet: s.o, p_staff: staff.id,
   });
-  if (error) { console.error("klaim gagal", error); return { ok: false, code: null, title: "Klaim belum tercatat", detail: "Coba lagi.", view: await memberView(s.m, s.o), time: time() }; }
+  if (error) { console.error("klaim gagal", error); return { ok: false, code: null, title: "Klaim belum tercatat", detail: "Coba lagi.", view: await viewAfter(s.m, s.o), time: time() }; }
 
   const r = data as { ok: boolean; code: string | null; log_id: string; today: number; total: number };
   await tagDevice(actor, r.log_id);
   const { data: menu } = await db.from("menu_items").select("name").eq("id", menuId).maybeSingle();
-  const view = await memberView(s.m, s.o);
+  const view = await viewAfter(s.m, s.o);
   const block = view?.packages.flatMap((p) => p.blocks).find((b) => b.id === blockId);
   const quota = block?.type === "claim_quota"
     ? `Hari ini ${r.today}/${block.maxPerDay}${block.maxTotal !== null ? ` · total ${r.total}/${block.maxTotal}` : ""}`
@@ -82,13 +88,13 @@ export async function visitAs(actor: Actor, session: string, assignmentId: strin
 
   const digits = String(amountInput).replace(/\D/g, "");
   const amount = digits ? Number(digits) : null;
-  if (amount !== null && amount > 1_000_000_000) return { ok: false, code: null, title: "Nominal terlalu besar", detail: null, view: await memberView(s.m, s.o), time: time() };
+  if (amount !== null && amount > 1_000_000_000) return { ok: false, code: null, title: "Nominal terlalu besar", detail: null, view: await viewAfter(s.m, s.o), time: time() };
 
   const { data: logId, error } = await adminClient().rpc("record_visit", {
     p_member: s.m, p_assignment: assignmentId, p_outlet: s.o, p_staff: staff.id,
     p_receipt: String(receipt).trim().slice(0, 40), p_amount: amount,
   });
-  const view = await memberView(s.m, s.o);
+  const view = await viewAfter(s.m, s.o);
   if (error) {
     const msg = error.message.startsWith("CLAIM: ") ? error.message.slice(7) : "Kunjungan belum tercatat. Coba lagi.";
     if (!error.message.startsWith("CLAIM: ")) console.error("kunjungan gagal", error);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canManageMember, canSeePayment, canViewMember } from "./member-access";
+import { canManageMember, canResetPin, canSeePayment, canViewMember } from "./member-access";
 
 const A = "11111111-1111-1111-1111-111111111111";
 const B = "22222222-2222-2222-2222-222222222222";
@@ -20,6 +20,15 @@ describe("akses member", () => {
     expect(canManageMember(adminA, A)).toBe(true);
     expect(canManageMember(adminA, B)).toBe(false);
     expect(canManageMember(staffA, A)).toBe(false);
+  });
+
+  it("reset PIN: outlet pengundang, outlet dengan paket aktif, atau superadmin", () => {
+    expect(canResetPin(adminA, A, [])).toBe(true);
+    expect(canResetPin(adminA, B, [A])).toBe(true);
+    expect(canResetPin(adminA, B, [B, null])).toBe(false);
+    expect(canResetPin(superadmin, B, [])).toBe(true);
+    expect(canResetPin(staffA, B, [A])).toBe(false);
+    expect(canResetPin({ role: "admin", outlet_id: null }, B, [null])).toBe(false);
   });
 
   it("rincian pembayaran hanya untuk outlet yang meng-assign", () => {

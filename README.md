@@ -21,8 +21,9 @@ node --env-file=.env.local scripts/dev-invite.mjs 081234560001 "Rina Wulandari"
 Buka link yang dicetak, ketik nomor HP yang sama, buat PIN. Login berikutnya di `/masuk`.
 
 ## Database
-Migrasi ada di `supabase/migrations/`. Data contoh development: outlet, Superadmin/Ayu/Dimas/Sari,
-paket Platinum, Gold, Silver, Work Booster.
+Migrasi ada di `supabase/migrations/`. Data contoh development (outlet, Superadmin/Ayu/Dimas/Sari,
+paket Platinum, Gold, Silver, Work Booster) ada terpisah di `supabase/seed/dev_seed.sql`, hanya untuk
+database lokal atau uji, jangan dijalankan di production.
 
 ## Catatan login
 Supabase Auth phone login mewajibkan provider SMS, jadi akun member memakai email internal

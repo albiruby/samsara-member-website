@@ -46,7 +46,10 @@ self.addEventListener("push", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const url = new URL((event.notification.data && event.notification.data.url) || "/notifikasi", self.location.origin).href;
+  // Hanya buka halaman di aplikasi ini; alamat luar (mis. "//host") diganti inbox.
+  let url = new URL((event.notification.data && event.notification.data.url) || "/notifikasi", self.location.origin);
+  if (url.origin !== self.location.origin) url = new URL("/notifikasi", self.location.origin);
+  url = url.href;
   event.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((wins) => {
     const open = wins.find((w) => w.url.startsWith(self.location.origin));
     if (open) return open.focus().then(() => open.navigate(url));

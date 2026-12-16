@@ -7,7 +7,7 @@ const supabaseWs = supabase.replace(/^https:/, "wss:");
 
 // Baseline header keamanan. CSP masih Report-Only karena Next menyisipkan
 // skrip inline saat hydration; laporan pelanggaran dibaca dulu sebelum
-// kebijakan ini ditegakkan.
+// kebijakan ini ditegakkan. Laporan masuk ke log server lewat /api/csp-report.
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
@@ -27,8 +27,12 @@ const securityHeaders = [
       "base-uri 'self'",
       "form-action 'self'",
       "object-src 'none'",
+      // Laporan pelanggaran dikirim ke /api/csp-report (report-to untuk browser baru, report-uri untuk lama).
+      "report-uri /api/csp-report",
+      "report-to csp",
     ].join("; "),
   },
+  { key: "Reporting-Endpoints", value: 'csp="/api/csp-report"' },
 ];
 
 const nextConfig: NextConfig = {
