@@ -25,7 +25,7 @@ export async function staffLogin(_: StaffLoginState, form: FormData): Promise<St
   // Hanya akun tim aktif yang sudah diaktivasi yang boleh mencoba.
   const { data: staff } = await adminClient()
     .from("staff_accounts")
-    .select("id, mfa_required, auth_user_id")
+    .select("id, auth_user_id")
     .eq("email", email)
     .eq("status", "active")
     .not("auth_user_id", "is", null)
@@ -40,7 +40,7 @@ export async function staffLogin(_: StaffLoginState, form: FormData): Promise<St
   }
 
   const result = await recordAttempt("staff", email, ok);
-  if (ok) redirect(staff!.mfa_required ? "/admin/2fa" : "/admin");
+  if (ok) redirect("/admin");
   if ("locked" in result && result.locked) return { error: lockedMsg(result.hard, result.minutes), email };
   return { error: `${WRONG} Sisa ${"left" in result ? result.left : 0} percobaan sebelum dikunci.`, email };
 }

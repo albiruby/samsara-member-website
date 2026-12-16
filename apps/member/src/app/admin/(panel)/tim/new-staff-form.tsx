@@ -10,7 +10,7 @@ type Outlet = { id: string; label: string };
 const ROLE_HINT: Record<string, string> = {
   staff: "Kasir/staff outlet. Masuk di perangkat kasir dengan memilih nama + PIN 6 angka. Tidak bisa membuka halaman admin.",
   admin: "Admin outlet: undang member, assign paket, scan, batalkan klaim 15 menit. Login dengan email + password.",
-  superadmin: "Akses semua outlet dan pengaturan. Wajib 2FA saat login.",
+  superadmin: "Akses semua outlet dan pengaturan.",
 };
 
 const ROLES: [string, string][] = [["staff", "Staff kasir"], ["admin", "Admin outlet"], ["superadmin", "Superadmin"]];
@@ -48,15 +48,6 @@ export function NewStaffForm({ outlets, staffOnly = false }: { outlets: Outlet[]
           <label className="field">
             <span className="text-[15px] font-medium">Email kerja</span>
             <input name="email" type="email" className="field-input" defaultValue={v.email} autoComplete="off" />
-          </label>
-        )}
-        {role === "admin" && (
-          <label className="flex items-start gap-3 text-[15px] leading-snug">
-            <input type="checkbox" name="mfa" defaultChecked className="mt-1 size-5 shrink-0" />
-            <span>
-              Wajib 2FA saat login
-              <span className="block text-sm text-on-surface-variant">Sambungkan aplikasi authenticator saat aktivasi. Bisa dimatikan nanti lewat halaman akun.</span>
-            </span>
           </label>
         )}
         <label className="field">

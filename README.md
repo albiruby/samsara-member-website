@@ -36,14 +36,13 @@ Penguncian PIN (5 salah -> 15 menit, 5 lagi -> sampai reset) ada di tabel `login
 Daftarnya ada di `src/components/ambience.tsx`.
 
 ## Halaman admin (/admin)
-- Admin outlet & superadmin masuk di `/admin/masuk` dengan email + password. Superadmin wajib 2FA (aplikasi authenticator).
+- Admin outlet & superadmin masuk di `/admin/masuk` dengan email + password. Tidak ada verifikasi dua langkah.
 - Akun tim diaktifkan lewat link sekali pakai (72 jam). Sementara dibuat dengan script, sebelum ada layar kelola tim:
   ```
   cd apps/member
   node --env-file=.env.local scripts/dev-staff-setup.mjs "Superadmin Dev" superadmin@samsara.test
   node --env-file=.env.local scripts/dev-staff-setup.mjs Ayu ayu@samsara.test
   ```
-- Kode 2FA superadmin uji: `node --env-file=.env.local scripts/dev-totp.mjs` (membaca `DEV_SUPERADMIN_TOTP_SECRET`).
 - Fitur: daftar member (admin outlet hanya outletnya), undang member (QR + salin link), undangan ulang.
 
 ## Akun uji member (development)
@@ -52,8 +51,7 @@ Isi `DEV_MEMBER_PHONE` dan `DEV_MEMBER_PIN` di `apps/member/.env.local` dengan m
 **Isi akun uji** yang mengisi form otomatis. Tombol dan nilainya tidak pernah ada di build production.
 
 Hal yang sama di `/admin/masuk`: tombol **Superadmin uji** (`DEV_SUPERADMIN_EMAIL`/`DEV_SUPERADMIN_PASSWORD`) dan
-**Admin outlet uji** (`DEV_ADMIN_EMAIL`/`DEV_ADMIN_PASSWORD`). Di `/admin/2fa`, tombol **Isi kode uji** membuat kode
-dari `DEV_SUPERADMIN_TOTP_SECRET`, hanya untuk akun superadmin uji.
+**Admin outlet uji** (`DEV_ADMIN_EMAIL`/`DEV_ADMIN_PASSWORD`).
 
 ## Paket, menu, assign, pembayaran
 - `/admin/menu`: master menu per outlet (admin outlet hanya outletnya). Menu tidak dihapus, hanya dinonaktifkan.

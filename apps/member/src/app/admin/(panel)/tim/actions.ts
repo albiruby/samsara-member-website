@@ -17,12 +17,12 @@ export type TeamState = { error?: string; ok?: number; message?: string; link?: 
 const ROLES: StaffRole[] = ["superadmin", "admin", "staff"];
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
-type Target = { id: string; name: string; role: StaffRole; email: string | null; auth_user_id: string | null; status: string; outlet_id: string | null; mfa_required: boolean };
+type Target = { id: string; name: string; role: StaffRole; email: string | null; auth_user_id: string | null; status: string; outlet_id: string | null };
 
 async function loadTarget(id: string): Promise<Target | null> {
   if (!/^[0-9a-f-]{36}$/.test(id)) return null;
   const { data } = await adminClient().from("staff_accounts")
-    .select("id, name, role, email, auth_user_id, status, outlet_id, mfa_required").eq("id", id).maybeSingle();
+    .select("id, name, role, email, auth_user_id, status, outlet_id").eq("id", id).maybeSingle();
   return (data as Target | null) ?? null;
 }
 
@@ -61,9 +61,8 @@ export async function createStaff(_: TeamState, form: FormData): Promise<TeamSta
 
   const { data: created, error } = await db.from("staff_accounts").insert({
     name, role, outlet_id: outletId, email: role === "staff" ? null : email, phone,
-    // 2FA wajib untuk superadmin (constraint DB) dan aktif secara bawaan untuk
-    // admin outlet. Staff kasir tidak login web, jadi tidak relevan.
-    mfa_required: role === "superadmin" ? true : role === "admin" ? form.get("mfa") === "on" : false,
+    // Kolom lama; constraint DB masih meminta true untuk superadmin. Aplikasi tidak memakainya.
+    mfa_required: role === "superadmin",
     created_by: actor.id,
     switch_pin_hash: pin ? hashStaffPin(pin) : null,
   }).select("id, name").single();
@@ -136,51 +135,6 @@ export async function staffLink(_: TeamState, form: FormData): Promise<TeamState
   return { ok: Date.now(), link: await issueStaffLink(actor, t, t.auth_user_id ? "password_reset" : "setup") };
 }
 
-// Kebijakan 2FA per akun. Superadmin selalu wajib (constraint DB); staff kasir
-// tidak login lewat web. Mematikan kebijakan tidak menghapus faktor yang sudah
-// terpasang, supaya tidak perlu enroll ulang saat dinyalakan lagi.
-export async function setStaffMfa(_: TeamState, form: FormData): Promise<TeamState> {
-  const actor = await requireStaff(["superadmin"]);
-  const t = await loadTarget(String(form.get("id") ?? ""));
-  if (!t) return { error: "Akun tidak ditemukan." };
-  if (t.role === "staff") return { error: "Staff kasir tidak login lewat web." };
-  const value = form.get("mfa") === "on";
-  if (t.role === "superadmin" && !value) return { error: "2FA superadmin wajib dan tidak bisa dimatikan." };
-  const { error } = await adminClient().from("staff_accounts").update({ mfa_required: value }).eq("id", t.id);
-  if (error) {
-    if (error.code === "23514") return { error: "2FA superadmin wajib dan tidak bisa dimatikan." };
-    console.error("ubah kebijakan 2FA gagal", error);
-    return { error: "Kebijakan 2FA belum tersimpan. Coba lagi." };
-  }
-  await audit(actor, "staff.mfa_policy", "staff_accounts", t.id, { from: t.mfa_required, to: value });
-  revalidatePath(`/admin/tim/${t.id}`);
-  return {
-    ok: Date.now(),
-    message: value
-      ? "2FA diwajibkan. Pemilik akun menyambungkan authenticator saat login berikutnya."
-      : "2FA tidak lagi diwajibkan. Faktor yang sudah terpasang tetap tersimpan.",
-  };
-}
-
-// Reset 2FA: authenticator lama dihapus, pemilik akun menyambungkan ulang saat login berikutnya.
-export async function resetMfa(_: TeamState, form: FormData): Promise<TeamState> {
-  const actor = await requireStaff(["superadmin"]);
-  const t = await loadTarget(String(form.get("id") ?? ""));
-  if (!t?.auth_user_id) return { error: "Akun ini belum aktivasi." };
-  if (t.id === actor.id) return { error: "Reset 2FA akun sendiri harus dilakukan superadmin lain." };
-  const db = adminClient();
-  const { data, error } = await db.auth.admin.mfa.listFactors({ userId: t.auth_user_id });
-  if (error) { console.error("listFactors gagal", error); return { error: "2FA belum bisa direset. Coba lagi." }; }
-  for (const f of data?.factors ?? []) await db.auth.admin.mfa.deleteFactor({ id: f.id, userId: t.auth_user_id });
-  // Kode pemulihan lama ikut dibuang: setelah pemilik akun memasang faktor
-  // baru, kode dari set lama tidak boleh masih bisa mematikan faktor itu.
-  await db.from("staff_recovery_codes").delete().eq("staff_id", t.id);
-  await db.rpc("revoke_auth_sessions", { p_user: t.auth_user_id });
-  if (t.email) await clearGuard("totp", t.email);
-  await audit(actor, "staff.mfa_reset", "staff_accounts", t.id);
-  return { ok: Date.now(), message: "2FA direset. Saat login berikutnya, pemilik akun menyambungkan authenticator baru." };
-}
-
 // PIN ganti pengguna di perangkat kasir. Dibuat bersama pemilik akun.
 export async function setSwitchPin(_: TeamState, form: FormData): Promise<TeamState> {
   const actor = await requireStaff();
@@ -202,7 +156,6 @@ export async function unlockStaff(_: TeamState, form: FormData): Promise<TeamSta
   const t = await loadTarget(String(form.get("id") ?? ""));
   if (!t || !canManage(actor, t)) return { error: "Akun tidak ditemukan." };
   if (t.email) await clearGuard("staff", t.email);
-  if (t.email) await clearGuard("totp", t.email);
   await clearGuard("staff", `pin:${t.id}`);
   await audit(actor, "staff.unlock", "staff_accounts", t.id);
   return { ok: Date.now(), message: "Kunci login dibuka." };

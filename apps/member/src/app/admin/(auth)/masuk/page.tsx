@@ -24,7 +24,7 @@ export default async function AdminMasukPage() {
     <AuthShell photo={PHOTOS.lounge} portal="Admin portal">
       <header className="flex flex-col gap-3">
         <h1 className="page-title">Masuk admin</h1>
-        <p className="lead">Untuk admin outlet dan superadmin. Superadmin juga diminta kode dari aplikasi authenticator.</p>
+        <p className="lead">Untuk admin outlet dan superadmin.</p>
       </header>
       <StaffLoginForm dev={dev.length ? dev : undefined} />
       <p className="text-center text-[13px] leading-relaxed text-on-surface-variant">

@@ -12,7 +12,6 @@ export type Staff = {
   email: string | null;
   role: StaffRole;
   outlet_id: string | null;
-  mfa_required: boolean;
   outlets: { name: string; city: string | null } | null;
 };
 
@@ -31,7 +30,7 @@ export const currentStaff = cache(async () => {
 
   const { data: staff } = await adminClient()
     .from("staff_accounts")
-    .select("id, name, email, role, outlet_id, mfa_required, outlets(name, city)")
+    .select("id, name, email, role, outlet_id, outlets(name, city)")
     .eq("auth_user_id", user.id)
     .eq("status", "active")
     .maybeSingle();
@@ -40,15 +39,10 @@ export const currentStaff = cache(async () => {
 
 // Penjaga setiap halaman dan server action /admin.
 // - belum login / bukan akun tim -> /admin/masuk
-// - superadmin tanpa 2FA terverifikasi di sesi ini -> /admin/2fa
 // - peran tidak diizinkan -> /admin
 export async function requireStaff(roles: StaffRole[] = ["superadmin", "admin"]): Promise<Staff> {
-  const { supabase, staff } = await currentStaff();
+  const { staff } = await currentStaff();
   if (!staff) redirect("/admin/masuk");
-  if (staff.mfa_required) {
-    const { data } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-    if (data?.currentLevel !== "aal2") redirect("/admin/2fa");
-  }
   if (!roles.includes(staff.role)) redirect("/admin");
   return staff;
 }

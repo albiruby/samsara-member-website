@@ -52,7 +52,7 @@ export const currentShift = cache(async (): Promise<{ device: Device; shift: Shi
   if (!device) return null;
   const db = adminClient();
   const { data } = await db.from("device_shifts")
-    .select("id, started_at, staff_accounts(id, name, email, role, outlet_id, mfa_required, status, outlets(name, city))")
+    .select("id, started_at, staff_accounts(id, name, email, role, outlet_id, status, outlets(name, city))")
     .eq("device_id", device.id).is("ended_at", null).maybeSingle();
   if (!data) return { device, shift: null };
   const staff = data.staff_accounts as unknown as (Staff & { status: string }) | null;

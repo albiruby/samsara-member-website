@@ -8,7 +8,7 @@ import { adminClient } from "@/lib/supabase/admin";
 const MAX_FAILS = 5;
 export const SOFT_LOCK_MINUTES = 15;
 
-type Kind = "member" | "staff" | "totp";
+type Kind = "member" | "staff";
 export type GuardStatus = { locked: false } | { locked: true; hard: boolean; minutes: number };
 
 export async function guardStatus(kind: Kind, identifier: string): Promise<GuardStatus> {

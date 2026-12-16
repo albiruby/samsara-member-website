@@ -18,7 +18,7 @@ function passwordProblem(pw: string, repeat: string, email: string): string | nu
 }
 
 type TokenRow = { id: string; staff_id: string; purpose: "setup" | "password_reset";
-  staff_accounts: { email: string | null; mfa_required: boolean; auth_user_id: string | null; status: string } };
+  staff_accounts: { email: string | null; auth_user_id: string | null; status: string } };
 
 // Pemilik akun membuat password sendiri (aktivasi) atau password baru (reset).
 // Token habis di sini, bukan saat link dibuka.
@@ -29,7 +29,7 @@ export async function activateStaff(_: SetupState, form: FormData): Promise<Setu
 
   const { data } = await db
     .from("staff_tokens")
-    .select("id, staff_id, purpose, staff_accounts!staff_tokens_staff_id_fkey!inner(email, role, mfa_required, auth_user_id, status)")
+    .select("id, staff_id, purpose, staff_accounts!staff_tokens_staff_id_fkey!inner(email, role, auth_user_id, status)")
     .eq("token_hash", hashToken(token))
     .in("purpose", ["setup", "password_reset"])
     .is("used_at", null)
@@ -88,5 +88,5 @@ export async function activateStaff(_: SetupState, form: FormData): Promise<Setu
 
   const supabase = await sessionClient();
   await supabase.auth.signInWithPassword({ email, password });
-  redirect(acc.mfa_required ? "/admin/2fa" : "/admin");
+  redirect("/admin");
 }
