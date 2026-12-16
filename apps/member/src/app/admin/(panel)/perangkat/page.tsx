@@ -20,7 +20,7 @@ const fmt = (iso: string) =>
   new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" }).format(new Date(iso));
 
 export default async function PerangkatPage() {
-  const staff = await requireStaff();
+  const staff = await requireStaff(["superadmin"]);
   const outlets = (await manageableOutlets(staff)).filter((o) => o.status === "active");
   const here = await currentDevice();
   const { data } = await adminClient().from("outlet_devices")

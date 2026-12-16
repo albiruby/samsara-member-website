@@ -14,7 +14,14 @@ let actor: { id: string; role: string; outlet_id: string | null };
 const inserts: Record<string, unknown>[] = [];
 const updates: Record<string, unknown>[] = [];
 
-vi.mock("@/lib/staff", () => ({ requireStaff: async () => actor, audit: async () => {} }));
+// Sama dengan requireStaff asli: peran di luar daftar ditolak (di aplikasi berupa redirect).
+vi.mock("@/lib/staff", () => ({
+  requireStaff: async (roles: string[] = ["superadmin", "admin"]) => {
+    if (!roles.includes(actor.role)) throw new Error("DITOLAK");
+    return actor;
+  },
+  audit: async () => {},
+}));
 vi.mock("@/lib/guard", () => ({ clearGuard: async () => {} }));
 vi.mock("@/lib/staff-links", () => ({ issueStaffLink: async () => null }));
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
@@ -41,10 +48,9 @@ const pin = { pin: "482913", pin2: "482913" };
 beforeEach(() => { inserts.length = 0; updates.length = 0; actor = { id: "a", role: "admin", outlet_id: GROVE }; });
 
 describe("admin outlet mengurus staff kasir", () => {
-  it("menambah staff selalu ke outletnya sendiri, walau form diubah", async () => {
-    const r = await createStaff({}, form({ name: "Budi", role: "admin", outlet: SAMSARA, email: "x@y.id", ...pin }));
-    expect(r.error).toBeUndefined();
-    expect(inserts[0]).toMatchObject({ role: "staff", outlet_id: GROVE, email: null });
+  it("tidak bisa membuat akun baru (brief: akun admin/staff milik superadmin)", async () => {
+    await expect(createStaff({}, form({ name: "Budi", role: "staff", outlet: GROVE, ...pin }))).rejects.toThrow("DITOLAK");
+    expect(inserts).toHaveLength(0);
   });
 
   it("boleh ganti PIN dan buka kunci staff di outletnya", async () => {

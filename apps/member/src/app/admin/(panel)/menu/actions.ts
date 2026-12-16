@@ -24,9 +24,9 @@ function read(form: FormData) {
 
 const duplicate = (e: { code?: string } | null) => e?.code === "23505";
 
-// Tambah menu ke satu outlet. Admin outlet hanya ke outletnya sendiri.
+// Tambah menu ke satu outlet. Hanya superadmin (brief: menu klaim diatur super admin).
 export async function addMenuItem(prev: MenuFormState, form: FormData): Promise<MenuFormState> {
-  const staff = await requireStaff();
+  const staff = await requireStaff(["superadmin"]);
   const outletId = String(form.get("outlet") ?? "");
   const { values, error } = read(form);
   if (error) return { error, values };
@@ -44,7 +44,7 @@ export async function addMenuItem(prev: MenuFormState, form: FormData): Promise<
 }
 
 async function ownedItem(id: string) {
-  const staff = await requireStaff();
+  const staff = await requireStaff(["superadmin"]);
   const { data } = await adminClient().from("menu_items").select("id, outlet_id, name, category, esb_menu_code, is_active").eq("id", id).maybeSingle();
   if (!data || !canManageOutlet(staff, data.outlet_id)) return { staff, item: null };
   return { staff, item: data };

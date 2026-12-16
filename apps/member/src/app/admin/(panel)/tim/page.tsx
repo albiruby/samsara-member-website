@@ -55,7 +55,7 @@ export default async function TimPage({ searchParams }: PageProps<"/admin/tim">)
           <p className="lead max-w-2xl">
             {isSuper
               ? "Satu akun per orang, supaya setiap klaim dan perubahan tercatat atas nama yang melakukannya."
-              : "Staff kasir di outlet kamu. Tambah staff baru, ganti PIN, atau buka PIN yang terkunci tanpa menunggu superadmin."}
+              : "Staff kasir di outlet kamu. Ganti PIN atau buka PIN yang terkunci. Akun baru dibuat oleh superadmin."}
           </p>
         </div>
         {isSuper && <ExportLink name="tim" button label="Unduh CSV" icon={<Icon name="unduh" size={18} />} />}
@@ -110,10 +110,12 @@ export default async function TimPage({ searchParams }: PageProps<"/admin/tim">)
           ))}
         </section>
 
-        <section className="card flex flex-col gap-4 p-5 md:p-6" aria-labelledby="baru">
-          <h2 id="baru" className="section-title">{isSuper ? "Tambah akun" : "Tambah staff kasir"}</h2>
-          <NewStaffForm staffOnly={!isSuper} outlets={(outlets ?? []).map((o) => ({ id: o.id, label: outletLabel(o) }))} />
-        </section>
+        {isSuper && (
+          <section className="card flex flex-col gap-4 p-5 md:p-6" aria-labelledby="baru">
+            <h2 id="baru" className="section-title">Tambah akun</h2>
+            <NewStaffForm staffOnly={false} outlets={(outlets ?? []).map((o) => ({ id: o.id, label: outletLabel(o) }))} />
+          </section>
+        )}
       </div>
     </div>
   );

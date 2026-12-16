@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Menu · Admin Samsara", robots: { in
 export const instant = false;
 
 export default async function MenuPage({ searchParams }: PageProps<"/admin/menu">) {
-  const staff = await requireStaff();
+  const staff = await requireStaff(["superadmin"]);
   const outlets = await manageableOutlets(staff);
   const outlet = pickOutlet(outlets, (await searchParams).outlet);
   if (!outlet) return <p className="lead">Belum ada outlet aktif.</p>;

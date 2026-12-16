@@ -26,8 +26,8 @@ async function loadTarget(id: string): Promise<Target | null> {
   return (data as Target | null) ?? null;
 }
 
-// Superadmin mengurus semua akun. Admin outlet hanya staff kasir di outletnya
-// sendiri (tambah, PIN, buka kunci), supaya outlet tidak menunggu superadmin.
+// Superadmin mengurus semua akun. Admin outlet hanya mengatur PIN dan membuka kunci
+// staff kasir di outletnya sendiri (keputusan pemilik); membuat akun tetap superadmin (brief).
 function canManage(actor: Staff, t: Target) {
   return actor.role === "superadmin" || (t.role === "staff" && !!actor.outlet_id && t.outlet_id === actor.outlet_id);
 }
@@ -35,14 +35,8 @@ function canManage(actor: Staff, t: Target) {
 // Akun baru. Admin & superadmin: email + link aktivasi (password dibuat sendiri).
 // Staff kasir: tanpa email, masuk lewat perangkat kasir dengan PIN 6 angka.
 export async function createStaff(_: TeamState, form: FormData): Promise<TeamState> {
-  const actor = await requireStaff();
+  const actor = await requireStaff(["superadmin"]);
   const values = Object.fromEntries(["name", "role", "outlet", "email", "phone"].map((k) => [k, String(form.get(k) ?? "").trim()]));
-  // Admin outlet hanya boleh menambah staff kasir untuk outletnya sendiri.
-  if (actor.role !== "superadmin") {
-    if (!actor.outlet_id) return { error: "Akun ini tidak terikat ke outlet.", values };
-    values.role = "staff";
-    values.outlet = actor.outlet_id;
-  }
   const name = values.name.replace(/\s+/g, " ");
   const role = values.role as StaffRole;
   const email = values.email.toLowerCase();

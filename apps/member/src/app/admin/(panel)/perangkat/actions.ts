@@ -12,7 +12,7 @@ import { adminClient } from "@/lib/supabase/admin";
 // Daftarkan browser ini sebagai perangkat kasir outlet. Rahasia perangkat
 // hanya ada di cookie browser ini; database menyimpan hash-nya.
 export async function registerDevice(_: FormResult, form: FormData): Promise<FormResult> {
-  const staff = await requireStaff();
+  const staff = await requireStaff(["superadmin"]);
   const outletId = String(form.get("outlet") ?? "");
   const label = String(form.get("label") ?? "").trim().replace(/\s+/g, " ");
   if (!canManageOutlet(staff, outletId)) return { error: "Pilih outlet." };
@@ -33,7 +33,7 @@ export async function registerDevice(_: FormResult, form: FormData): Promise<For
 }
 
 async function loadDevice(id: string) {
-  const staff = await requireStaff();
+  const staff = await requireStaff(["superadmin"]);
   if (!/^[0-9a-f-]{36}$/.test(id)) return null;
   const { data } = await adminClient().from("outlet_devices").select("id, outlet_id").eq("id", id).maybeSingle();
   return data && canManageOutlet(staff, data.outlet_id) ? { staff, device: data } : null;
@@ -62,7 +62,7 @@ export async function endDeviceShift(form: FormData) {
 
 // Lepaskan browser ini dari perangkat kasir (tanpa mencabut di database).
 export async function forgetThisDevice() {
-  await requireStaff();
+  await requireStaff(["superadmin"]);
   await clearDeviceCookie();
   revalidatePath("/admin/perangkat");
 }

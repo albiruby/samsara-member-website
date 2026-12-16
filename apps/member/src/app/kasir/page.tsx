@@ -33,7 +33,7 @@ async function Kasir({ searchParams }: { searchParams: PageProps<"/kasir">["sear
         <p className="label label-accent">Perangkat kasir</p>
         <h1 className="page-title">Perangkat belum terdaftar</h1>
         <p className="lead">
-          Layar kasir hanya bisa dibuka di tablet outlet yang sudah didaftarkan. Minta admin outlet login di perangkat ini,
+          Layar kasir hanya bisa dibuka di tablet outlet yang sudah didaftarkan. Minta superadmin login di perangkat ini,
           buka menu Perangkat, lalu pilih &quot;Daftarkan perangkat ini&quot;.
         </p>
         <Link href="/admin/perangkat" className="btn btn-dark md:!w-auto md:self-start md:px-8">Buka menu Perangkat</Link>
