@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { Avatar } from "@/components/avatar";
-import { rejectMessage } from "@/lib/claims";
+import { dailyLimitMessage, rejectMessage } from "@/lib/claims";
 import type { MemberView, ViewBlock, ViewPackage } from "@/lib/scan";
 import type { ClaimResult, LookupResult } from "@/lib/scan-actions";
 import { Camera } from "./camera";
@@ -70,7 +70,7 @@ export function Scanner({ outletId, outletName, api }: { outletId: string; outle
     return (
       <Verdict ok={result.ok} label={result.unsure ? "Belum pasti" : undefined} title={result.title}
         sub={result.view ? `${result.view.name} · ${result.time} WIB` : result.time}
-        detail={result.ok ? result.detail : result.code ? rejectMessage(result.code) : result.detail}>
+        detail={result.ok || result.code === "DAILY_LIMIT" || !result.code ? result.detail : rejectMessage(result.code)}>
         {result.view && (
           <button type="button" className="btn btn-outline" onClick={() => setScreen({ kind: "member", session, view: result.view! })}>
             Kembali ke {result.view.name.split(" ")[0]}
@@ -324,7 +324,7 @@ function BlockRow({ b, busy, onClaim }: { b: ViewBlock; busy: boolean; onClaim: 
       </div>
       <p className="text-sm text-on-surface-variant">{b.rule}</p>
       {b.blocked ? (
-        <p className="border-l-4 border-error bg-surface-low p-3 text-[15px] font-semibold">{rejectMessage(b.blocked)}</p>
+        <p className="border-l-4 border-error bg-surface-low p-3 text-[15px] font-semibold">{b.blocked === "DAILY_LIMIT" ? dailyLimitMessage(b.lastAt) : rejectMessage(b.blocked)}</p>
       ) : b.menus.length === 0 ? (
         <p className="text-sm text-on-surface-variant">Belum ada menu aktif untuk blok ini di outlet ini.</p>
       ) : (

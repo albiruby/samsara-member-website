@@ -1,3 +1,4 @@
+import { ExportLink } from "@/components/export-link";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SelectableRow, SelectionProvider, SelectionToolbar } from "@/components/selection";
@@ -29,6 +30,7 @@ export default async function MenuPage({ searchParams }: PageProps<"/admin/menu"
       <header className="flex flex-col gap-3">
         <p className="label label-accent">{outletLabel(outlet)}</p>
         <h1 className="page-title">Menu</h1>
+        <ExportLink name="menu" />
         <p className="lead max-w-2xl">Menu yang bisa dipilih di blok kuota klaim (mis. kopi Work Booster). Sementara diisi manual; nanti disinkronkan dari ESB.</p>
       </header>
 

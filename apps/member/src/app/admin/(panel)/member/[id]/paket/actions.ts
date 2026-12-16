@@ -117,11 +117,11 @@ export async function closeAssignment(_: CloseState, form: FormData): Promise<Cl
   const reason = String(form.get("reason") ?? "").trim();
   if (reason.length < 5) return { error: "Tulis alasan (minimal 5 huruf)." };
   const db = adminClient();
-  const { data: a } = await db.from("assignments").select("id, member_id").eq("id", id).maybeSingle();
+  const { data: a } = await db.from("assignments").select("id, member_id, status, start_date, end_date").eq("id", id).maybeSingle();
   if (!a) return { error: "Paket tidak ditemukan." };
   const { data: status, error } = await db.rpc("close_assignment", { p_assignment: id, p_staff: staff.id, p_reason: reason });
   if (error) return { error: error.message.startsWith("ASSIGN: ") ? error.message.slice(8) : "Belum bisa disimpan." };
-  await audit(staff, status === "ended" ? "assignment.end" : "assignment.cancel", "assignment", id, { reason });
+  await audit(staff, status === "ended" ? "assignment.end" : "assignment.cancel", "assignment", id, { status, reason }, { status: a.status, start: a.start_date, end: a.end_date });
   revalidatePath(`/admin/member/${a.member_id}`);
   return {};
 }

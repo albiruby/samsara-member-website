@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { wibToday } from "@/lib/dates";
 import { clearGuard } from "@/lib/guard";
 import { notifyMember } from "@/lib/notify";
 import { normalizePhone } from "@/lib/phone";
@@ -11,21 +12,21 @@ import { authEmailFor, hashToken } from "@/lib/tokens";
 import { adminClient } from "@/lib/supabase/admin";
 import { sessionClient } from "@/lib/supabase/server";
 
-export type InviteState = { step: "phone" | "pin"; phone?: string; typed?: string; error?: string };
+export type InviteState = { step: "phone" | "pin"; phone?: string; typed?: string; error?: string; name?: string; birth?: string };
 
 const MAX_PHONE_TRIES = 5;
 const INVALID = "Link ini sudah tidak berlaku. Minta admin outlet membuat link baru.";
 
 type OpenToken = {
   id: string; member_id: string; purpose: "invite" | "pin_reset"; failed_attempts: number;
-  members: { phone: string; birth_date: string | null; auth_user_id: string | null; account_status: string };
+  members: { name: string; phone: string; birth_date: string | null; auth_user_id: string | null; account_status: string };
 };
 
 // Token yang masih bisa dipakai: belum dipakai, belum dicabut, belum lewat.
 async function openToken(token: string): Promise<OpenToken | null> {
   const { data } = await adminClient()
     .from("member_tokens")
-    .select("id, member_id, purpose, failed_attempts, members!inner(phone, birth_date, auth_user_id, account_status)")
+    .select("id, member_id, purpose, failed_attempts, members!inner(name, phone, birth_date, auth_user_id, account_status)")
     .eq("token_hash", hashToken(token))
     .is("used_at", null)
     .is("revoked_at", null)
@@ -48,7 +49,7 @@ export async function checkPhone(_: InviteState, form: FormData): Promise<Invite
   const row = await openToken(token);
   if (!row) return { step: "phone", error: INVALID };
 
-  if (phone && phone === row.members.phone) return { step: "pin", phone };
+  if (phone && phone === row.members.phone) return { step: "pin", phone, name: row.members.name };
 
   await logAttempt(row.purpose, row.member_id, false);
   const tries = row.failed_attempts + 1;
@@ -66,12 +67,20 @@ export async function activate(_: InviteState, form: FormData): Promise<InviteSt
   const token = String(form.get("token") ?? "");
   const phone = normalizePhone(String(form.get("phone") ?? ""));
   const pin = String(form.get("pin") ?? "");
-  const back = { step: "pin" as const, phone: phone ?? undefined };
+  const name = String(form.get("name") ?? "").trim().replace(/\s+/g, " ");
+  const birth = String(form.get("birth") ?? "");
+  const back = { step: "pin" as const, phone: phone ?? undefined, name, birth };
 
   const row = await openToken(token);
   if (!row || phone !== row.members.phone) return { step: "phone", error: INVALID };
 
-  const problem = pinProblem(pin, String(form.get("pin2") ?? ""), row.members.birth_date);
+  // Undangan baru: member melengkapi nama dan tanggal lahir sebelum membuat PIN.
+  const invite = row.purpose === "invite";
+  if (invite && (name.length < 2 || name.length > 80)) return { ...back, error: "Isi nama lengkap kamu." };
+  if (invite && (!/^\d{4}-\d{2}-\d{2}$/.test(birth) || Number.isNaN(Date.parse(birth)) || birth > wibToday() || birth < "1900-01-01")) {
+    return { ...back, error: "Isi tanggal lahir yang benar." };
+  }
+  const problem = pinProblem(pin, String(form.get("pin2") ?? ""), invite ? birth : row.members.birth_date);
   if (problem) return { ...back, error: problem };
   if (row.purpose === "invite" && form.get("consent") !== "on") return { ...back, error: "Centang persetujuan data pribadi untuk melanjutkan." };
 
@@ -125,6 +134,8 @@ export async function activate(_: InviteState, form: FormData): Promise<InviteSt
   const { data: linked, error: linkError } = await db.from("members").update({
     auth_user_id: created.user.id,
     activated_at: now,
+    name,
+    birth_date: birth,
     pdp_consent_at: now,
     pdp_consent_version: (version?.value as string) ?? null,
   }).eq("id", row.member_id).is("auth_user_id", null).select("id");

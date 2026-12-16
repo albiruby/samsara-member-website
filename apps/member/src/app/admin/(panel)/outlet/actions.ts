@@ -48,9 +48,10 @@ export async function saveOutlet(_: FormResult, form: FormData): Promise<FormRes
       const { count } = await db.from("staff_accounts").select("id", { count: "exact", head: true }).eq("outlet_id", id).eq("status", "active");
       if (count) return { error: `Masih ada ${count} akun tim aktif di outlet ini. Pindahkan atau nonaktifkan dulu.` };
     }
+    const { data: before } = await db.from("outlets").select("code, name, city, address, status, opening_hours, esb_branch_code").eq("id", id).maybeSingle();
     const { error } = await db.from("outlets").update(row).eq("id", id);
     if (error) return { error: error.code === "23505" ? "Kode outlet sudah dipakai." : "Outlet belum tersimpan." };
-    await audit(staff, "outlet.update", "outlets", id, row);
+    await audit(staff, "outlet.update", "outlets", id, row, before);
   } else {
     const { data, error } = await db.from("outlets").insert(row).select("id").single();
     if (error || !data) return { error: error?.code === "23505" ? "Kode outlet sudah dipakai." : "Outlet belum tersimpan." };

@@ -58,8 +58,9 @@ export async function audit(
   entity: string,
   entityId: string | null,
   after: Record<string, unknown> | null = null,
+  before: Record<string, unknown> | null = null,
 ) {
   await adminClient().from("audit_logs").insert({
-    actor_id: actor.id, action, entity, entity_id: entityId, after_data: after,
+    actor_id: actor.id, action, entity, entity_id: entityId, after_data: after, before_data: before,
   });
 }

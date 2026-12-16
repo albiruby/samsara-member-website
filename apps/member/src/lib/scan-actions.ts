@@ -1,4 +1,5 @@
 import "server-only";
+import { dailyLimitMessage } from "@/lib/claims";
 import { normalizePhone } from "@/lib/phone";
 import { memberView, logRejection, readSession, signSession, verifyCode, verifyQr, type MemberView, type Verified } from "@/lib/scan";
 import type { Actor } from "@/lib/actor";
@@ -79,7 +80,8 @@ export async function claimAs(actor: Actor, session: string, assignmentId: strin
   const quota = block?.type === "claim_quota"
     ? `Hari ini ${r.today}/${block.maxPerDay}${block.maxTotal !== null ? ` · total ${r.total}/${block.maxTotal}` : ""}`
     : null;
-  return { ok: r.ok, code: r.code, title: menu?.name ?? "Klaim", detail: quota, view, time: time() };
+  const detail = r.code === "DAILY_LIMIT" && block?.type === "claim_quota" ? dailyLimitMessage(block.lastAt) : quota;
+  return { ok: r.ok, code: r.code, title: menu?.name ?? "Klaim", detail, view, time: time() };
 }
 
 export async function visitAs(actor: Actor, session: string, assignmentId: string, receipt: string, amountInput: string): Promise<ClaimResult> {

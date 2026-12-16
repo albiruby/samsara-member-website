@@ -1,3 +1,4 @@
+import { ExportLink } from "@/components/export-link";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ActionForm } from "@/components/action-form";
@@ -33,6 +34,7 @@ export default async function PerangkatPage() {
     <div className="flex flex-col gap-12">
       <header className="flex flex-col gap-2">
         <h1 className="page-title">Perangkat kasir</h1>
+        <ExportLink name="perangkat" />
         <p className="lead max-w-2xl">
           Tablet di kasir dipakai bergantian: staff memilih namanya dan mengetik PIN 6 angka, sehingga setiap klaim tercatat
           atas nama orang yang bertugas. Layar terkunci sendiri setelah {IDLE_MINUTES} menit tidak disentuh.

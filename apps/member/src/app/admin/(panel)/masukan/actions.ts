@@ -16,7 +16,7 @@ export async function replyFeedback(_: FormResult, form: FormData): Promise<Form
   if (!["new", "in_progress", "resolved"].includes(status)) return { error: "Status tidak dikenal." };
   if (reply.length > 2000) return { error: "Balasan maksimal 2000 huruf." };
   const db = adminClient();
-  const { data: f } = await db.from("feedback").select("id, member_id, reply").eq("id", id).maybeSingle();
+  const { data: f } = await db.from("feedback").select("id, member_id, reply, status").eq("id", id).maybeSingle();
   if (!f) return { error: "Masukan tidak ditemukan." };
   const patch: Record<string, unknown> = { status };
   if (reply && reply !== f.reply) Object.assign(patch, { reply, replied_by: staff.id, replied_at: new Date().toISOString() });
@@ -27,7 +27,7 @@ export async function replyFeedback(_: FormResult, form: FormData): Promise<Form
       source: { type: "feedback", id }, dedupe: `feedback:${id}:${Date.now()}`,
     });
   }
-  await audit(staff, "feedback.reply", "feedback", id, { status, replied: !!patch.reply });
+  await audit(staff, "feedback.reply", "feedback", id, { status, replied: !!patch.reply }, { status: f.status, replied: !!f.reply });
   revalidatePath("/admin/masukan");
   return { ok: Date.now(), message: patch.reply ? "Balasan terkirim ke inbox member." : "Status tersimpan." };
 }

@@ -38,16 +38,18 @@ export async function saveAnnouncement(_: FormResult, form: FormData): Promise<F
 
   const db = adminClient();
   let annId = id;
+  let before: Record<string, unknown> | null = null;
   if (id) {
-    const { data: cur } = await db.from("announcements").select("status").eq("id", id).maybeSingle();
+    const { data: cur } = await db.from("announcements").select("status, title, body, target, send_push, publish_at").eq("id", id).maybeSingle();
     if (!cur || !["draft", "scheduled"].includes(cur.status)) return { error: "Pengumuman yang sudah terbit tidak bisa diubah. Tarik lalu buat baru." };
+    before = cur;
     await db.from("announcements").update(row).eq("id", id);
   } else {
     const { data, error } = await db.from("announcements").insert({ ...row, created_by: staff.id }).select("id").single();
     if (error || !data) { console.error("simpan pengumuman gagal", error); return { error: "Pengumuman belum tersimpan." }; }
     annId = data.id;
   }
-  await audit(staff, id ? "announcement.update" : "announcement.create", "announcements", annId, { title, when });
+  await audit(staff, id ? "announcement.update" : "announcement.create", "announcements", annId, row, before);
 
   let message = when === "schedule" ? "Pengumuman dijadwalkan." : "Draf tersimpan.";
   if (when === "now") {
@@ -75,9 +77,10 @@ export async function withdrawAnnouncement(form: FormData) {
   const id = String(form.get("id") ?? "");
   if (!/^[0-9a-f-]{36}$/.test(id)) return;
   const db = adminClient();
+  const { data: before } = await db.from("announcements").select("status").eq("id", id).maybeSingle();
   await db.from("announcements").update({ status: "withdrawn" }).eq("id", id);
   await db.from("notifications").delete().eq("source_type", "announcement").eq("source_id", id);
-  await audit(staff, "announcement.withdraw", "announcements", id);
+  await audit(staff, "announcement.withdraw", "announcements", id, { status: "withdrawn" }, before);
   revalidatePath("/admin/pengumuman");
 }
 

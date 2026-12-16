@@ -22,6 +22,8 @@ type Att = { member_id: string; kind: string; guests_arrived: number; checked_in
 
 const RESP: Record<string, string> = { going: "Hadir", waitlisted: "Daftar tunggu", not_going: "Tidak hadir" };
 
+const hasStarted = (iso: string) => Date.parse(iso) <= Date.now();
+
 export default async function EventDetailPage({ params }: PageProps<"/admin/event/[id]">) {
   await requireStaff(["superadmin"]);
   const { id } = await params;
@@ -167,7 +169,7 @@ export default async function EventDetailPage({ params }: PageProps<"/admin/even
                 </ol>
               </>
             )}
-            <p className="mt-2 text-sm text-on-surface-variant">Tidak hadir: {stats.notGoing} · belum menjawab: {Math.max(0, (invited ?? 0) - rsvps.length)}</p>
+            <p className="mt-2 text-sm text-on-surface-variant">Tidak hadir: {stats.notGoing} · belum merespons: {Math.max(0, (invited ?? 0) - rsvps.length)} · RSVP tidak datang: {!hasStarted(e.starts_at) ? "-" : going.filter((r) => !attendance.some((a) => a.member_id === r.member_id)).length}</p>
           </div>
           <div className="flex flex-col gap-2">
             <h2 className="section-title">Check-in ({attendance.length})</h2>

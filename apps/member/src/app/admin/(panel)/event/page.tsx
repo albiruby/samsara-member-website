@@ -1,3 +1,4 @@
+import { ExportLink } from "@/components/export-link";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SelectableRow, SelectionProvider, SelectionToolbar } from "@/components/selection";
@@ -52,6 +53,7 @@ export default async function EventPage({ searchParams }: PageProps<"/admin/even
         <div className="flex min-w-0 flex-col gap-2">
           <p className="label label-accent">Acara member</p>
           <h1 className="page-title">Event</h1>
+          <ExportLink name="event" />
           <p className="lead max-w-2xl">
             Buat sebagai draf lalu publikasikan: undangan masuk inbox member target, mereka RSVP di aplikasi, dan staff
             check-in di menu Check-in atau layar kasir.

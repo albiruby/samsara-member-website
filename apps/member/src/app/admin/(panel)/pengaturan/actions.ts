@@ -29,18 +29,25 @@ export async function removeHoliday(form: FormData) {
   revalidatePath("/admin/pengaturan");
 }
 
+// Nilai pengaturan saat ini, untuk catatan audit "sebelum dan sesudah".
+async function settings(keys: string[]) {
+  const { data } = await adminClient().from("app_settings").select("key, value").in("key", keys);
+  return Object.fromEntries((data ?? []).map((r) => [r.key as string, r.value as unknown]));
+}
+
 const TEXT_KEYS = { welcome_message: 500, invite_message: 500 } as const;
 
 // Teks sambutan member baru dan teks pendamping link undangan.
 export async function saveTexts(_: FormResult, form: FormData): Promise<FormResult> {
   const staff = await requireStaff(["superadmin"]);
   const db = adminClient();
+  const before = await settings(Object.keys(TEXT_KEYS));
   for (const [key, max] of Object.entries(TEXT_KEYS)) {
     const value = String(form.get(key) ?? "").trim();
     if (value.length > max) return { error: `Teks terlalu panjang (maks. ${max} huruf).` };
     await db.from("app_settings").upsert({ key, value, updated_by: staff.id, updated_at: new Date().toISOString() });
   }
-  await audit(staff, "settings.texts", "app_settings", null);
+  await audit(staff, "settings.texts", "app_settings", null, await settings(Object.keys(TEXT_KEYS)), before);
   revalidatePath("/admin/pengaturan");
   return { ok: Date.now(), message: "Teks tersimpan." };
 }
@@ -59,8 +66,9 @@ export async function saveNotifTemplates(_: FormResult, form: FormData): Promise
     if (value.length > max) return { error: `Teks terlalu panjang (maks. ${max} huruf).` };
     values.push([key, value]);
   }
+  const before = await settings(Object.keys(TEMPLATE_KEYS));
   for (const [key, value] of values) await db.from("app_settings").upsert({ key, value, updated_by: staff.id, updated_at: now });
-  await audit(staff, "settings.notif_templates", "app_settings", null);
+  await audit(staff, "settings.notif_templates", "app_settings", null, Object.fromEntries(values), before);
   revalidatePath("/admin/pengaturan");
   return { ok: Date.now(), message: "Teks notifikasi tersimpan. Berlaku untuk pengingat berikutnya." };
 }
@@ -75,9 +83,10 @@ export async function savePrivacy(_: FormResult, form: FormData): Promise<FormRe
   const db = adminClient();
   const now = new Date().toISOString();
   const version = form.get("bump") === "on" ? `v-${wibToday()}` : null;
+  const before = await settings(["privacy_policy", "privacy_policy_version"]);
   await db.from("app_settings").upsert({ key: "privacy_policy", value: body, updated_by: staff.id, updated_at: now });
   if (version) await db.from("app_settings").upsert({ key: "privacy_policy_version", value: version, updated_by: staff.id, updated_at: now });
-  await audit(staff, "settings.privacy", "app_settings", null, { version });
+  await audit(staff, "settings.privacy", "app_settings", null, { privacy_policy: body, version }, before);
   revalidatePath("/admin/pengaturan");
   revalidatePath("/privasi");
   return { ok: Date.now(), message: version ? `Kebijakan tersimpan sebagai versi ${version}.` : "Kebijakan tersimpan (versi tidak berubah)." };

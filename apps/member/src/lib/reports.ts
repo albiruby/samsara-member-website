@@ -26,7 +26,7 @@ export const COLUMNS: Record<ReportKind, [string, string][]> = {
   menu: [["outlet", "Outlet"], ["menu", "Menu"], ["claims", "Klaim"]],
   events: [["title", "Event"], ["outlet", "Outlet"], ["starts_at", "Mulai"], ["status", "Status"], ["seat_quota", "Kuota"], ["invited", "Diundang"],
     ["going", "RSVP hadir"], ["going_seats", "Kursi terisi"], ["waitlisted", "Daftar tunggu"], ["not_going", "Tidak hadir"],
-    ["attended", "Datang (RSVP)"], ["walk_in", "Walk-in"], ["guests_arrived", "Tamu datang"], ["feedback", "Mengisi feedback"]],
+    ["attended", "Datang (RSVP)"], ["no_response", "Belum merespons"], ["no_show", "RSVP tidak datang"], ["walk_in", "Walk-in"], ["guests_arrived", "Tamu datang"], ["feedback", "Mengisi feedback"]],
   packages: [["package", "Paket"], ["holders", "Pemegang aktif"], ["ended", "Berakhir di rentang"], ["renewed", "Diperpanjang"], ["renewal_rate", "Perpanjangan"],
     ["eligible", "Paket berlaku"], ["claimers", "Pernah klaim"], ["claim_rate", "Tingkat klaim"], ["claims", "Total klaim"]],
   cancel: [["outlet", "Outlet"], ["staff", "Kasir"], ["recorded", "Klaim & kunjungan"], ["cancelled", "Dibatalkan"], ["rate", "Persen batal"]],
@@ -82,6 +82,14 @@ export async function runReport(kind: ReportKind, r: Range): Promise<Record<stri
     ? await db.rpc("report_events", { p_from: r.from, p_to: r.to })
     : await db.rpc(kind === "daily" ? "report_daily" : "report_menu", { p_from: r.from, p_to: r.to, p_outlet: r.outlet });
   if (error) console.error("laporan gagal", kind, error);
+  if (kind === "events") {
+    return ((data ?? []) as Record<string, number | string>[]).map((x) => ({
+      ...x,
+      no_response: Math.max(0, Number(x.invited) - Number(x.going) - Number(x.waitlisted) - Number(x.not_going)),
+      // Sebelum acara dimulai belum ada yang bisa disebut tidak datang.
+      no_show: Date.parse(String(x.starts_at)) > Date.now() ? "-" : Math.max(0, Number(x.going) - Number(x.attended)),
+    }));
+  }
   return (data ?? []) as Record<string, unknown>[];
 }
 

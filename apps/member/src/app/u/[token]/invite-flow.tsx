@@ -29,15 +29,28 @@ export function InviteFlow({ token, reset = false }: { token: string; reset?: bo
     <form action={pinAction} className="flex flex-col gap-5" noValidate>
       <div className="flex flex-col gap-2">
         <p className="label">Langkah 2 dari 2</p>
-        <h2 className="section-title">{reset ? "PIN baru" : "Buat PIN"}</h2>
+        <h2 className="section-title">{reset ? "PIN baru" : "Lengkapi profil dan buat PIN"}</h2>
         <p className="lead text-[15px]">PIN 6 digit dipakai setiap kali kamu masuk dengan nomor HP.</p>
       </div>
       <input type="hidden" name="token" value={token} />
       <input type="hidden" name="phone" value={phoneState.phone} />
+      {!reset && (
+        <>
+          <label className="field">
+            <span className="label">Nama lengkap</span>
+            <input key={pinState.name ?? phoneState.name} name="name" className="field-input" autoComplete="name" maxLength={80}
+              defaultValue={pinState.name ?? phoneState.name} />
+          </label>
+          <label className="field">
+            <span className="label">Tanggal lahir</span>
+            <input key={pinState.birth} name="birth" type="date" min="1900-01-01" autoComplete="bday" className="field-input" defaultValue={pinState.birth} />
+          </label>
+        </>
+      )}
       <label className="field">
         <span className="label">PIN baru</span>
         <input name="pin" className="field-input field-pin" placeholder="••••••" type="password" inputMode="numeric"
-          autoComplete="new-password" maxLength={6} autoFocus />
+          autoComplete="new-password" maxLength={6} autoFocus={reset} />
       </label>
       <label className="field">
         <span className="label">Ulangi PIN</span>

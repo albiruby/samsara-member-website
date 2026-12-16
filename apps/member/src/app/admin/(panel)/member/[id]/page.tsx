@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { formatPhone } from "@/lib/phone";
-import { canResetPin, canSeePayment, canViewMember } from "@/lib/member-access";
+import { canResetPin, canSeePayment, canViewMember, isOwnMember } from "@/lib/member-access";
 import { requireStaff } from "@/lib/staff";
 import { adminClient } from "@/lib/supabase/admin";
 import { memberStatus, type MemberStatus, type TokenRow } from "../status";
@@ -67,6 +67,9 @@ export default async function MemberDetailPage({ params, searchParams }: PagePro
   // Reset PIN: outlet pengundang, outlet yang memberi paket aktif, atau superadmin.
   const own = canResetPin(staff, m.invited_outlet_id, m.assignments.filter((a) => a.status === "active").map((a) => a.assigned_outlet_id));
 
+  // Tanggal lahir member outlet lain disembunyikan sampai ia punya paket dari outlet ini.
+  const mine = isOwnMember(staff, m.invited_outlet_id, m.assignments.map((a) => a.assigned_outlet_id));
+
   const st = memberStatus(m);
   const { data: guard } = await adminClient().from("login_guards").select("locked_until, hard_locked_at")
     .eq("subject_kind", "member").eq("identifier", m.phone).maybeSingle();
@@ -111,7 +114,7 @@ export default async function MemberDetailPage({ params, searchParams }: PagePro
             ["Outlet", m.outlets ? `${m.outlets.name}${m.outlets.city ? " · " + m.outlets.city : ""}` : "-"],
             ["Diundang oleh", `${m.staff_accounts?.name ?? "-"} · ${fmt(m.joined_at)}`],
             ["Aktivasi", m.activated_at ? fmt(m.activated_at, true) : st.kind === "pending" ? `Undangan berlaku s.d. ${fmt(st.until, true)}` : "Belum"],
-            ["Tanggal lahir", m.birth_date ? fmtDate(m.birth_date) : "-"],
+            ["Tanggal lahir", mine ? (m.birth_date ? fmtDate(m.birth_date) : "-") : "Disembunyikan (member outlet lain)"],
             ["Email", m.email ?? "-"],
             ["Membership", m.membership_valid_until ? `Berlaku s.d. ${fmtDate(m.membership_valid_until)}` : "Tanpa batas"],
             ...(locked ? [["Login", guard?.hard_locked_at ? "Terkunci, perlu reset PIN" : "Terkunci sementara (15 menit)"]] : []),

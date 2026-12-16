@@ -22,7 +22,7 @@ export async function verifyPayment(_: VerifyState, form: FormData): Promise<Ver
     .select("id").maybeSingle();
   if (error) { console.error("verifikasi gagal", error); return { error: "Belum tersimpan. Coba lagi." }; }
   if (!data) return { error: "Pembayaran ini sudah diproses." };
-  await audit(staff, approve ? "payment.verify" : "payment.reject", "payment", id, approve ? null : { reason });
+  await audit(staff, approve ? "payment.verify" : "payment.reject", "payment", id, approve ? { status: "verified" } : { status: "rejected", reason }, { status: "awaiting_verification" });
   revalidatePath("/admin/pembayaran");
   return {};
 }

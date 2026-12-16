@@ -71,9 +71,11 @@ export async function saveEvent(_: FormResult, form: FormData): Promise<FormResu
     ...(image ? { image_path: image.path } : {}),
   };
   let eventId = id;
+  let before: Record<string, unknown> | null = null;
   if (id) {
-    const { data: cur } = await db.from("events").select("status").eq("id", id).maybeSingle();
+    const { data: cur } = await db.from("events").select("status, title, description, outlet_id, starts_at, ends_at, rsvp_deadline, seat_quota, guests_allowed, waitlist_cutoff_hours, target").eq("id", id).maybeSingle();
     if (cur?.status !== "draft") return { error: "Event yang sudah dipublikasikan tidak bisa diubah di sini." };
+    before = cur;
     await db.from("events").update(row).eq("id", id);
   } else {
     const { data, error } = await db.from("events").insert({ ...row, status: "draft", share_slug: newSlug(), created_by: staff.id }).select("id").single();
@@ -84,7 +86,7 @@ export async function saveEvent(_: FormResult, form: FormData): Promise<FormResu
   if (questions.length) {
     await db.from("event_questions").insert(questions.map((q, i) => ({ event_id: eventId, type: q.type, label: q.label, options: q.options, sort_order: i })));
   }
-  await audit(staff, id ? "event.update" : "event.create", "events", eventId, { title });
+  await audit(staff, id ? "event.update" : "event.create", "events", eventId, row, before);
   revalidatePath("/admin/event");
 
   let message = "Draf event tersimpan.";
@@ -127,10 +129,11 @@ export async function setQuota(_: FormResult, form: FormData): Promise<FormResul
   const id = String(form.get("id") ?? "");
   const quota = Number(form.get("seat_quota"));
   if (!Number.isInteger(quota) || quota < 1 || quota > 5000) return { error: "Kuota kursi 1–5000." };
+  const { data: before } = await adminClient().from("events").select("seat_quota").eq("id", id).maybeSingle();
   const { error } = await adminClient().rpc("event_set_quota", { p_event: id, p_quota: quota });
   const msg = eventError(error, "Kuota belum tersimpan.");
   if (msg) return { error: msg };
-  await audit(staff, "event.quota", "events", id, { quota });
+  await audit(staff, "event.quota", "events", id, { seat_quota: quota }, before);
   revalidatePath(`/admin/event/${id}`);
   return { ok: Date.now(), message: "Kuota tersimpan. Daftar tunggu naik otomatis bila kursi bertambah." };
 }
@@ -138,10 +141,11 @@ export async function setQuota(_: FormResult, form: FormData): Promise<FormResul
 export async function cancelEvent(_: FormResult, form: FormData): Promise<FormResult> {
   const staff = await requireStaff(["superadmin"]);
   const id = String(form.get("id") ?? "");
+  const { data: before } = await adminClient().from("events").select("status").eq("id", id).maybeSingle();
   const { error } = await adminClient().rpc("event_cancel", { p_event: id });
   const msg = eventError(error, "Event belum bisa dibatalkan.");
   if (msg) return { error: msg };
-  await audit(staff, "event.cancel", "events", id);
+  await audit(staff, "event.cancel", "events", id, { status: "cancelled" }, before);
   revalidatePath(`/admin/event/${id}`);
   return { ok: Date.now(), message: "Event dibatalkan. Member yang sudah RSVP mendapat kabar di inbox." };
 }

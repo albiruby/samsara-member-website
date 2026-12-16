@@ -61,7 +61,7 @@ export async function updateMenuItem(_: MenuFormState, form: FormData): Promise<
   if (duplicate(dbError)) return { error: `Menu "${values.name}" sudah ada di outlet ini.`, values };
   if (dbError) { console.error("ubah menu gagal", dbError); return { error: "Perubahan belum tersimpan.", values }; }
 
-  await audit(staff, "menu.update", "menu_item", item.id, after);
+  await audit(staff, "menu.update", "menu_item", item.id, after, { name: item.name, category: item.category, esb_menu_code: item.esb_menu_code });
   revalidatePath("/admin/menu");
   return { ok: 1 };
 }
@@ -72,7 +72,7 @@ export async function toggleMenuItem(form: FormData) {
   const { staff, item } = await ownedItem(String(form.get("id") ?? ""));
   if (!item) return;
   await adminClient().from("menu_items").update({ is_active: !item.is_active }).eq("id", item.id);
-  await audit(staff, item.is_active ? "menu.deactivate" : "menu.activate", "menu_item", item.id);
+  await audit(staff, item.is_active ? "menu.deactivate" : "menu.activate", "menu_item", item.id, { is_active: !item.is_active }, { is_active: item.is_active });
   revalidatePath("/admin/menu");
 }
 

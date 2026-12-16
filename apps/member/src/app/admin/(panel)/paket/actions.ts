@@ -167,9 +167,13 @@ export async function saveDraft(versionId: string, json: string, publish: boolea
 
   if (!publish) return { savedAt: new Date().toISOString() };
 
+  // Isi versi yang sedang berjalan, diambil sebelum diganti versi baru.
+  const { data: current } = await db.from("packages")
+    .select("name, status, package_versions!packages_current_version_fk(version_no, description, terms, price_idr, duration_days, outlet_ids, benefit_blocks(type, params))")
+    .eq("id", version.package_id).maybeSingle();
   const { error: pubError } = await db.rpc("package_publish", { p_version: versionId, p_staff: staff.id });
   if (pubError) { console.error("terbit gagal", pubError); return { error: pubError.message || "Paket belum bisa diterbitkan." }; }
-  await audit(staff, "package.publish", "package", version.package_id, { version_id: versionId, ...d });
+  await audit(staff, "package.publish", "package", version.package_id, { version_id: versionId, ...d }, current?.package_versions ? current : null);
   revalidatePath("/admin/paket", "layout");
   redirect(`/admin/paket/${version.package_id}?terbit=1`);
 }
@@ -191,12 +195,12 @@ export async function setArchived(form: FormData) {
   if (!id.success) return;
   const archive = form.get("archive") === "1";
   const db = adminClient();
-  const { data: pkg } = await db.from("packages").select("id, current_version_id").eq("id", id.data).maybeSingle();
+  const { data: pkg } = await db.from("packages").select("id, status, current_version_id").eq("id", id.data).maybeSingle();
   if (!pkg?.current_version_id) return;
   await db.from("packages")
     .update(archive ? { status: "archived", archived_at: new Date().toISOString() } : { status: "active", archived_at: null })
     .eq("id", pkg.id);
-  await audit(staff, archive ? "package.archive" : "package.unarchive", "package", pkg.id);
+  await audit(staff, archive ? "package.archive" : "package.unarchive", "package", pkg.id, { status: archive ? "archived" : "active" }, { status: pkg.status });
   revalidatePath(`/admin/paket/${pkg.id}`);
   revalidatePath("/admin/paket");
 }

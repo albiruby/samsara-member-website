@@ -90,7 +90,7 @@ export async function setMemberStatus(_: FormResult, form: FormData): Promise<Fo
     await db.from("member_devices").update({ revoked_at: new Date().toISOString() }).eq("member_id", m.id).is("revoked_at", null);
     await db.from("member_tokens").update({ revoked_at: new Date().toISOString() }).eq("member_id", m.id).is("used_at", null).is("revoked_at", null);
   }
-  await audit(staff, "member.status", "members", m.id, { status, reason: reason || null });
+  await audit(staff, "member.status", "members", m.id, { status, reason: reason || null }, { status: m.account_status });
   revalidatePath(`/admin/member/${m.id}`);
   return { ok: Date.now(), message: status === "blocked" ? "Member diblokir." : "Member aktif lagi." };
 }

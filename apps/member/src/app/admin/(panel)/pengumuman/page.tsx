@@ -1,3 +1,4 @@
+import { ExportLink } from "@/components/export-link";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ActionForm } from "@/components/action-form";
@@ -103,6 +104,7 @@ export default async function PengumumanPage({ searchParams }: PageProps<"/admin
         <div className="flex min-w-0 flex-col gap-2">
           <p className="label label-accent">Inbox member</p>
           <h1 className="page-title">Pengumuman</h1>
+          <ExportLink name="pengumuman" />
           <p className="lead max-w-2xl">
             Masuk ke inbox aplikasi member. Pengumuman yang ditarik hilang dari inbox, termasuk yang belum dibaca.
           </p>

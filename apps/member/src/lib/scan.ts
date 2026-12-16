@@ -116,7 +116,7 @@ export async function logRejection(memberId: string, outletId: string, staffId: 
 // ---------------------------------------------------------------------------
 export type ViewBlock =
   | { id: string; type: "claim_quota"; rule: string; menus: { id: string; name: string; category: string | null; kind: MenuKind }[];
-      today: number; maxPerDay: number; total: number; maxTotal: number | null; blocked: string | null }
+      today: number; maxPerDay: number; total: number; maxTotal: number | null; blocked: string | null; lastAt: string | null }
   | { id: string; type: "discount"; text: string }
   | { id: string; type: "privilege"; text: string };
 
@@ -169,9 +169,9 @@ export async function memberView(memberId: string, outletId: string): Promise<Me
   const outletName = new Map((outletRows ?? []).map((o) => [o.id, o.city ? `${o.name} ${o.city}` : o.name]));
 
   const { data: used, error: usedError } = list.length
-    ? await db.from("usage_logs").select("assignment_id, block_id, local_date")
+    ? await db.from("usage_logs").select("assignment_id, block_id, local_date, created_at")
       .in("assignment_id", list.map((r) => r.id)).eq("kind", "claim").eq("result", "success").is("cancelled_at", null)
-    : { data: [] as { assignment_id: string; block_id: string; local_date: string }[], error: null };
+    : { data: [] as { assignment_id: string; block_id: string; local_date: string; created_at: string }[], error: null };
   // Tanpa riwayat klaim, sisa kuota akan tampil utuh padahal belum tentu.
   if (usedError) throw new Error("Gagal memuat pemakaian", { cause: usedError });
 
@@ -206,7 +206,10 @@ export async function memberView(memberId: string, outletId: string): Promise<Me
       }
       const p = b.params as QuotaParams;
       const mine = (used ?? []).filter((u) => u.assignment_id === r.id && u.block_id === b.id);
-      const today = mine.filter((u) => u.local_date === now.date).length;
+      const todays = mine.filter((u) => u.local_date === now.date);
+      const today = todays.length;
+      const last = todays.map((u) => u.created_at).sort((x, y) => Date.parse(x) - Date.parse(y)).at(-1);
+      const lastAt = last ? wibNow(new Date(last)).time.replace(":", ".") : null;
       const hours = p.time_from ? `, ${p.time_from}–${p.time_to}` : "";
       const blocked = quotaBlocked(p, now, today, mine.length, !!holiday);
       return {
@@ -214,7 +217,7 @@ export async function memberView(memberId: string, outletId: string): Promise<Me
         rule: `${p.max_per_day}x per hari · ${daysLabel(p.days)}${hours}${p.block_public_holidays ? " · libur nasional tidak berlaku" : ""}`,
         menus: orderMenus(b.benefit_block_menu_items.map((x) => x.menu_items).filter((x) => x.is_active && x.outlet_id === outletId)
           .map(({ id, name, category }) => ({ id, name, category, kind: menuKind(category) })), claimCounts),
-        today, maxPerDay: p.max_per_day, total: mine.length, maxTotal: p.max_total, blocked,
+        today, maxPerDay: p.max_per_day, total: mine.length, maxTotal: p.max_total, blocked, lastAt,
       };
     });
     return { assignmentId: r.id, name: r.packages.name, version: v.version_no, endDate: r.end_date,

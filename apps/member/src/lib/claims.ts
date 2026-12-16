@@ -21,5 +21,9 @@ export const REJECT_MESSAGE: Record<string, string> = {
   TOTAL_LIMIT: "Kuota paket sudah habis.",
 };
 
+// Kalimat batas harian menyebut jam klaim sebelumnya, kalau diketahui ("09.12").
+export const dailyLimitMessage = (claimedAt: string | null | undefined) =>
+  claimedAt ? `Sudah klaim hari ini pukul ${claimedAt}.` : REJECT_MESSAGE.DAILY_LIMIT;
+
 export const rejectMessage = (code: string | null | undefined) =>
   (code && REJECT_MESSAGE[code]) || "Klaim ditolak.";

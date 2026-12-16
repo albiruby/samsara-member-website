@@ -1,9 +1,8 @@
 // Aturan akses admin ke data member (dipakai halaman dan server action).
-// Member adalah akun global: semua admin boleh mencari, melihat, meng-assign
-// paket outletnya sendiri, dan mengirim ulang undangan yang belum diaktivasi.
-// Reset PIN boleh oleh outlet pengundang dan outlet yang sedang memberi paket
-// aktif ke member itu (member sering datang ke outlet tempat paketnya). Ekspor
-// tetap hanya untuk outlet pengundang atau superadmin.
+// Member adalah akun global (lintas outlet), tapi admin outlet hanya melihat daftar member
+// outletnya: yang diundang outlet itu atau pernah mendapat paket darinya. Member outlet
+// lain hanya bisa ditemukan dengan nomor HP lengkap, lalu bisa di-assign paket outlet
+// sendiri. Reset PIN boleh oleh outlet pengundang dan outlet pemberi paket aktif.
 
 type Actor = { role: "superadmin" | "admin" | "staff"; outlet_id: string | null };
 
@@ -13,6 +12,12 @@ export function canViewMember(actor: Actor) {
 
 export function canManageMember(actor: Actor, invitedOutletId: string) {
   return actor.role === "superadmin" || (actor.role === "admin" && !!actor.outlet_id && actor.outlet_id === invitedOutletId);
+}
+
+// Member "milik" outlet admin: diundang outlet itu atau pernah dapat paket darinya.
+export function isOwnMember(actor: Actor, invitedOutletId: string, assignedOutletIds: (string | null)[]) {
+  if (canManageMember(actor, invitedOutletId)) return true;
+  return actor.role === "admin" && !!actor.outlet_id && assignedOutletIds.includes(actor.outlet_id);
 }
 
 // activeOutletIds: assigned_outlet_id dari paket berstatus "active" milik member.

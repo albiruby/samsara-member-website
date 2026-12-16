@@ -96,7 +96,7 @@ export async function updateStaff(_: TeamState, form: FormData): Promise<TeamSta
   }
   const { error } = await adminClient().from("staff_accounts").update(patch).eq("id", t.id);
   if (error) return { error: error.code === "23505" ? "Nomor HP itu sudah dipakai akun lain." : "Perubahan belum tersimpan." };
-  await audit(actor, "staff.update", "staff_accounts", t.id, patch);
+  await audit(actor, "staff.update", "staff_accounts", t.id, patch, { name: t.name, outlet_id: t.outlet_id });
   revalidatePath(`/admin/tim/${t.id}`);
   return { ok: Date.now(), message: "Tersimpan." };
 }
@@ -121,7 +121,7 @@ export async function setStaffStatus(_: TeamState, form: FormData): Promise<Team
     await db.from("device_shifts").update({ ended_at: new Date().toISOString() }).eq("staff_id", t.id).is("ended_at", null);
     await db.from("staff_tokens").update({ revoked_at: new Date().toISOString() }).eq("staff_id", t.id).is("used_at", null).is("revoked_at", null);
   }
-  await audit(actor, "staff.status", "staff_accounts", t.id, { status });
+  await audit(actor, "staff.status", "staff_accounts", t.id, { status }, { status: t.status });
   revalidatePath(`/admin/tim/${t.id}`);
   return { ok: Date.now(), message: status === "blocked" ? "Akun dinonaktifkan." : "Akun aktif lagi." };
 }
