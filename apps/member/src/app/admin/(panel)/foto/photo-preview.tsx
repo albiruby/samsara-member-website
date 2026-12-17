@@ -4,12 +4,14 @@ import { useEffect, useState } from "react";
 
 type Photo = { src: string; place: string };
 type Tab = "login" | "beranda";
+type Device = "hp" | "desktop";
 
 const EVERY = 3000;
 
 // Pratinjau murni tampilan (bukan halaman sungguhan): foto bergantian di bingkai HP seperti yang dilihat member.
 export function PhotoPreview({ banner, login, loginIsDefault }: { banner: Photo[]; login: Photo[]; loginIsDefault: boolean }) {
   const [tab, setTab] = useState<Tab>("beranda");
+  const [device, setDevice] = useState<Device>("hp");
   const [pick, setPick] = useState(0);
   const [paused, setPaused] = useState(false);
   const list = tab === "login" ? login : banner;
@@ -36,6 +38,58 @@ export function PhotoPreview({ banner, login, loginIsDefault }: { banner: Photo[
         </div>
       </div>
 
+      <div role="tablist" aria-label="Perangkat pratinjau" className="flex w-fit gap-1 self-center rounded-xl bg-black/5 p-1">
+        {([["hp", "HP"], ["desktop", "Desktop"]] as const).map(([v, label]) => (
+          <button key={v} type="button" role="tab" aria-selected={device === v} onClick={() => setDevice(v)}
+            className={`min-h-9 rounded-lg px-4 text-[13px] font-medium ${device === v ? "bg-white shadow-sm" : "text-on-surface-variant"}`}>{label}</button>
+        ))}
+      </div>
+
+      {device === "desktop" ? (
+        <div className="rounded-xl bg-[#1b1b1d] p-1.5 shadow-[0_18px_40px_-12px_rgba(0,0,0,.35)]" role="img"
+          aria-label={tab === "login" ? "Contoh halaman masuk di desktop dengan foto outlet" : "Contoh beranda member di desktop dengan banner foto outlet"}>
+          <div className="flex items-center gap-1.5 px-2 pb-1.5 pt-0.5" aria-hidden="true">
+            <span className="size-2 rounded-full bg-[#ff5f57]" /><span className="size-2 rounded-full bg-[#febc2e]" /><span className="size-2 rounded-full bg-[#28c840]" />
+          </div>
+          <div className="relative h-[250px] overflow-hidden rounded-lg bg-[#eef1f0] text-[#16261F]" aria-hidden="true">
+            {tab === "login" ? (
+              <div className="grid size-full grid-cols-2 gap-3 p-2.5">
+                <div className="relative overflow-hidden rounded-2xl bg-[#2a2420]">
+                  <Slides list={list} i={i} />
+                  <Caption photo={photo} />
+                </div>
+                <div className="flex flex-col items-center justify-center gap-2 px-4">
+                  <span className="text-[11px] font-semibold tracking-wide">samsara</span>
+                  <b className="text-[13px] leading-tight">Masuk Member</b>
+                  <span className="h-5 w-full rounded bg-black/[.06]" />
+                  <span className="h-5 w-full rounded bg-black/[.06]" />
+                  <span className="h-6 w-full rounded-full bg-[#16261F]" />
+                </div>
+              </div>
+            ) : (
+              <div className="flex size-full flex-col">
+                <div className="flex h-7 shrink-0 items-center justify-between bg-white/80 px-3 text-[8px]">
+                  <span className="font-semibold">samsara</span>
+                  <span className="flex gap-3 text-black/60"><span>Beranda</span><span>Kartu</span><span>Paket</span><span>Profil</span></span>
+                </div>
+                <div className="grid min-h-0 flex-1 grid-cols-12 gap-2 p-2.5">
+                  <div className="col-span-7 flex min-h-0 flex-col gap-2">
+                    <b className="text-[11px] leading-tight">Selamat siang, Nama</b>
+                    <div className="grid grid-cols-2 gap-2"><span className="h-9 rounded-xl bg-[#16261F]" /><span className="h-9 rounded-xl bg-white" /></div>
+                    <div className="relative min-h-0 flex-1 overflow-hidden rounded-xl bg-[#2a2420]">
+                      <Slides list={list} i={i} />
+                      <span className="absolute bottom-1.5 right-2 z-[1] font-mono text-[6px] uppercase tracking-wider text-white/90 [text-shadow:0_1px_6px_rgba(0,0,0,.5)]">{photo?.place}</span>
+                    </div>
+                  </div>
+                  <div className="col-span-5 flex flex-col gap-2">
+                    <span className="h-16 rounded-xl bg-white" /><span className="h-9 rounded-xl bg-white" /><span className="h-9 rounded-xl bg-white" />
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      ) : (
       <div className="flex justify-center">
         <div className="relative w-full max-w-[290px] rounded-[40px] bg-[#1b1b1d] p-[8px] shadow-[0_18px_40px_-12px_rgba(0,0,0,.45),inset_0_0_0_2px_#3a3a3d]" role="img"
           aria-label={tab === "login" ? "Contoh halaman masuk dengan foto outlet" : "Contoh banner beranda member dengan foto outlet"}>
@@ -81,6 +135,7 @@ export function PhotoPreview({ banner, login, loginIsDefault }: { banner: Photo[
           </div>
         </div>
       </div>
+      )}
 
       {list.length > 0 && (
         <>

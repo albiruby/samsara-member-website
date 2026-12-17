@@ -11,8 +11,16 @@ export async function listOutletPhotos(outletId: string): Promise<{ path: string
   const folder = `outlets/${outletId}`;
   const { data } = await adminClient().storage.from("media")
     .list(folder, { limit: 50, sortBy: { column: "created_at", order: "asc" } });
-  return (data ?? []).filter((f) => IMG.test(f.name)).slice(0, MAX_OUTLET_PHOTOS)
+  return (data ?? []).filter((f) => IMG.test(f.name) && f.name !== STARTER_MARKER).slice(0, MAX_OUTLET_PHOTOS)
     .map((f) => ({ path: `${folder}/${f.name}`, url: mediaUrl(`${folder}/${f.name}`)! }));
+}
+
+// Penanda bahwa foto bawaan outlet sudah disalin jadi foto awal (supaya tidak disalin lagi setelah dihapus admin).
+// Bucket hanya menerima gambar, jadi penanda berupa file kecil bernama _starter.webp yang disaring dari daftar foto.
+export const STARTER_MARKER = "_starter.webp";
+export async function hasStarterMarker(outletId: string): Promise<boolean> {
+  const { data } = await adminClient().storage.from("media").list(`outlets/${outletId}`, { limit: 100, search: STARTER_MARKER });
+  return !!data?.some((f) => f.name === STARTER_MARKER);
 }
 
 export type HeroPhoto = { src: string; place: string };
@@ -39,13 +47,13 @@ export async function loginPhotos(): Promise<HeroPhoto[]> {
 
 // Data halaman admin Foto: per outlet, foto unggahan dan foto bawaan yang dipakai selama belum ada unggahan.
 export type OutletPhotoSet = {
-  id: string; name: string; city: string | null; status: string;
+  id: string; name: string; city: string | null; status: string; starterDone: boolean;
   uploaded: { path: string; url: string }[]; fallback: HeroPhoto[];
 };
 export async function outletPhotoSets(): Promise<OutletPhotoSet[]> {
   const { data } = await adminClient().from("outlets").select("id, name, city, status").order("name");
   const outlets = [...(data ?? [])].sort((a, b) => rank(a.name) - rank(b.name));
-  return Promise.all(outlets.map(async (o) => ({ ...o, uploaded: await listOutletPhotos(o.id), fallback: DEFAULT_PHOTOS[o.name] ?? [] })));
+  return Promise.all(outlets.map(async (o) => ({ ...o, starterDone: await hasStarterMarker(o.id), uploaded: await listOutletPhotos(o.id), fallback: DEFAULT_PHOTOS[o.name] ?? [] })));
 }
 
 // Foto bawaan (5 per outlet) untuk outlet yang belum mengunggah foto. Grove dan Outpace sementara meminjam

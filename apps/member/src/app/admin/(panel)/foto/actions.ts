@@ -4,7 +4,7 @@ import { revalidatePath, updateTag } from "next/cache";
 import { headers } from "next/headers";
 import type { FormResult } from "@/components/action-form";
 import { audit, requireStaff } from "@/lib/staff";
-import { LOGIN_PHOTOS_TAG, MAX_OUTLET_PHOTOS, defaultPhotosFor, listOutletPhotos } from "@/lib/outlet-photos";
+import { LOGIN_PHOTOS_TAG, MAX_OUTLET_PHOTOS, STARTER_MARKER, defaultPhotosFor, hasStarterMarker, listOutletPhotos } from "@/lib/outlet-photos";
 import { adminClient } from "@/lib/supabase/admin";
 import { uploadImage } from "@/lib/upload";
 
@@ -45,34 +45,37 @@ export async function removeOutletPhoto(_: FormResult, form: FormData): Promise<
   return { ok: Date.now(), message: "Foto dihapus." };
 }
 
-// Foto bawaan adalah file di folder public, jadi tidak bisa dihapus dari sini. Tombol ini menyalinnya menjadi foto
-// unggahan outlet supaya bisa dihapus atau diganti seperti foto lain. Hanya untuk outlet yang belum punya unggahan.
-export async function adoptDefaultPhotos(_: FormResult, form: FormData): Promise<FormResult> {
-  const staff = await requireStaff(["superadmin"]);
-  const id = String(form.get("id") ?? "");
-  const { data: outlet } = await adminClient().from("outlets").select("id, name").eq("id", id).maybeSingle();
-  if (!outlet) return { error: "Outlet tidak ditemukan." };
-  if ((await listOutletPhotos(id)).length) return { error: "Outlet ini sudah punya foto unggahan." };
-  const defaults = defaultPhotosFor(outlet.name);
-  if (!defaults.length) return { error: "Outlet ini tidak punya foto bawaan." };
-
+// Foto bawaan outlet disalin sekali menjadi foto awal di penyimpanan, supaya bisa dihapus atau diganti seperti foto
+// unggahan. Outlet yang sudah pernah disalin (atau sudah punya unggahan) dilewati, jadi aman dipanggil berulang.
+export async function seedStarterPhotos(): Promise<{ added: number; error?: string }> {
+  await requireStaff(["superadmin"]);
+  const db = adminClient();
+  const { data: outlets } = await db.from("outlets").select("id, name");
   const h = await headers();
   const host = h.get("x-forwarded-host") ?? h.get("host");
-  if (!host) return { error: "Alamat situs tidak terbaca." };
+  if (!host) return { added: 0, error: "Alamat situs tidak terbaca." };
   const origin = `${h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https")}://${host}`;
 
   let added = 0;
-  for (const d of defaults) {
-    const res = await fetch(`${origin}${d.src}`);
-    if (!res.ok) return { error: "Foto bawaan belum bisa diambil. Coba lagi." };
-    const file = new File([await res.blob()], "bawaan.webp", { type: "image/webp" });
-    const up = await uploadImage("media", `outlets/${id}`, file, 2);
-    if (up && "error" in up) return { error: up.error };
-    if (up) added++;
+  for (const o of outlets ?? []) {
+    if (await hasStarterMarker(o.id)) continue;
+    if (!(await listOutletPhotos(o.id)).length) {
+      for (const d of defaultPhotosFor(o.name)) {
+        const res = await fetch(`${origin}${d.src}`);
+        if (!res.ok) return { added, error: "Foto bawaan belum bisa diambil." };
+        const up = await uploadImage("media", `outlets/${o.id}`, new File([await res.blob()], "bawaan.webp", { type: "image/webp" }), 2);
+        if (up && "error" in up) return { added, error: up.error };
+        if (up) added++;
+      }
+    }
+    // Bucket hanya menerima tipe gambar; penanda disaring dari daftar foto lewat namanya (STARTER_MARKER).
+    const mark = await db.storage.from("media").upload(`outlets/${o.id}/${STARTER_MARKER}`, new File(["starter"], STARTER_MARKER, { type: "image/webp" }), { contentType: "image/webp", upsert: true });
+    if (mark.error) { console.error("penanda foto awal gagal", mark.error); return { added, error: "Foto awal belum tersiapkan. Muat ulang halaman." }; }
   }
-  await audit(staff, "outlet.photo_adopt_defaults", "outlets", id, { count: added });
-  revalidatePath("/admin/foto");
-  revalidatePath("/beranda");
-  updateTag(LOGIN_PHOTOS_TAG);
-  return { ok: Date.now(), message: `${added} foto bawaan disalin. Sekarang bisa dihapus atau diganti.` };
+  if (added) {
+    revalidatePath("/admin/foto");
+    revalidatePath("/beranda");
+    updateTag(LOGIN_PHOTOS_TAG);
+  }
+  return { added };
 }
