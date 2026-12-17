@@ -3,7 +3,7 @@ import { ActionForm } from "@/components/action-form";
 import { PHOTOS } from "@/components/ambience";
 import { MAX_OUTLET_PHOTOS, outletPhotoSets, type HeroPhoto } from "@/lib/outlet-photos";
 import { requireStaff } from "@/lib/staff";
-import { removeOutletPhoto } from "./actions";
+import { adoptDefaultPhotos, removeOutletPhoto } from "./actions";
 import { PhotoPreview } from "./photo-preview";
 import { PhotoUploader } from "./photo-uploader";
 
@@ -69,7 +69,7 @@ export default async function FotoPage() {
                 </ul>
               ) : o.fallback.length > 0 ? (
                 <div className="flex flex-col gap-2">
-                  <p className="text-sm text-on-surface-variant">Belum ada foto unggahan. Banner beranda memakai {o.fallback.length} foto bawaan ini, dan halaman masuk tidak memakai foto outlet ini.</p>
+                  <p className="text-sm text-on-surface-variant">Belum ada foto unggahan. Banner beranda memakai {o.fallback.length} foto bawaan ini, dan halaman masuk tidak memakai foto outlet ini. Foto bawaan tidak bisa dihapus langsung; salin dulu jadi foto unggahan agar bisa dihapus atau diganti.</p>
                   <ul className="grid grid-cols-5 gap-2" aria-label={`Foto bawaan ${o.name}`}>
                     {o.fallback.map((p, i) => (
                       <li key={p.src}>
@@ -78,6 +78,9 @@ export default async function FotoPage() {
                       </li>
                     ))}
                   </ul>
+                  <ActionForm action={adoptDefaultPhotos} submit="Salin jadi foto unggahan" pendingLabel="Menyalin..." variant="outline" className="flex flex-col gap-2">
+                    <input type="hidden" name="id" value={o.id} />
+                  </ActionForm>
                 </div>
               ) : (
                 <p className="text-sm text-on-surface-variant">Belum ada foto, dan outlet ini tidak punya foto bawaan.</p>

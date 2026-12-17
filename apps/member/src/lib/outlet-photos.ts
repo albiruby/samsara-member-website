@@ -59,6 +59,7 @@ const DEFAULT_PHOTOS: Record<string, HeroPhoto[]> = {
   Grove: five("grove", SAMSARA),
   Outpace: five("outpace", SVARGA),
 };
+export const defaultPhotosFor = (name: string): HeroPhoto[] => DEFAULT_PHOTOS[name] ?? [];
 const ORDER = ["Samsara", "Svarga", "Grove", "Outpace"];
 const rank = (name: string) => (ORDER.indexOf(name) + 1) || ORDER.length + 1;
 

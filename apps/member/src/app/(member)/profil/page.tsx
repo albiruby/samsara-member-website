@@ -23,7 +23,7 @@ export default async function ProfilPage() {
   const prefs = (pr?.notif_prefs ?? {}) as Record<string, boolean>;
   const photo = await signedUrl("profile-photos", m.photo_path);
   return (
-    <div className="m-wrap grid gap-6 pb-12 pt-5 md:pt-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.45fr)] lg:items-start">
+    <div className="m-wrap grid gap-6 pb-12 pt-5 md:pt-8 lg:grid-cols-2 lg:items-start">
       <header className="flex items-center gap-5 lg:col-span-2">
         <Avatar name={m.name} url={photo} size={88} />
         <div className="flex min-w-0 flex-col gap-2">
@@ -33,19 +33,8 @@ export default async function ProfilPage() {
         </div>
       </header>
 
-      <nav aria-label="Pintasan" className="m-card !py-1 md:!py-2"><div className="lined">
-        {[
-          ["/riwayat", "Riwayat klaim & kunjungan"],
-          ["/masukan", "Kirim masukan"],
-          ["/privasi", "Kebijakan privasi"],
-        ].map(([href, label]) => (
-          <Link key={href} href={href} className="flex min-h-14 items-center justify-between py-3 font-semibold hover:text-terracotta-text">
-            {label}<span aria-hidden="true">→</span>
-          </Link>
-        ))}
-      </div></nav>
-
-      <section className="m-card flex flex-col gap-8 lg:col-start-2 lg:row-span-4 lg:row-start-2" aria-labelledby="data">
+      <div className="contents lg:flex lg:flex-col lg:gap-6">
+      <section className="order-2 lg:order-none m-card flex flex-col gap-8" aria-labelledby="data">
         <h2 id="data" className="section-title">Data diri</h2>
         <PhotoForm name={m.name} photoUrl={photo} />
 
@@ -71,7 +60,34 @@ export default async function ProfilPage() {
         </div>
       </section>
 
-      <section className="m-card flex flex-col gap-4" aria-labelledby="notif">
+      <section className="order-4 lg:order-none m-card flex flex-col gap-4" aria-labelledby="pin">
+        <h2 id="pin" className="section-title">Ganti PIN</h2>
+        <ActionForm action={changePin} submit="Ganti PIN" className="grid gap-4 md:grid-cols-3">
+          <label className="field"><span className="label">PIN lama</span>
+            <input name="old" type="password" inputMode="numeric" maxLength={6} className="field-input field-pin" autoComplete="current-password" /></label>
+          <label className="field"><span className="label">PIN baru</span>
+            <input name="pin" type="password" inputMode="numeric" maxLength={6} className="field-input field-pin" autoComplete="new-password" /></label>
+          <label className="field"><span className="label">Ulangi PIN baru</span>
+            <input name="pin2" type="password" inputMode="numeric" maxLength={6} className="field-input field-pin" autoComplete="new-password" /></label>
+        </ActionForm>
+        <p className="text-sm text-on-surface-variant">Lupa PIN lama? Minta link reset PIN ke admin outlet.</p>
+      </section>
+
+      </div>
+      <div className="contents lg:flex lg:flex-col lg:gap-6">
+      <nav aria-label="Pintasan" className="order-1 lg:order-none m-card !py-1 md:!py-2"><div className="lined">
+        {[
+          ["/riwayat", "Riwayat klaim & kunjungan"],
+          ["/masukan", "Kirim masukan"],
+          ["/privasi", "Kebijakan privasi"],
+        ].map(([href, label]) => (
+          <Link key={href} href={href} className="flex min-h-14 items-center justify-between py-3 font-semibold hover:text-terracotta-text">
+            {label}<span aria-hidden="true">→</span>
+          </Link>
+        ))}
+      </div></nav>
+
+      <section className="order-3 lg:order-none m-card flex flex-col gap-4" aria-labelledby="notif">
         <h2 id="notif" className="section-title">Notifikasi</h2>
         <PushSettings />
         <ActionForm action={saveNotifPrefs} submit="Simpan preferensi" className="flex flex-col gap-3">
@@ -86,20 +102,7 @@ export default async function ProfilPage() {
         </ActionForm>
       </section>
 
-      <section className="m-card flex flex-col gap-4" aria-labelledby="pin">
-        <h2 id="pin" className="section-title">Ganti PIN</h2>
-        <ActionForm action={changePin} submit="Ganti PIN" className="grid gap-4 md:grid-cols-3">
-          <label className="field"><span className="label">PIN lama</span>
-            <input name="old" type="password" inputMode="numeric" maxLength={6} className="field-input field-pin" autoComplete="current-password" /></label>
-          <label className="field"><span className="label">PIN baru</span>
-            <input name="pin" type="password" inputMode="numeric" maxLength={6} className="field-input field-pin" autoComplete="new-password" /></label>
-          <label className="field"><span className="label">Ulangi PIN baru</span>
-            <input name="pin2" type="password" inputMode="numeric" maxLength={6} className="field-input field-pin" autoComplete="new-password" /></label>
-        </ActionForm>
-        <p className="text-sm text-on-surface-variant">Lupa PIN lama? Minta link reset PIN ke admin outlet.</p>
-      </section>
-
-      <section className="m-card flex flex-col gap-4" aria-labelledby="keluar">
+      <section className="order-5 lg:order-none m-card flex flex-col gap-4" aria-labelledby="keluar">
         <h2 id="keluar" className="section-title">Keluar</h2>
         <p className="text-[15px] text-on-surface-variant">
           HP hilang atau pernah masuk di HP orang lain? Keluar dari semua perangkat. QR di semua HP berhenti berlaku, termasuk HP ini.
@@ -111,6 +114,7 @@ export default async function ProfilPage() {
           </form>
         </div>
       </section>
+      </div>
     </div>
   );
 }
