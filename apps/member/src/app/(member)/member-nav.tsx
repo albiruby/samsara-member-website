@@ -261,14 +261,14 @@ export function MemberBottomNav() {
           e.stopPropagation();
         }}>
         {active >= 0 && <span ref={pill} aria-hidden="true" className="m-pill" style={pillStyle(boxes?.[active])} />}
-        <ul className="grid grid-cols-4 gap-1">
+        <ul className="grid grid-cols-4 gap-0.5">
         {TABS.map(({ href, label, icon: Icon, match }, i) => {
           const on = isActive(path, match);
           return (
             <li key={href}>
               <Link href={href} data-tab data-hot={hot === i ? "" : undefined} aria-current={on ? "page" : undefined}
                 draggable={false} className="m-tab">
-                <Icon className="size-5" strokeWidth={on || hot === i ? 2 : 1.6} aria-hidden="true" />
+                <Icon className="size-[18px]" strokeWidth={on || hot === i ? 2 : 1.6} aria-hidden="true" />
                 <span>{label}</span>
               </Link>
             </li>
