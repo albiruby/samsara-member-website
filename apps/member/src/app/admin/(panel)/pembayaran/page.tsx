@@ -20,7 +20,7 @@ type Row = {
 };
 
 export default async function PembayaranPage() {
-  const staff = await requireStaff();
+  const staff = await requireStaff(["superadmin"]);
   const db = adminClient();
   let q = db.from("payments")
     .select(`id, method, amount_idr, amount_note, esb_receipt_no, paid_on, proof_path, status, rejection_reason, created_at,

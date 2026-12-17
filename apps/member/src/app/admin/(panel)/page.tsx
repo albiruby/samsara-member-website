@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { rejectMessage } from "@/lib/claims";
 import { addDays, fmtDate, wibToday } from "@/lib/dates";
@@ -36,6 +37,8 @@ function Status({ c }: { c: ClaimRow }) {
 
 export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
   const staff = await requireStaff();
+  // Brief: admin outlet hanya memakai modul Member dan Assign paket; dasbor milik super admin.
+  if (staff.role !== "superadmin") redirect("/admin/member");
   const sp = await searchParams;
   const isSuper = staff.role === "superadmin";
   const outlets = await manageableOutlets(staff);

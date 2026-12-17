@@ -130,7 +130,7 @@ export type ViewPackage = {
 };
 
 export type MemberView = {
-  id: string; name: string; phoneTail: string; joinedAt: string; photoUrl: string | null;
+  id: string; name: string; joinedAt: string; photoUrl: string | null;
   problem: string | null; packages: ViewPackage[];
 };
 
@@ -227,7 +227,7 @@ export async function memberView(memberId: string, outletId: string): Promise<Me
   packages.sort((a, b) => Number(b.usable) - Number(a.usable));
 
   return {
-    id: m.id, name: m.name, phoneTail: m.phone.slice(-4), joinedAt: m.joined_at,
+    id: m.id, name: m.name, joinedAt: m.joined_at,
     photoUrl: await signedUrl("profile-photos", m.photo_path, 600),
     problem, packages,
   };

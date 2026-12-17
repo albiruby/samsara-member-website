@@ -47,21 +47,15 @@ const pin = { pin: "482913", pin2: "482913" };
 
 beforeEach(() => { inserts.length = 0; updates.length = 0; actor = { id: "a", role: "admin", outlet_id: GROVE }; });
 
-describe("admin outlet mengurus staff kasir", () => {
+describe("admin outlet tidak mengurus staff kasir", () => {
   it("tidak bisa membuat akun baru (brief: akun admin/staff milik superadmin)", async () => {
     await expect(createStaff({}, form({ name: "Budi", role: "staff", outlet: GROVE, ...pin }))).rejects.toThrow("DITOLAK");
     expect(inserts).toHaveLength(0);
   });
 
-  it("boleh ganti PIN dan buka kunci staff di outletnya", async () => {
-    expect((await setSwitchPin({}, form({ id: T.grove, ...pin }))).error).toBeUndefined();
-    expect((await unlockStaff({}, form({ id: T.grove }))).error).toBeUndefined();
-  });
-
-  it("tidak bisa menyentuh staff outlet lain atau akun admin", async () => {
-    expect((await setSwitchPin({}, form({ id: T.samsara, ...pin }))).error).toBe("Akun tidak ditemukan.");
-    expect((await unlockStaff({}, form({ id: T.samsara }))).error).toBe("Akun tidak ditemukan.");
-    expect((await setSwitchPin({}, form({ id: T.adminSamsara, ...pin }))).error).toBe("Akun tidak ditemukan.");
+  it("tidak bisa ganti PIN atau buka kunci staff (brief: pengaturan akun milik superadmin)", async () => {
+    await expect(setSwitchPin({}, form({ id: T.grove, ...pin }))).rejects.toThrow("DITOLAK");
+    await expect(unlockStaff({}, form({ id: T.grove }))).rejects.toThrow("DITOLAK");
     expect(updates).toHaveLength(0);
   });
 

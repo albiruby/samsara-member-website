@@ -20,7 +20,7 @@ type Account = {
 const fmt = (d: string) => new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" }).format(new Date(d));
 
 export default async function AkunTimPage({ params }: PageProps<"/admin/tim/[id]">) {
-  const actor = await requireStaff();
+  const actor = await requireStaff(["superadmin"]);
   const isSuper = actor.role === "superadmin";
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();

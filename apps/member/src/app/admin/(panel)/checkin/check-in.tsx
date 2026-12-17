@@ -70,7 +70,6 @@ export function CheckIn({ events, api }: { events: TodayEvent[]; api: CheckinApi
       {screen.kind === "found" && (
         <section className="flex max-w-xl flex-col gap-5 border border-outline-variant bg-white p-6">
           <div>
-            <p className="label">HP ••{screen.found.phoneTail}</p>
             <p className="text-[26px] font-extrabold uppercase leading-tight">{screen.found.name}</p>
             <p className={`label mt-1 ${screen.found.rsvp === "going" ? "text-[#2f5a34]" : "label-accent"}`}>
               {screen.found.rsvp ? RSVP_LABEL[screen.found.rsvp] : "Tidak RSVP: masuk sebagai walk-in"}

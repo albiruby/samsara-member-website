@@ -24,7 +24,7 @@ const TONE: Record<Row["status"], string> = { draft: "bg-amber-50 text-amber-900
 const FILTERS = [["", "Semua"], ["active", "Aktif"], ["draft", "Draft"], ["archived", "Arsip"]] as const;
 
 export default async function PaketListPage({ searchParams }: PageProps<"/admin/paket">) {
-  const staff = await requireStaff();
+  const staff = await requireStaff(["superadmin"]);
   const sp = await searchParams;
   const isSuper = staff.role === "superadmin";
   const db = adminClient();

@@ -76,7 +76,7 @@ async function Greeting({ searchParams }: { searchParams: PageProps<"/beranda">[
       <h1 className="font-display text-2xl font-bold tracking-tight md:text-3xl lg:text-[40px] lg:leading-tight">{greeting()}, {member.name.split(" ")[0]}</h1>
       <span className="m-badge samsara-mono-label">
         <span className="size-1.5 rounded-full bg-brass" aria-hidden="true" />
-        {tier ? `${tier.packages.name} member` : "Member"}
+        Samsara Member
       </span>
       {isNew && <p className="mt-1 text-sm leading-relaxed text-muted">{welcome || "Selamat datang di Samsara Membership. Tunjukkan kartu member ke staff saat berkunjung."}</p>}
     </section>

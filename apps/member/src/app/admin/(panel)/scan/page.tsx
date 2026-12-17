@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Scan member · Admin Samsara", robot
 export const instant = false;
 
 export default async function ScanPage({ searchParams }: PageProps<"/admin/scan">) {
-  const staff = await requireStaff();
+  const staff = await requireStaff(["superadmin"]);
   // Outlet "Segera buka" ikut tampil di pilihan, tapi belum bisa dipakai untuk scan.
   const all = (await manageableOutlets(staff)).filter((o) => o.status === "active" || o.status === "coming_soon");
   const outlets = all.filter((o) => o.status === "active");

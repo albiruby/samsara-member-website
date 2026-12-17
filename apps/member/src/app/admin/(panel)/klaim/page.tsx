@@ -29,7 +29,7 @@ const hhmm = (iso: string) =>
   new Intl.DateTimeFormat("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" }).format(new Date(iso));
 
 export default async function KlaimPage({ searchParams }: PageProps<"/admin/klaim">) {
-  const staff = await requireStaff();
+  const staff = await requireStaff(["superadmin"]);
   const sp = await searchParams;
   const outlets = await manageableOutlets(staff);
   const outlet = pickOutlet(outlets, sp.outlet);

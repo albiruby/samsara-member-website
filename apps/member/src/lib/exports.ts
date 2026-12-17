@@ -26,7 +26,7 @@ const clean = <T,>(v: T | null | undefined) => v ?? "";
 
 export const EXPORTS: Record<string, Dataset> = {
   klaim: {
-    title: "log-klaim", roles: ["admin", "superadmin"],
+    title: "log-klaim", roles: ["superadmin"],
     columns: [["tanggal", "Tanggal"], ["jam", "Jam (WIB)"], ["outlet", "Outlet"], ["member", "Member"], ["aktivitas", "Aktivitas"], ["menu", "Menu"],
       ["paket", "Paket"], ["staff", "Staff"], ["hasil", "Hasil"], ["alasan", "Alasan ditolak"], ["struk", "No. struk"], ["nominal", "Nominal"], ["dibatalkan", "Dibatalkan"], ["alasan_batal", "Alasan batal"]],
     async rows(staff, p) {

@@ -151,7 +151,6 @@ function ConfirmClaim({ view, menu, packageName, busy, onCancel, onConfirm }: {
         <div className="min-w-0">
           <p className="label">Member</p>
           <p className="text-[26px] font-extrabold uppercase leading-[1.05] md:text-[30px]">{view.name}</p>
-          <p className="label mt-1">HP ••••{view.phoneTail}</p>
         </div>
       </div>
       <div className={`border border-outline-variant border-l-[6px] ${KIND_EDGE[menu.kind]} bg-surface-low p-4`}>
@@ -229,7 +228,7 @@ function MemberPanel({ view, outletName, busy, onDone, onClaim, onVisit }: Panel
           <div>
           <p className="label label-accent">Member terverifikasi</p>
           <h2 className="mt-1 text-[28px] font-extrabold uppercase leading-[1.05] md:text-[34px]">{view.name}</h2>
-          <p className="label mt-2">HP ••••{view.phoneTail} · member sejak {shortDate(view.joinedAt)}</p>
+          <p className="label mt-2">Member sejak {shortDate(view.joinedAt)}</p>
           </div>
         </div>
         <button type="button" className="btn btn-outline" onClick={onDone}>Selesai</button>

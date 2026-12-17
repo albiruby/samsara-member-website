@@ -8,7 +8,7 @@ export type CancelState = { error?: string };
 
 // Batalkan klaim/kunjungan. Aturan waktu dan outlet diperiksa di cancel_usage.
 export async function cancelUsage(_: CancelState, form: FormData): Promise<CancelState> {
-  const staff = await requireStaff();
+  const staff = await requireStaff(["superadmin"]);
   const id = String(form.get("id") ?? "");
   const reason = String(form.get("reason") ?? "").trim().replace(/\s+/g, " ");
   if (reason.length < 5) return { error: "Tulis alasan (minimal 5 huruf)." };

@@ -9,7 +9,7 @@ import { adminClient } from "@/lib/supabase/admin";
 // jumlah tamu. Member tanpa RSVP tetap bisa masuk sebagai walk-in.
 export type TodayEvent = { id: string; title: string; outletId: string; outlet: string; startsAt: string; quota: number; arrived: number; guestsAllowed: number };
 export type CheckinFound = {
-  session: string; eventId: string; name: string; phoneTail: string;
+  session: string; eventId: string; name: string;
   rsvp: "going" | "waitlisted" | "not_going" | null; guests: number; maxGuests: number; already: string | null;
 };
 export type CheckinLookup = { found: CheckinFound } | { error: string };
@@ -65,7 +65,7 @@ export async function checkinLookupAs(actor: Actor, eventId: string, input: { qr
   const time = att ? new Intl.DateTimeFormat("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" }).format(new Date(att.checked_in_at)) : null;
   return {
     found: {
-      session: signSession(m.id, ev.id, actor.staff.id), eventId: ev.id, name: m.name, phoneTail: m.phone.slice(-4),
+      session: signSession(m.id, ev.id, actor.staff.id), eventId: ev.id, name: m.name,
       rsvp: (r?.response as CheckinFound["rsvp"]) ?? null, guests: r?.guests ?? 0,
       maxGuests: Math.max(ev.guests_allowed, r?.guests ?? 0), already: time,
     },

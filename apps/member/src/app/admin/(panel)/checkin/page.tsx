@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Check-in event · Admin Samsara", ro
 export const instant = false;
 
 export default async function CheckinPage() {
-  const staff = await requireStaff();
+  const staff = await requireStaff(["superadmin"]);
   const outletIds = staff.role === "superadmin" ? null : (await manageableOutlets(staff)).map((o) => o.id);
   return <CheckIn events={await openEvents(outletIds)} api={{ lookup: checkinLookup, confirm: checkinConfirm }} />;
 }

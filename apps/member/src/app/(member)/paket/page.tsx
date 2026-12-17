@@ -2,7 +2,7 @@ import { ChevronRight, ClipboardCheck, Ticket } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { fmtDate } from "@/lib/dates";
-import { STATUS_LABEL, memberHistory, requireMember } from "@/lib/member";
+import { STATUS_LABEL, memberHistory, packageDetail, requireMember } from "@/lib/member";
 import { PACKAGE_SELECT, type PackageRow, TIERS, daysLeft, packageStatus } from "@/lib/member-packages";
 import { adminClient } from "@/lib/supabase/admin";
 import { usageStats, whenShort } from "@/lib/usage-stats";
@@ -20,6 +20,8 @@ export default async function PaketPage() {
   const rows = (data ?? []) as unknown as PackageRow[];
   const scheduled = rows.filter((r) => r.status === "scheduled").length;
   const usedBy = new Map(usageStats(usage).byPackage.map((p) => [p.assignmentId, p]));
+  // Brief: tiap paket di daftar menampilkan benefit dan, untuk paket kuota, status klaim hari ini.
+  const details = new Map((await Promise.all(rows.map((r) => packageDetail(m.id, r.id)))).flatMap((d) => (d ? [[d.id, d] as const] : [])));
 
   return (
     <div className="m-wrap flex flex-col gap-5 pt-5 md:pt-8">
@@ -36,6 +38,8 @@ export default async function PaketPage() {
             const Icon = TIERS.includes(r.packages.name) ? Ticket : ClipboardCheck;
             const used = usedBy.get(r.id);
             const soon = daysLeft(r) !== null;
+            const benefits = details.get(r.id)?.blocks ?? [];
+            const quota = benefits.find((b) => b.quota)?.quota ?? null;
             return (
               <li key={r.id}>
                 <Link href={`/paket/${r.id}`} className="samsara-card flex h-full flex-col gap-3 p-4">
@@ -50,7 +54,18 @@ export default async function PaketPage() {
                   <div>
                     <p className="font-display text-base font-bold">{r.packages.name}</p>
                     <p className="mt-0.5 text-xs text-muted">{r.outlets.name}{r.outlets.city ? ` ${r.outlets.city}` : ""} · {packageStatus(r)}</p>
+                    <p className="mt-0.5 text-xs text-muted">{fmtDate(r.start_date)}{r.end_date ? ` – ${fmtDate(r.end_date)}` : " · tanpa batas waktu"}</p>
                   </div>
+                  {benefits.length > 0 && (
+                    <ul className="flex flex-col gap-1 text-sm">
+                      {benefits.map((b) => <li key={b.id} className="font-medium">{b.title}</li>)}
+                    </ul>
+                  )}
+                  {quota && (
+                    <p className={`text-xs font-semibold ${quota.ok ? "text-[#2f5a34]" : "text-on-surface-variant"}`}>
+                      {quota.live ? `Klaim hari ini ${quota.today}/${quota.perDay} · ` : ""}{quota.note}
+                    </p>
+                  )}
                   <div className="flex items-center justify-between border-t border-hairline pt-3 text-xs">
                     <span className="text-muted">{used ? <><b className="font-semibold text-pine">{used.claims}x</b> klaim · terakhir {whenShort(used.last)}</> : "Belum dipakai"}</span>
                     <ChevronRight className="size-4 text-muted" aria-hidden="true" />

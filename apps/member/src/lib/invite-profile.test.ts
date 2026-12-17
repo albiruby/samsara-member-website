@@ -53,7 +53,7 @@ describe("profil saat onboarding", () => {
   });
 
   it("menyimpan nama dan tanggal lahir", async () => {
-    await expect(activate({ step: "pin" }, form({}))).rejects.toThrow("REDIRECT /beranda?baru=1");
+    await expect(activate({ step: "pin" }, form({}))).rejects.toThrow("REDIRECT /mulai");
     expect(memberUpdates[0]).toMatchObject({ name: "Budi Santoso", birth_date: "1995-04-17" });
   });
 });

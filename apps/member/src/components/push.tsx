@@ -123,7 +123,8 @@ export function PushSettings() {
 const DISMISS = "smg-onboard-dismissed";
 
 // Kartu di beranda: pasang ke Layar Utama dan aktifkan notifikasi. Hilang sendiri kalau keduanya beres.
-export function OnboardingCard() {
+// force: dipakai di layar sambutan (/mulai), selalu tampil walau pernah ditutup di beranda.
+export function OnboardingCard({ force = false }: { force?: boolean } = {}) {
   const { state, busy, error, enable } = usePush();
   const [standalone, setStandalone] = useState<boolean | null>(null);
   const [dismissed, setDismissed] = useState(true);
@@ -140,7 +141,7 @@ export function OnboardingCard() {
     return () => window.removeEventListener("beforeinstallprompt", onPrompt);
   }, []);
 
-  if (dismissed || standalone === null || state === "loading") return null;
+  if ((dismissed && !force) || standalone === null || state === "loading") return null;
   const needInstall = !standalone && (ios || canPrompt);
   const needPush = state === "off";
   if (!needInstall && !needPush) return null;
@@ -165,7 +166,7 @@ export function OnboardingCard() {
         </div>
       )}
       {error && <p role="alert" className="alert">{error}</p>}
-      <button type="button" className="text-link self-start" onClick={() => { localStorage.setItem(DISMISS, "1"); setDismissed(true); }}>Nanti saja</button>
+      {!force && <button type="button" className="text-link self-start" onClick={() => { localStorage.setItem(DISMISS, "1"); setDismissed(true); }}>Nanti saja</button>}
     </section>
   );
 }

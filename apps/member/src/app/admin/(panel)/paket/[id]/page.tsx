@@ -16,7 +16,7 @@ export const instant = false;
 const fmt = (d: string) => new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" }).format(new Date(d));
 
 export default async function PaketDetailPage({ params, searchParams }: PageProps<"/admin/paket/[id]">) {
-  const staff = await requireStaff();
+  const staff = await requireStaff(["superadmin"]);
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const justPublished = (await searchParams).terbit === "1";

@@ -10,16 +10,16 @@ type Group = { title: string; links: NavLink[] };
 
 const GROUPS: Group[] = [
   { title: "Operasional", links: [
-    { href: "/admin", label: "Dasbor", icon: "dasbor" },
-    { href: "/admin/scan", label: "Scan", icon: "scan" },
-    { href: "/admin/checkin", label: "Check-in", icon: "checkin" },
-    { href: "/admin/klaim", label: "Log klaim", icon: "klaim" },
+    { href: "/admin", label: "Dasbor", icon: "dasbor", superOnly: true },
+    { href: "/admin/scan", label: "Scan", icon: "scan", superOnly: true },
+    { href: "/admin/checkin", label: "Check-in", icon: "checkin", superOnly: true },
+    { href: "/admin/klaim", label: "Log klaim", icon: "klaim", superOnly: true },
   ] },
   { title: "Member & paket", links: [
     { href: "/admin/member", label: "Member", icon: "member" },
     { href: "/admin/member/baru", label: "Undang member", icon: "undang" },
-    { href: "/admin/paket", label: "Paket", icon: "paket" },
-    { href: "/admin/pembayaran", label: "Pembayaran", icon: "pembayaran" },
+    { href: "/admin/paket", label: "Paket", icon: "paket", superOnly: true },
+    { href: "/admin/pembayaran", label: "Pembayaran", icon: "pembayaran", superOnly: true },
   ] },
   { title: "Konten", links: [
     { href: "/admin/event", label: "Event", icon: "event", superOnly: true },
@@ -31,7 +31,7 @@ const GROUPS: Group[] = [
   { title: "Sistem", links: [
     { href: "/admin/laporan", label: "Laporan", icon: "laporan", superOnly: true },
     { href: "/admin/outlet", label: "Outlet", icon: "outlet", superOnly: true },
-    { href: "/admin/tim", label: "Tim", icon: "tim" },
+    { href: "/admin/tim", label: "Tim", icon: "tim", superOnly: true },
     { href: "/admin/perangkat", label: "Perangkat", icon: "perangkat", superOnly: true },
     { href: "/admin/pengaturan", label: "Pengaturan", icon: "pengaturan", superOnly: true },
     { href: "/admin/audit", label: "Audit", icon: "audit", superOnly: true },

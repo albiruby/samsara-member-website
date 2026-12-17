@@ -137,7 +137,7 @@ export async function staffLink(_: TeamState, form: FormData): Promise<TeamState
 
 // PIN ganti pengguna di perangkat kasir. Dibuat bersama pemilik akun.
 export async function setSwitchPin(_: TeamState, form: FormData): Promise<TeamState> {
-  const actor = await requireStaff();
+  const actor = await requireStaff(["superadmin"]);
   const t = await loadTarget(String(form.get("id") ?? ""));
   if (!t || !canManage(actor, t)) return { error: "Akun tidak ditemukan." };
   if (t.role === "superadmin") return { error: "Superadmin tidak memakai perangkat kasir." };
@@ -152,7 +152,7 @@ export async function setSwitchPin(_: TeamState, form: FormData): Promise<TeamSt
 
 // Membuka kunci login (setelah 5 password / PIN salah).
 export async function unlockStaff(_: TeamState, form: FormData): Promise<TeamState> {
-  const actor = await requireStaff();
+  const actor = await requireStaff(["superadmin"]);
   const t = await loadTarget(String(form.get("id") ?? ""));
   if (!t || !canManage(actor, t)) return { error: "Akun tidak ditemukan." };
   if (t.email) await clearGuard("staff", t.email);

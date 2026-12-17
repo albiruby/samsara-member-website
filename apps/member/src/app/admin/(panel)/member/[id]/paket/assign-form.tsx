@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { startTransition, useActionState, useState } from "react";
 import { endFor, fmtDate } from "@/lib/dates";
 import { outletLabel } from "@/lib/outlet-match";
@@ -110,7 +109,7 @@ export function AssignForm({ memberId, today, options, outlets, defaultOutlet, m
                 </label>
                 <p className="text-sm text-on-surface-variant">
                   Paket ini hanya bisa di-assign di <b>{pkg.outletNames.join(", ") || "outlet yang belum ditentukan"}</b>.
-                  {outside.length > 0 && <> Outlet lain tidak termasuk cakupan paket. <Link href={`/admin/paket/${pkg.id}`} className="text-link !min-h-0">Atur cakupan outlet</Link>.</>}
+                  {outside.length > 0 && <> Outlet lain tidak termasuk cakupan paket; minta superadmin mengubah cakupannya.</>}
                 </p>
                 {memberOutlet && !pkg.outletIds.includes(memberOutlet.id) && (
                   <p className="text-sm text-on-surface-variant">

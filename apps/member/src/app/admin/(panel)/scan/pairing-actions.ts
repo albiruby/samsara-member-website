@@ -8,7 +8,7 @@ export type StartPairingResult = { pairing?: PairingLink; error?: string };
 
 // Desktop menampilkan QR pairing; hanya akun tim yang boleh punya outlet itu.
 export async function startPairing(outletId: string): Promise<StartPairingResult> {
-  const staff = await requireStaff();
+  const staff = await requireStaff(["superadmin"]);
   if (!canManageOutlet(staff, outletId)) return { error: "Outlet tidak sesuai akunmu." };
   const { data: outlet } = await adminClient().from("outlets")
     .select("id").eq("id", outletId).eq("status", "active").maybeSingle();
@@ -23,7 +23,7 @@ export async function startPairing(outletId: string): Promise<StartPairingResult
 // Dipanggil berkala selama dialog terbuka. Payload diambil atomik, jadi tidak
 // ada QR yang diproses dua kali.
 export async function pollPairing(id: string): Promise<{ payload?: string }> {
-  const staff = await requireStaff();
+  const staff = await requireStaff(["superadmin"]);
   const { data } = await adminClient().from("scan_pairings")
     .select("id, staff_id, expires_at, revoked_at").eq("id", id).maybeSingle();
   if (!data || data.staff_id !== staff.id) return {};
@@ -33,7 +33,7 @@ export async function pollPairing(id: string): Promise<{ payload?: string }> {
 }
 
 export async function stopPairing(id: string) {
-  const staff = await requireStaff();
+  const staff = await requireStaff(["superadmin"]);
   await adminClient().from("scan_pairings").update({ revoked_at: new Date().toISOString() })
     .eq("id", id).eq("staff_id", staff.id).is("revoked_at", null);
 }

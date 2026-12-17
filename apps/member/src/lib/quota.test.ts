@@ -23,7 +23,8 @@ describe("Work Booster: harus DITOLAK", () => {
   it("Minggu", () => expect(quotaBlocked(WORK_BOOSTER, at("2026-12-20", "10:00", 0), 0, 0, false)).toBe("NOT_ALLOWED_DAY"));
   it("Natal (Jumat, libur nasional)", () => expect(quotaBlocked(WORK_BOOSTER, at("2026-12-25", "10:00", 5), 0, 0, true)).toBe("HOLIDAY"));
   it("07:59 (sebelum jam klaim)", () => expect(quotaBlocked(WORK_BOOSTER, at("2026-12-15", "07:59", 2), 0, 0, false)).toBe("OUTSIDE_HOURS"));
-  it("tepat 16:00 (batas atas tidak termasuk)", () => expect(quotaBlocked(WORK_BOOSTER, at("2026-12-15", "16:00", 2), 0, 0, false)).toBe("OUTSIDE_HOURS"));
+  it("tepat 16:00 (batas terakhir, masih diterima)", () => expect(quotaBlocked(WORK_BOOSTER, at("2026-12-15", "16:00", 2), 0, 0, false)).toBeNull());
+  it("16:01 (sudah lewat)", () => expect(quotaBlocked(WORK_BOOSTER, at("2026-12-15", "16:01", 2), 0, 0, false)).toBe("OUTSIDE_HOURS"));
   it("sudah 1 klaim hari ini", () => expect(quotaBlocked(WORK_BOOSTER, at("2026-12-15", "10:00", 2), 1, 1, false)).toBe("DAILY_LIMIT"));
   it("hari yang salah dilaporkan lebih dulu daripada libur", () =>
     expect(quotaBlocked(WORK_BOOSTER, at("2027-01-03", "10:00", 0), 0, 0, true)).toBe("NOT_ALLOWED_DAY"));

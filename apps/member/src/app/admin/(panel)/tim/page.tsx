@@ -22,7 +22,7 @@ const FILTERS: [string, string][] = [["", "Semua"], ["superadmin", "Superadmin"]
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("") || "?";
 
 export default async function TimPage({ searchParams }: PageProps<"/admin/tim">) {
-  const actor = await requireStaff();
+  const actor = await requireStaff(["superadmin"]);
   const isSuper = actor.role === "superadmin";
   const sp = await searchParams;
   const db = adminClient();

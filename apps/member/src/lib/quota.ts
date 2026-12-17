@@ -21,7 +21,7 @@ export function wibNow(at = new Date()): WibNow {
 export function quotaBlocked(p: QuotaParams, now: WibNow, usedToday: number, usedTotal: number, isHoliday: boolean): string | null {
   if (!p.days.includes(now.dow)) return "NOT_ALLOWED_DAY";
   if (p.block_public_holidays && isHoliday) return "HOLIDAY";
-  if (p.time_from && p.time_to && (now.time < p.time_from || now.time >= p.time_to)) return "OUTSIDE_HOURS";
+  if (p.time_from && p.time_to && (now.time < p.time_from || now.time > p.time_to)) return "OUTSIDE_HOURS";
   if (usedToday >= p.max_per_day) return "DAILY_LIMIT";
   if (p.max_total !== null && usedTotal >= p.max_total) return "TOTAL_LIMIT";
   return null;

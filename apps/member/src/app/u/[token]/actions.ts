@@ -151,5 +151,5 @@ export async function activate(_: InviteState, form: FormData): Promise<InviteSt
 
   const supabase = await sessionClient();
   await supabase.auth.signInWithPassword({ email: authEmailFor(row.member_id), password: memberPassword(row.member_id, pin) });
-  redirect("/beranda?baru=1");
+  redirect("/mulai");
 }
