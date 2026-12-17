@@ -156,9 +156,9 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
         </Link>
       </dl>
 
-      <div className="grid gap-6 lg:gap-8 xl:grid-cols-[minmax(0,1fr)_360px] xl:items-start">
-        <div className="flex min-w-0 flex-col gap-6 lg:gap-8">
-          <section aria-labelledby="pemegang" className="card p-5 md:p-6">
+      <div className="grid gap-6 lg:gap-8 xl:grid-cols-12">
+        <div className="contents">
+          <section aria-labelledby="pemegang" className="card min-w-0 p-5 md:p-6 xl:col-span-8 xl:col-start-1 xl:row-start-1">
             <h2 id="pemegang" className="text-[19px] font-semibold normal-case">Pemegang aktif per paket</h2>
             {pkgRows.length === 0 ? <p className="mt-4 text-[15px] text-on-surface-variant">Belum ada paket aktif di {scopeLabel.toLowerCase()}.</p> : (
               <div className="relative mt-4 overflow-x-auto">
@@ -179,7 +179,7 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
             )}
           </section>
 
-          <section aria-labelledby="log" className="card p-5 md:p-6">
+          <section aria-labelledby="log" className="card min-w-0 p-5 md:p-6 xl:col-span-8 xl:col-start-1 xl:row-start-2">
             <div className="flex items-baseline justify-between gap-4">
               <h2 id="log" className="text-[19px] font-semibold normal-case">Log klaim terbaru</h2>
               <Link href="/admin/klaim" className="text-[14px] font-semibold underline underline-offset-4">Lihat semua</Link>
@@ -213,7 +213,7 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
           </section>
 
           {isSuper && rows.length > 1 && (
-            <section aria-labelledby="outlet" className="card p-5 md:p-6">
+            <section aria-labelledby="outlet" className="card min-w-0 p-5 md:p-6 xl:col-span-8 xl:col-start-1 xl:row-start-3">
               <h2 id="outlet" className="text-[19px] font-semibold normal-case">Per outlet hari ini</h2>
               <div className="relative mt-4 overflow-x-auto">
                 <table className="dash-table w-full min-w-[420px] text-left">
@@ -227,8 +227,8 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
           )}
         </div>
 
-        <div className="flex min-w-0 flex-col gap-6 lg:gap-8">
-          <section aria-labelledby="tindakan" className="card p-5 md:p-6">
+        <div className="contents">
+          <section aria-labelledby="tindakan" className="card min-w-0 p-5 md:p-6 xl:col-span-4 xl:col-start-9 xl:row-start-1">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h2 id="tindakan" className="text-[19px] font-semibold normal-case">Perlu tindakan</h2>
@@ -254,7 +254,7 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
             <p className="mt-3 text-[13px] text-on-surface-variant">Terakhir diperbarui: {now} · {scopeLabel}</p>
           </section>
 
-          <section id="habis" aria-labelledby="habis-h" className="card scroll-mt-6 p-5 md:p-6">
+          <section id="habis" aria-labelledby="habis-h" className="card min-w-0 scroll-mt-6 p-5 md:p-6 xl:col-span-4 xl:col-start-9 xl:row-start-2">
             <h2 id="habis-h" className="text-[19px] font-semibold normal-case">Paket hampir habis</h2>
             {exp.length === 0 ? <p className="mt-3 text-[15px] text-on-surface-variant">Tidak ada paket yang habis dalam 5 hari.</p> : (
               <ul className="mt-3 flex flex-col text-[15px]">
@@ -271,7 +271,7 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
             {exp.length > 8 && <p className="mt-2 text-[13px] text-on-surface-variant">dan {exp.length - 8} lainnya</p>}
           </section>
 
-          <section aria-labelledby="ev" className="card p-5 md:p-6">
+          <section aria-labelledby="ev" className="card min-w-0 p-5 md:p-6 xl:col-span-4 xl:col-start-9 xl:row-start-3">
             <div className="flex items-center justify-between gap-3">
               <h2 id="ev" className="text-[19px] font-semibold normal-case">Event mendatang</h2>
               {isSuper && <Link href="/admin/event" className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-on-surface-variant hover:text-on-surface"><Icon name="tambah" size={16} />Buat event</Link>}

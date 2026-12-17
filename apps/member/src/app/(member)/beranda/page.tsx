@@ -124,12 +124,11 @@ async function HomeBody() {
       )}
       <OnboardingCard />
 
-      {/* Desktop: pintasan + banner di kiri, ringkasan di kanan. Tablet & HP: satu kolom. */}
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start">
-      <div className="flex flex-col gap-5">
-      {/* Bento: QR kasir + jumlah paket */}
-      <section className="grid grid-cols-2 gap-3" aria-label="Pintasan">
-        <Link href="/kartu" className="m-bento-dark flex min-h-36 flex-col justify-between rounded-[22px] bg-pine p-4 text-white lg:min-h-44 lg:p-6">
+      {/* Bento 12 kolom, baris sejajar dan tinggi sama (grid items-stretch bawaan).
+          Desktop: baris 1 = QR 4 + Paket 3 + Ringkasan 5; baris 2-3 = banner 7 + Riwayat/Pengumuman 5.
+          Tablet: 2 kolom. HP: 2 kolom untuk pintasan, lainnya satu kolom penuh. */}
+      <div className="grid grid-cols-2 gap-x-3 gap-y-5 md:gap-x-5 lg:grid-cols-12" aria-label="Ringkasan beranda">
+        <Link href="/kartu" className="m-bento-dark flex min-h-36 flex-col justify-between rounded-[22px] bg-pine p-4 text-white lg:col-span-4 lg:min-h-44 lg:p-6">
           <span className="grid size-10 place-items-center rounded-xl bg-white text-pine">
             <QrCode className="size-6" strokeWidth={1.8} aria-hidden="true" />
           </span>
@@ -138,7 +137,7 @@ async function HomeBody() {
             <span className="mt-0.5 block text-xs text-white/75">Scan cepat di outlet →</span>
           </span>
         </Link>
-        <Link href="/paket" className="samsara-card flex min-h-36 flex-col justify-between p-4 lg:min-h-44 lg:p-6">
+        <Link href="/paket" className="samsara-card flex min-h-36 flex-col justify-between p-4 lg:col-span-3 lg:min-h-44 lg:p-6">
           <span className="font-display text-3xl font-bold">{active.length}</span>
           <span className="mt-4 block">
             <span className="block font-display text-sm font-bold">Paket Aktif</span>
@@ -150,11 +149,10 @@ async function HomeBody() {
             )}
           </span>
         </Link>
-      </section>
 
       {/* Banner: undangan terdekat, atau foto suasana outlet bergantian */}
-      <Link href={nextEvent ? `/undangan/${nextEvent.id}` : "/undangan"} className="samsara-card block overflow-hidden">
-        <div className={`m-photo aspect-[16/9] md:aspect-[21/9] lg:aspect-[24/9] ${eventImage ? "" : "m-photo-shade"}`}>
+      <Link href={nextEvent ? `/undangan/${nextEvent.id}` : "/undangan"} className="samsara-card col-span-2 flex flex-col overflow-hidden lg:col-span-7 lg:col-start-1 lg:row-span-2 lg:row-start-2">
+        <div className={`m-photo aspect-[16/9] md:aspect-[21/9] lg:aspect-auto lg:min-h-52 lg:flex-1 ${eventImage ? "" : "m-photo-shade"}`}>
           {eventImage
             // eslint-disable-next-line @next/next/no-img-element
             ? <img src={eventImage} alt="" decoding="async" />
@@ -171,12 +169,9 @@ async function HomeBody() {
           <ArrowRight className="size-4 shrink-0 text-brass" aria-hidden="true" />
         </div>
       </Link>
-      </div>
 
-      <div className="flex flex-col gap-5">
-      <div className="grid gap-5 md:grid-cols-2 md:items-start lg:grid-cols-1">
         {/* Ringkasan manfaat: paket yang berjalan */}
-        <section className="samsara-card p-4" aria-labelledby="manfaat">
+        <section className="samsara-card col-span-2 p-4 md:col-span-1 lg:col-span-5 lg:col-start-8 lg:row-start-1" aria-labelledby="manfaat">
           <div className="mb-1 flex items-center justify-between">
             <h2 id="manfaat" className="font-display text-sm font-bold">Ringkasan Manfaat</h2>
             <Link href="/paket" className="inline-flex min-h-10 items-center text-xs font-semibold text-brass">Lihat semua →</Link>
@@ -212,7 +207,7 @@ async function HomeBody() {
         </section>
 
         {/* Riwayat terbaru */}
-        <section className="samsara-card" aria-labelledby="riwayat">
+        <section className="samsara-card col-span-2 md:col-span-1 lg:col-span-5 lg:col-start-8 lg:row-start-2" aria-labelledby="riwayat">
           <div className="flex items-center justify-between px-4 pt-3">
             <h2 id="riwayat" className="font-display text-sm font-bold">Riwayat Terbaru</h2>
             <Link href="/riwayat" className="inline-flex min-h-10 items-center text-xs font-semibold text-brass">Lihat semua →</Link>
@@ -221,10 +216,9 @@ async function HomeBody() {
             ? <UsageRows items={usage.slice(0, 3)} />
             : <p className="px-4 pb-4 pt-1 text-sm text-muted">Belum ada klaim atau kunjungan. Tunjukkan QR ke staff saat berkunjung.</p>}
         </section>
-      </div>
 
       {(news ?? []).length > 0 && (
-        <section className="samsara-card p-4" aria-labelledby="kabar">
+        <section className="samsara-card col-span-2 p-4 lg:col-span-5 lg:col-start-8 lg:row-start-3" aria-labelledby="kabar">
           <div className="mb-1 flex items-center justify-between">
             <h2 id="kabar" className="font-display text-sm font-bold">Pengumuman</h2>
             <Link href="/pengumuman" className="inline-flex min-h-10 items-center text-xs font-semibold text-brass">Lihat semua →</Link>
@@ -244,7 +238,6 @@ async function HomeBody() {
           </ul>
         </section>
       )}
-      </div>
       </div>
     </>
   );

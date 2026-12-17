@@ -108,7 +108,7 @@ export default async function KlaimPage({ searchParams }: PageProps<"/admin/klai
       ) : (
         <ul className="card lined px-5">
           {logs.map((l) => (
-            <li key={l.id} className={`grid grid-cols-[3.5rem_1fr_auto] items-baseline gap-x-4 gap-y-1 py-4 ${l.cancelled_at ? "opacity-60" : ""}`}>
+            <li key={l.id} className={`grid grid-cols-[3.5rem_1fr_auto] items-baseline gap-x-4 gap-y-1 py-4 ${l.cancelled_at ? "text-on-surface-variant [&_a]:line-through" : ""}`}>
               <span className="font-mono text-[13px] tabular-nums">{hhmm(l.created_at)}</span>
               <div className="min-w-0">
                 <Link href={`/admin/member/${l.members.id}`} className="font-semibold hover:underline">{l.members.name}</Link>

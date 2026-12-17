@@ -30,7 +30,7 @@ export default async function KartuPage() {
 
       <section id="kartu" aria-label="Kartu member" className="samsara-card mx-auto w-full max-w-md overflow-hidden">
         <div className="flex items-center gap-4 bg-pine px-5 py-5 text-white">
-          <Avatar name={m.name} url={photo} size={56} />
+          <Avatar name={m.name} url={photo} size={56} onDark />
           <div className="min-w-0">
             <p className="truncate font-display text-lg font-bold leading-tight">{m.name}</p>
             <p className="samsara-mono-label mt-1 text-white/70">
