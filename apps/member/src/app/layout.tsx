@@ -31,6 +31,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="id" className={`${montserrat.variable} ${jakarta.variable} ${robotoMono.variable} ${instrumentSerif.variable}`} suppressHydrationWarning>
       <body className="min-h-dvh">
         <script dangerouslySetInnerHTML={{ __html: INTRO_GATE }} />
+        <script dangerouslySetInnerHTML={{ __html: "document.documentElement.style.setProperty('--fx-delay','-'+Math.floor(Math.random()*720)+'s')" }} />
         <Intro />
         {/* Bilah atas kaca untuk halaman umum (privasi, kasir). Halaman dengan param dinamis
             menunggu URL di Suspense; semuanya punya bilah sendiri, jadi fallback-nya kosong. */}

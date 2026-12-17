@@ -539,7 +539,7 @@ html[data-intro="out"] .intro { transform: translateY(-100%); transition: transf
   --color-pine-soft: #E8EFEA;
   --color-brass: #79633A;
   --color-brass-soft: #F6F1E6;
-  --color-muted: #4F5A55;
+  --color-muted: #424C47;
   --color-clay: #A8533B;
   --font-display: var(--font-montserrat), Arial, sans-serif;
   --font-jakarta: var(--font-plus-jakarta), Arial, sans-serif;
@@ -582,7 +582,7 @@ html[data-intro="out"] .intro { transform: translateY(-100%); transition: transf
 .m-app .member-shell, .member-shell { background: var(--color-canvas); }
 .m-app .m-card { border-color: var(--color-hairline); box-shadow: none; }
 .m-app .lined > * { border-color: var(--color-hairline); }
-.m-app .label-accent { color: var(--color-brass); }
+.m-app .label-accent { color: #55441F; } /* langsung di atas latar bergradien: butuh 4.5:1 di titik paling pekat */
 .m-app .page-title, .m-app .section-title { font-family: var(--font-display); color: var(--color-pine); }
 .m-app .page-title { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 @media (min-width: 1024px) { .m-app .page-title { font-size: 34px; } }
@@ -601,12 +601,13 @@ html[data-intro="out"] .intro { transform: translateY(-100%); transition: transf
 :root { --spring: cubic-bezier(.22, 1, .36, 1); }
 .m-app { position: relative; isolation: isolate; background: #eef1f2; }
 .m-app::before {
-  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  content: ""; position: fixed; inset: -25%; z-index: -1; pointer-events: none;
   background:
-    radial-gradient(38% 42% at 88% 8%, rgba(255, 220, 190, .55), transparent 70%),
-    radial-gradient(34% 40% at 6% 96%, rgba(190, 216, 205, .55), transparent 70%),
-    radial-gradient(30% 30% at 40% 50%, rgba(255, 255, 255, .5), transparent 70%),
+    radial-gradient(44% 46% at 80% 24%, var(--fx-a), transparent 72%),
+    radial-gradient(42% 46% at 18% 78%, var(--fx-b), transparent 72%),
+    radial-gradient(30% 32% at 52% 50%, var(--fx-c), transparent 72%),
     linear-gradient(180deg, #f3f5f6 0%, #e8ebec 100%);
+  animation: bg-drift 18s ease-in-out infinite alternate, fx-cycle 720s ease-in-out infinite; animation-delay: 0s, var(--fx-delay, 0s); will-change: transform;
 }
 .m-app .member-shell { background: transparent; }
 
@@ -763,13 +764,59 @@ html[data-intro="out"] .intro { transform: translateY(-100%); transition: transf
   --glass-bar: rgba(246, 248, 248, .88);
 }
 body { background: #eef1f2; }
-body::before {
-  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
-  background:
-    radial-gradient(38% 42% at 88% 6%, rgba(255, 220, 190, .5), transparent 70%),
-    radial-gradient(34% 40% at 4% 98%, rgba(190, 216, 205, .5), transparent 70%),
-    linear-gradient(180deg, #f3f5f6 0%, #e8ebec 100%);
+/* Latar bergerak pelan + palet acak per kunjungan (html[data-bg] diisi skrip kecil di layout sebelum cat pertama).
+   Hanya transform yang beranimasi (GPU, tanpa repaint); semua warna pastel terang supaya teks tetap lolos 4.5:1.
+   Mati saat "kurangi gerakan". */
+/* Warna gradien berpindah bertahap antar 24 palet pastel: tiap perpindahan ~30 dtk, satu putaran 12 menit.
+   Titik awal putaran diacak per kunjungan (skrip kecil di layout mengisi --fx-delay sebelum cat pertama).
+   Warna didaftarkan lewat @property supaya bisa dianimasikan mulus. Jangan naikkan alpha terlalu tinggi:
+   teks langsung di atas latar hanya punya sedikit cadangan 4.5:1 di titik paling pekat. */
+@property --fx-a { syntax: "<color>"; inherits: false; initial-value: rgba(255, 178, 130, .76); }
+@property --fx-b { syntax: "<color>"; inherits: false; initial-value: rgba(120, 204, 178, .72); }
+@property --fx-c { syntax: "<color>"; inherits: false; initial-value: rgba(255, 236, 190, .72); }
+@keyframes fx-cycle {
+  0% { --fx-a: rgba(255, 178, 130, .76); --fx-b: rgba(120, 204, 178, .72); --fx-c: rgba(255, 236, 190, .72); }
+  4.167% { --fx-a: rgba(180, 164, 246, .76); --fx-b: rgba(130, 226, 196, .72); --fx-c: rgba(255, 214, 236, .73); }
+  8.333% { --fx-a: rgba(130, 192, 248, .76); --fx-b: rgba(246, 208, 128, .72); --fx-c: rgba(200, 236, 224, .73); }
+  12.5% { --fx-a: rgba(248, 150, 178, .72); --fx-b: rgba(120, 212, 220, .76); --fx-c: rgba(255, 224, 190, .73); }
+  16.667% { --fx-a: rgba(250, 222, 104, .72); --fx-b: rgba(140, 172, 246, .72); --fx-c: rgba(190, 236, 210, .73); }
+  20.833% { --fx-a: rgba(255, 166, 138, .76); --fx-b: rgba(186, 164, 242, .72); --fx-c: rgba(190, 226, 250, .73); }
+  25% { --fx-a: rgba(245, 170, 132, .74); --fx-b: rgba(136, 242, 224, .72); --fx-c: rgba(251, 235, 187, .72); }
+  29.167% { --fx-a: rgba(245, 137, 173, .74); --fx-b: rgba(136, 224, 242, .72); --fx-c: rgba(251, 219, 187, .72); }
+  33.333% { --fx-a: rgba(211, 142, 246, .74); --fx-b: rgba(136, 242, 189, .72); --fx-c: rgba(187, 230, 251, .72); }
+  37.5% { --fx-a: rgba(132, 207, 245, .74); --fx-b: rgba(242, 206, 136, .72); --fx-c: rgba(187, 251, 230, .72); }
+  41.667% { --fx-a: rgba(132, 245, 207, .74); --fx-b: rgba(242, 136, 242, .72); --fx-c: rgba(251, 241, 187, .72); }
+  45.833% { --fx-a: rgba(245, 245, 132, .74); --fx-b: rgba(136, 171, 242, .72); --fx-c: rgba(251, 187, 230, .72); }
+  50% { --fx-a: rgba(245, 151, 132, .74); --fx-b: rgba(181, 149, 243, .72); --fx-c: rgba(187, 251, 251, .72); }
+  54.167% { --fx-a: rgba(245, 132, 207, .74); --fx-b: rgba(136, 242, 224, .72); --fx-c: rgba(251, 251, 187, .72); }
+  58.333% { --fx-a: rgba(170, 245, 132, .74); --fx-b: rgba(242, 136, 242, .72); --fx-c: rgba(251, 230, 187, .72); }
+  62.5% { --fx-a: rgba(146, 163, 246, .74); --fx-b: rgba(242, 189, 136, .72); --fx-c: rgba(187, 251, 219, .72); }
+  66.667% { --fx-a: rgba(132, 226, 245, .74); --fx-b: rgba(242, 136, 153, .72); --fx-c: rgba(241, 251, 187, .72); }
+  70.833% { --fx-a: rgba(132, 245, 151, .74); --fx-b: rgba(194, 145, 243, .72); --fx-c: rgba(251, 209, 187, .72); }
+  75% { --fx-a: rgba(245, 217, 132, .74); --fx-b: rgba(136, 189, 242, .72); --fx-c: rgba(251, 187, 241, .72); }
+  79.167% { --fx-a: rgba(245, 132, 245, .74); --fx-b: rgba(206, 242, 136, .72); --fx-c: rgba(187, 241, 251, .72); }
+  83.333% { --fx-a: rgba(132, 245, 236, .74); --fx-b: rgba(242, 162, 136, .72); --fx-c: rgba(203, 187, 251, .72); }
+  87.5% { --fx-a: rgba(198, 245, 132, .74); --fx-b: rgba(242, 136, 189, .72); --fx-c: rgba(187, 225, 251, .72); }
+  91.667% { --fx-a: rgba(179, 156, 247, .74); --fx-b: rgba(242, 233, 136, .72); --fx-c: rgba(187, 251, 209, .72); }
+  95.833% { --fx-a: rgba(246, 142, 150, .74); --fx-b: rgba(136, 242, 198, .72); --fx-c: rgba(187, 203, 251, .72); }
+  100% { --fx-a: rgba(255, 178, 130, .76); --fx-b: rgba(120, 204, 178, .72); --fx-c: rgba(255, 236, 190, .72); }
 }
+@keyframes bg-drift {
+  0% { transform: translate3d(-6%, 4%, 0) rotate(-8deg) scale(1); }
+  50% { transform: translate3d(4%, -6%, 0) rotate(6deg) scale(1.18); }
+  100% { transform: translate3d(8%, 6%, 0) rotate(14deg) scale(1.05); }
+}
+body::before {
+  content: ""; position: fixed; inset: -25%; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(44% 46% at 80% 24%, var(--fx-a), transparent 72%),
+    radial-gradient(42% 46% at 18% 78%, var(--fx-b), transparent 72%),
+    radial-gradient(30% 32% at 52% 50%, var(--fx-c), transparent 72%),
+    linear-gradient(180deg, #f3f5f6 0%, #e8ebec 100%);
+  animation: bg-drift 18s ease-in-out infinite alternate, fx-cycle 720s ease-in-out infinite; animation-delay: 0s, var(--fx-delay, 0s); will-change: transform;
+}
+@media (prefers-reduced-motion: reduce) { .m-app::before { animation: none; } }
+@media (prefers-reduced-motion: reduce) { body::before, .m-app::before { animation: none; } }
 /* Garis & permukaan dingin supaya cocok dengan latar kaca (sebelumnya krem) */
 .admin-shell, .kasir-shell, .m-app, .site-page {
   --outline-variant: #dbe0de; --surface-low: rgba(22, 38, 31, .035); --surface-container: rgba(22, 38, 31, .055);
