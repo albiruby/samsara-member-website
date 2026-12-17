@@ -18,9 +18,9 @@ export const metadata: Metadata = {
     siteName: "Samsara Membership",
     title: "Undangan Samsara Membership",
     description: "Aktifkan kartu member kamu di Samsara, Svarga, dan Grove.",
-    images: [{ url: "/ambience/undangan-og.jpg", width: 1200, height: 630, alt: "Pintu masuk Samsara" }],
+    images: [{ url: "/ambience/undangan-og-logo.jpg", width: 1200, height: 630, alt: "Logo Samsara" }],
   },
-  twitter: { card: "summary_large_image", title: "Undangan Samsara Membership", description: "Aktifkan kartu member kamu di Samsara, Svarga, dan Grove.", images: ["/ambience/undangan-og.jpg"] },
+  twitter: { card: "summary_large_image", title: "Undangan Samsara Membership", description: "Aktifkan kartu member kamu di Samsara, Svarga, dan Grove.", images: ["/ambience/undangan-og-logo.jpg"] },
 };
 
 export default function UndanganPage({ params }: PageProps<"/u/[token]">) {
