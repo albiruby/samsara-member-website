@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { AmbienceRotator } from "./ambience-rotator";
 
 // Foto suasana outlet dari source-assets Samsara, disiapkan dalam dua lebar
 // (800 & 1600 px) di public/ambience.
@@ -40,7 +41,7 @@ export function GlassShell({ photo, portal, footer, children }: { photo: Photo; 
   return (
     <div className="glass-auth">
       <figure className="glass-photo">
-        <AmbienceImage photo={photo} sizes="(min-width: 1024px) and (orientation: landscape) 50vw, 100vw" priority />
+        <AmbienceRotator photos={[photo, ...Object.values(PHOTOS).filter((p) => p !== photo)]} sizes="(min-width: 1024px) and (orientation: landscape) 50vw, 100vw" />
         <figcaption>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/assets/mark-white.webp" alt="" width={240} height={259} />

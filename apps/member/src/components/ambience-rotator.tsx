@@ -1,0 +1,37 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import type { Photo } from "./ambience";
+
+const EVERY = 7000;
+
+// Foto halaman masuk berganti pelan (crossfade), foto pertama = foto halaman itu sendiri.
+// Berhenti saat tab tersembunyi atau pengguna memilih gerak berkurang. Foto berikutnya baru diunduh menjelang gilirannya.
+export function AmbienceRotator({ photos, sizes }: { photos: readonly Photo[]; sizes: string }) {
+  const [step, setStep] = useState(0);
+  const i = step % photos.length;
+
+  useEffect(() => {
+    if (photos.length < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const t = setInterval(() => { if (!document.hidden) setStep((n) => n + 1); }, EVERY);
+    return () => clearInterval(t);
+  }, [photos.length]);
+
+  return (
+    <>
+      {photos.map((p, n) => {
+        const ready = n <= step + 1 || step >= photos.length;
+        return (
+          // eslint-disable-next-line @next/next/no-img-element -- ukuran sudah disiapkan, tidak perlu optimasi ulang
+          <img key={p.file}
+            src={ready ? `/ambience/${p.file}-1600.webp` : undefined}
+            srcSet={ready ? `/ambience/${p.file}-800.webp 800w, /ambience/${p.file}-1600.webp 1600w` : undefined}
+            sizes={sizes} width={p.w} height={p.h}
+            alt={n === i ? p.alt : ""} aria-hidden={n !== i}
+            style={{ objectPosition: p.position, opacity: n === i ? 1 : 0, transition: "opacity 1200ms ease" }}
+            fetchPriority={n === 0 ? "high" : undefined} decoding="async" />
+        );
+      })}
+    </>
+  );
+}
