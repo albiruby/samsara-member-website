@@ -26,6 +26,7 @@ const GROUPS: Group[] = [
     { href: "/admin/pengumuman", label: "Pengumuman", icon: "pengumuman", superOnly: true },
     { href: "/admin/masukan", label: "Masukan", icon: "masukan", superOnly: true },
     { href: "/admin/menu", label: "Menu", icon: "menu", superOnly: true },
+    { href: "/admin/foto", label: "Foto", icon: "foto", superOnly: true },
   ] },
   { title: "Sistem", links: [
     { href: "/admin/laporan", label: "Laporan", icon: "laporan", superOnly: true },

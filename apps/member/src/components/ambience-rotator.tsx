@@ -24,14 +24,20 @@ export function AmbienceRotator({ photos, sizes }: { photos: readonly Photo[]; s
         return (
           // eslint-disable-next-line @next/next/no-img-element -- ukuran sudah disiapkan, tidak perlu optimasi ulang
           <img key={p.file}
-            src={ready ? `/ambience/${p.file}-1600.webp` : undefined}
-            srcSet={ready ? `/ambience/${p.file}-800.webp 800w, /ambience/${p.file}-1600.webp 1600w` : undefined}
+            src={ready ? (p.src ?? `/ambience/${p.file}-1600.webp`) : undefined}
+            srcSet={ready && !p.src ? `/ambience/${p.file}-800.webp 800w, /ambience/${p.file}-1600.webp 1600w` : undefined}
             sizes={sizes} width={p.w} height={p.h}
             alt={n === i ? p.alt : ""} aria-hidden={n !== i}
             style={{ objectPosition: p.position, opacity: n === i ? 1 : 0, transition: "opacity 1200ms ease" }}
             fetchPriority={n === 0 ? "high" : undefined} decoding="async" />
         );
       })}
+      {/* Keterangan mengikuti foto yang sedang tampil (foto unggahan datang dari outlet yang berbeda-beda). */}
+      <figcaption>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/assets/mark-white.webp" alt="" width={240} height={259} />
+        {photos[i].caption}
+      </figcaption>
     </>
   );
 }

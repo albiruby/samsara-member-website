@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { loginPhotos } from "@/lib/outlet-photos";
 import { AmbienceRotator } from "./ambience-rotator";
 
 // Foto suasana outlet dari source-assets Samsara, disiapkan dalam dua lebar
@@ -9,7 +10,8 @@ export const PHOTOS = {
   lounge: { file: "lounge", w: 1600, h: 1067, alt: "Lounge Samsara dengan sofa kulit oranye dan lampu meja merah", caption: "Samsara · Bogor", position: "50% 55%" },
 } as const;
 
-export type Photo = (typeof PHOTOS)[keyof typeof PHOTOS];
+// src terisi untuk foto unggahan admin (alamat penuh); kosong = foto bawaan di public/ambience/<file>-800|1600.webp.
+export type Photo = { file: string; src?: string; w: number; h: number; alt: string; caption: string; position: string };
 
 export function AmbienceImage({ photo, sizes, priority }: { photo: Photo; sizes: string; priority?: boolean }) {
   return (
@@ -37,16 +39,16 @@ export function AuthShell({ photo, portal = "Membership", children }: { photo: P
 // Bingkai kartu kaca untuk member (halaman masuk & undangan): latar terang, foto bersudut bulat,
 // form di kartu kaca buram. HP & tablet tegak: kartu menumpang di ujung bawah foto, jadi efek
 // kacanya terlihat di atas foto. Tablet mendatar & desktop: foto di kiri, kartu di kanan.
-export function GlassShell({ photo, portal, footer, children }: { photo: Photo; portal?: string; footer?: ReactNode; children: ReactNode }) {
+export async function GlassShell({ photo, portal, footer, children }: { photo: Photo; portal?: string; footer?: ReactNode; children: ReactNode }) {
+  // Foto unggahan outlet (menu Foto) dipakai bila ada; kalau belum ada, tiga foto bawaan dengan foto halaman ini di depan.
+  const uploaded = await loginPhotos();
+  const list: Photo[] = uploaded.length
+    ? uploaded.map((u) => ({ file: u.src, src: u.src, w: 1600, h: 1067, alt: `Suasana ${u.place}`, caption: u.place, position: "50% 50%" }))
+    : [photo, ...Object.values(PHOTOS).filter((p) => p !== photo)];
   return (
     <div className="glass-auth">
       <figure className="glass-photo">
-        <AmbienceRotator photos={[photo, ...Object.values(PHOTOS).filter((p) => p !== photo)]} sizes="(min-width: 1024px) and (orientation: landscape) 50vw, 100vw" />
-        <figcaption>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/assets/mark-white.webp" alt="" width={240} height={259} />
-          {photo.caption}
-        </figcaption>
+        <AmbienceRotator photos={list} sizes="(min-width: 1024px) and (orientation: landscape) 50vw, 100vw" />
       </figure>
       <div className="glass-body">
         <div className="glass-card">

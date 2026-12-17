@@ -5,9 +5,7 @@ import { SelectableTableRow, SelectionProvider, SelectionTableHead, SelectionToo
 import { wibToday } from "@/lib/dates";
 import { requireStaff } from "@/lib/staff";
 import { adminClient } from "@/lib/supabase/admin";
-import { MAX_OUTLET_PHOTOS, listOutletPhotos } from "@/lib/outlet-photos";
-import { deleteOutlets, removeOutletPhoto, saveOutlet } from "./actions";
-import { PhotoUploader } from "./photo-uploader";
+import { deleteOutlets, saveOutlet } from "./actions";
 import { DAYS, DAY_LABEL } from "./days";
 import { ExportLink } from "@/components/export-link";
 import { Icon } from "../admin-icons";
@@ -84,7 +82,6 @@ export default async function OutletPage({ searchParams }: PageProps<"/admin/out
   const q = (typeof sp.q === "string" ? sp.q : "").trim().slice(0, 60).toLowerCase();
   const editing = outlets.find((o) => o.id === sp.edit);
   const today = wibToday();
-  const photos = editing ? await listOutletPhotos(editing.id) : [];
 
   const count = (v: string) => outlets.filter((o) => !v || o.status === v).length;
   const rows = outlets.filter((o) => (!status || o.status === status)
@@ -169,28 +166,9 @@ export default async function OutletPage({ searchParams }: PageProps<"/admin/out
       )}
 
       {editing && (
-        <section id="foto" className="card flex scroll-mt-6 flex-col gap-4 p-5 md:p-6" aria-labelledby="foto-h">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-            <h2 id="foto-h" className="section-title">Foto suasana {editing.name}</h2>
-            <p className="text-sm text-on-surface-variant">{photos.length}/{MAX_OUTLET_PHOTOS} foto</p>
-          </div>
-          <p className="text-[15px] text-on-surface-variant">Tampil bergantian di beranda member bersama foto outlet lain. Outlet tanpa foto dilewati. Pakai foto lanskap, minimal 1200 px lebar.</p>
-          {photos.length > 0 && (
-            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-              {photos.map((p, i) => (
-                <li key={p.path} className="flex flex-col gap-2">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={p.url} alt={`Foto ${i + 1} ${editing.name}`} loading="lazy" className="aspect-[4/3] w-full rounded-xl object-cover" />
-                  <ActionForm action={removeOutletPhoto} submit="Hapus" pendingLabel="Menghapus..." variant="outline" confirm="Hapus foto ini?" className="flex flex-col gap-2">
-                    <input type="hidden" name="id" value={editing.id} />
-                    <input type="hidden" name="path" value={p.path} />
-                  </ActionForm>
-                </li>
-              ))}
-            </ul>
-          )}
-          <PhotoUploader outletId={editing.id} room={MAX_OUTLET_PHOTOS - photos.length} />
-        </section>
+        <p className="card p-5 text-[15px] text-on-surface-variant md:p-6">
+          Foto suasana {editing.name} sekarang diatur di menu <Link href="/admin/foto" className="font-semibold text-on-surface underline">Foto</Link>.
+        </p>
       )}
 
       <section id="baru" className="card flex scroll-mt-6 flex-col gap-4 p-5 md:p-6" aria-labelledby="baru-h">

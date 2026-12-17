@@ -1,12 +1,11 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import type { FormResult } from "@/components/action-form";
 import { purgeError } from "@/lib/purge";
 import { audit, requireStaff } from "@/lib/staff";
-import { MAX_OUTLET_PHOTOS, listOutletPhotos } from "@/lib/outlet-photos";
+import { LOGIN_PHOTOS_TAG, listOutletPhotos } from "@/lib/outlet-photos";
 import { adminClient } from "@/lib/supabase/admin";
-import { uploadImage } from "@/lib/upload";
 import { DAYS } from "./days";
 
 const STATUSES = ["active", "coming_soon", "inactive"];
@@ -58,42 +57,8 @@ export async function saveOutlet(_: FormResult, form: FormData): Promise<FormRes
     await audit(staff, "outlet.create", "outlets", data.id, row);
   }
   revalidatePath("/admin/outlet");
+  updateTag(LOGIN_PHOTOS_TAG);
   return { ok: Date.now(), message: id ? "Outlet tersimpan." : `Outlet ${name} ditambahkan.` };
-}
-
-// Foto suasana outlet (maks. 10): tampil bergantian di beranda member.
-export async function addOutletPhotos(_: FormResult, form: FormData): Promise<FormResult> {
-  const staff = await requireStaff(["superadmin"]);
-  const id = String(form.get("id") ?? "");
-  const { data: outlet } = await adminClient().from("outlets").select("id").eq("id", id).maybeSingle();
-  if (!outlet) return { error: "Outlet tidak ditemukan." };
-  const files = form.getAll("photos").filter((f): f is File => f instanceof File && f.size > 0);
-  if (!files.length) return { error: "Pilih foto dulu." };
-  const room = MAX_OUTLET_PHOTOS - (await listOutletPhotos(id)).length;
-  if (room <= 0) return { error: `Sudah ${MAX_OUTLET_PHOTOS} foto. Hapus salah satu dulu.` };
-  let added = 0;
-  for (const f of files.slice(0, room)) {
-    const up = await uploadImage("media", `outlets/${id}`, f, 2);
-    if (up && "error" in up) return { error: up.error };
-    if (up) added++;
-  }
-  await audit(staff, "outlet.photo_add", "outlets", id, { count: added });
-  revalidatePath("/admin/outlet");
-  revalidatePath("/beranda");
-  const skipped = files.length - Math.min(files.length, room);
-  return { ok: Date.now(), message: `${added} foto ditambahkan${skipped ? `, ${skipped} dilewati karena batas ${MAX_OUTLET_PHOTOS} foto` : ""}.` };
-}
-
-export async function removeOutletPhoto(_: FormResult, form: FormData): Promise<FormResult> {
-  const staff = await requireStaff(["superadmin"]);
-  const id = String(form.get("id") ?? "");
-  const path = String(form.get("path") ?? "");
-  if (!/^[0-9a-f-]{36}$/.test(id) || !path.startsWith(`outlets/${id}/`) || path.includes("..")) return { error: "Foto tidak valid." };
-  await adminClient().storage.from("media").remove([path]);
-  await audit(staff, "outlet.photo_remove", "outlets", id, { path });
-  revalidatePath("/admin/outlet");
-  revalidatePath("/beranda");
-  return { ok: Date.now(), message: "Foto dihapus." };
 }
 
 // Hapus permanen hanya untuk outlet yang belum punya data operasional. Outlet
@@ -127,6 +92,7 @@ export async function deleteOutlets(ids: string[]): Promise<{ ok?: number; error
   }
   revalidatePath("/admin/outlet");
   revalidatePath("/beranda");
+  updateTag(LOGIN_PHOTOS_TAG);
 
   if (!done) return { error: firstError ?? "Outlet terpilih belum bisa dihapus." };
   if (failed.length) {
