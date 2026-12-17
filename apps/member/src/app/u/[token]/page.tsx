@@ -5,10 +5,22 @@ import { hashToken } from "@/lib/tokens";
 import { adminClient } from "@/lib/supabase/admin";
 import { InviteFlow } from "./invite-flow";
 
+// Preview link di chat (WhatsApp, iMessage, dll) dibuat dari tag Open Graph. Isinya sengaja generik:
+// tanpa nama, status, atau token, supaya link yang diteruskan tidak membocorkan apa pun.
+// Tidak ada og:url, karena itu akan memuat token.
 export const metadata: Metadata = {
   title: "Undangan · Samsara Membership",
   referrer: "no-referrer",
   robots: { index: false, follow: false },
+  ...(process.env.NEXT_PUBLIC_SITE_URL ? { metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL) } : {}),
+  openGraph: {
+    type: "website",
+    siteName: "Samsara Membership",
+    title: "Undangan Samsara Membership",
+    description: "Aktifkan kartu member kamu di Samsara, Svarga, dan Grove.",
+    images: [{ url: "/ambience/undangan-og.jpg", width: 1200, height: 630, alt: "Pintu masuk Samsara" }],
+  },
+  twitter: { card: "summary_large_image", title: "Undangan Samsara Membership", description: "Aktifkan kartu member kamu di Samsara, Svarga, dan Grove.", images: ["/ambience/undangan-og.jpg"] },
 };
 
 export default function UndanganPage({ params }: PageProps<"/u/[token]">) {

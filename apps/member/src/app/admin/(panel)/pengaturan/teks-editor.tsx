@@ -62,6 +62,7 @@ export function TeksEditor({ action, welcome, invite, savedLabel }: {
             <span className="text-sm leading-snug text-on-surface-variant">
               Ikut tersalin bersama link undangan. {"{nama}"} diganti nama member, {"{link}"} diganti link.
               {!inv.includes("{link}") && " Tanpa {link}, link tidak ikut di pesan."}
+              {inv.split("{link}").length > 2 && " {link} muncul lebih dari sekali, jadi link akan tampil ganda."}
             </span>
           </div>
         </div>

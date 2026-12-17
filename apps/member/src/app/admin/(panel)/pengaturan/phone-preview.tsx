@@ -25,11 +25,11 @@ export function PhonePreview({ welcome, invite }: { welcome: string; invite: str
     <aside className="card overflow-hidden" aria-label="Pratinjau pesan">
       <div className="flex flex-wrap items-center justify-between gap-3 p-5 pb-3">
         <h2 className="section-title">Pratinjau pesan</h2>
-        <span className="rounded-lg bg-black/5 px-3 py-1.5 text-[13px] font-medium">Link undangan</span>
+        <span className="rounded-lg bg-black/5 px-3 py-1.5 text-[13px] font-medium">Contoh di chat</span>
       </div>
       <div className="flex justify-center px-5 pb-6 pt-3">
         {/* Bingkai iPhone */}
-        <div className="relative w-full max-w-[290px] rounded-[46px] bg-[#1b1b1d] p-[9px] shadow-[0_18px_40px_-12px_rgba(0,0,0,.45),inset_0_0_0_2px_#3a3a3d]" role="img" aria-label="Contoh tampilan pesan undangan di iPhone">
+        <div className="relative w-full max-w-[290px] rounded-[46px] bg-[#1b1b1d] p-[9px] shadow-[0_18px_40px_-12px_rgba(0,0,0,.45),inset_0_0_0_2px_#3a3a3d]" role="img" aria-label="Contoh tampilan pesan undangan di aplikasi chat">
           <span aria-hidden="true" className="absolute -left-[3px] top-[88px] h-7 w-[3px] rounded-l bg-[#2b2b2e]" />
           <span aria-hidden="true" className="absolute -left-[3px] top-[130px] h-11 w-[3px] rounded-l bg-[#2b2b2e]" />
           <span aria-hidden="true" className="absolute -left-[3px] top-[184px] h-11 w-[3px] rounded-l bg-[#2b2b2e]" />
@@ -74,7 +74,7 @@ export function PhonePreview({ welcome, invite }: { welcome: string; invite: str
       </div>
       <p className="flex items-start gap-2 border-t border-black/8 px-5 py-4 text-sm text-on-surface-variant">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="mt-0.5 shrink-0" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></svg>
-        Tampilan simulasi pesan yang diterima member. Nama dan link hanyalah contoh.
+        Contoh tampilan saat teks ditempel di aplikasi chat. Aplikasi tidak mengirim pesan otomatis; admin menyalin dan mengirimnya sendiri. Nama dan link hanya contoh.
       </p>
     </aside>
   );
