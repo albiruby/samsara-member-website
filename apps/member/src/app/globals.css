@@ -494,7 +494,7 @@ html[data-intro="out"] .intro { transform: translateY(-100%); transition: transf
 
 .intro-center { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 16px; width: min(86vw, 520px); }
 .intro-mark { width: 76px; height: auto; opacity: 0; filter: blur(10px); transform: scale(.82); animation: intro-reveal 800ms cubic-bezier(.22, 1, .36, 1) 450ms forwards; }
-.intro-line { font: 400 22px/1.2 var(--font-instrument), Georgia, serif; text-transform: uppercase; color: rgba(255,255,255,.9); opacity: 0; letter-spacing: .7em; margin-right: -.7em; animation: intro-track 1000ms cubic-bezier(.22, 1, .36, 1) 700ms forwards; }
+.intro-word { width: 190px; height: auto; opacity: 0; filter: blur(8px); animation: intro-reveal 900ms cubic-bezier(.22, 1, .36, 1) 700ms forwards; }
 .intro-rule { width: 100%; height: 1px; margin-top: 10px; background: rgba(255,255,255,.35); transform: scaleX(0); transform-origin: center; animation: intro-rule 600ms cubic-bezier(.76, 0, .24, 1) 1100ms forwards; }
 .intro-logos { display: flex; flex-wrap: nowrap; align-items: center; justify-content: center; gap: 12px; width: 100%; }
 .intro-logos li { opacity: 0; animation: intro-logo 550ms cubic-bezier(.22, 1, .36, 1) forwards; }
@@ -504,25 +504,23 @@ html[data-intro="out"] .intro { transform: translateY(-100%); transition: transf
 .intro-bar { position: absolute; z-index: 1; left: 0; bottom: 0; height: 3px; width: 100%; background: var(--warm-sand); transform: scaleX(0); transform-origin: left; animation: intro-bar 2800ms linear forwards; }
 @media (min-width: 768px) {
   .intro-center { width: min(90vw, 760px); gap: 22px; }
-  .intro-mark { width: 108px; } .intro-line { font-size: 36px; } .intro-tag { font-size: 22px; }
+  .intro-mark { width: 108px; } .intro-word { width: 290px; } .intro-tag { font-size: 22px; }
   .intro-logos { gap: 36px; } .intro-logos img { height: 40px; }
 }
 @media (min-width: 1024px) {
   .intro-center { width: min(90vw, 1040px); gap: 28px; }
-  .intro-mark { width: 148px; } .intro-line { font-size: 50px; } .intro-tag { font-size: 28px; }
+  .intro-mark { width: 148px; } .intro-word { width: 400px; } .intro-tag { font-size: 28px; }
   .intro-logos { gap: 60px; } .intro-logos img { height: 58px; }
 }
 @keyframes intro-curtain { to { clip-path: inset(0 0 0 0); } }
 @keyframes intro-drift { to { transform: scale(1); } }
 @keyframes intro-reveal { to { opacity: 1; filter: blur(0); transform: none; } }
-@keyframes intro-track { to { opacity: 1; letter-spacing: .3em; margin-right: -.3em; } }
 @keyframes intro-rule { to { transform: scaleX(1); } }
 @keyframes intro-logo { from { opacity: 0; transform: translateY(14px) scale(.94); filter: blur(6px); } to { opacity: 1; transform: none; filter: blur(0); } }
 @keyframes intro-bar { to { transform: scaleX(1); } }
 @media (prefers-reduced-motion: reduce) {
   .intro-panels > div { animation: none; clip-path: none; }
-  .intro-panels img, .intro-mark, .intro-line, .intro-rule, .intro-logos li, .intro-tag, .intro-skip { animation: none; opacity: 1; transform: none; filter: none; }
-  .intro-line { letter-spacing: .3em; margin-right: -.3em; }
+  .intro-panels img, .intro-mark, .intro-word, .intro-rule, .intro-logos li, .intro-tag, .intro-skip { animation: none; opacity: 1; transform: none; filter: none; }
   .intro-bar { animation: none; transform: scaleX(1); }
   html[data-intro="out"] .intro { transform: none; opacity: 0; transition: opacity 400ms ease; }
 }

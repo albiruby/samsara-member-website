@@ -51,7 +51,8 @@ export function Intro() {
       <div className="intro-center">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/assets/mark-white.webp" alt="" className="intro-mark" width={240} height={259} />
-        <p className="intro-line">Samsara Group</p>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/assets/samsara-wordmark-white.webp" alt="" className="intro-word" width={419} height={61} />
         <div className="intro-rule" />
         <ul className="intro-logos">
           {OUTLETS.map((o, i) => (
