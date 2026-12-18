@@ -12,6 +12,9 @@ export function PackageImageForm({ versionId, current }: { versionId: string; cu
         // eslint-disable-next-line @next/next/no-img-element
         <img src={current} alt="Gambar paket saat ini" className="aspect-[3/2] w-full max-w-sm object-cover" />
       )}
+      <p className="text-sm text-on-surface-variant">
+        Ideal: rasio <b>3:2 (landscape)</b>, ukuran <b>1200 × 800 px</b> (minimal 900 × 600 px). Taruh objek utama di tengah karena tepi gambar bisa terpotong. JPG, PNG, atau WEBP, maksimal 2 MB.
+      </p>
       <ActionForm action={setPackageImage} submit="Simpan gambar" className="flex flex-col gap-3">
         <input type="hidden" name="versionId" value={versionId} />
         <label className="field"><span className="label">Unggah gambar <span className="normal-case tracking-normal">(JPG, PNG, WEBP · maks 2 MB)</span></span>

@@ -49,6 +49,7 @@ export default async function UbahPaketPage({ params }: PageProps<"/admin/paket/
         key={v.id}
         outlets={l.outlets}
         menus={l.menus}
+        image={mediaUrl(v.image_path)}
         init={{
           versionId: v.id, versionNo: v.version_no, isNew,
           name: pkg.name, description: v.description ?? "", terms: v.terms, price_idr: v.price_idr, duration_days: v.duration_days,

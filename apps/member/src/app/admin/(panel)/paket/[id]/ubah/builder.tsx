@@ -27,7 +27,7 @@ let seq = 0;
 const newKey = () => `b${++seq}`;
 const int = (s: string) => (s.trim() === "" ? NaN : Number(s));
 
-export function Builder({ init, outlets, menus: initialMenus }: { init: BuilderInit; outlets: Outlet[]; menus: Menu[] }) {
+export function Builder({ init, outlets, menus: initialMenus, image }: { init: BuilderInit; outlets: Outlet[]; menus: Menu[]; image: string | null }) {
   const [extraMenus, setExtraMenus] = useState<Menu[]>([]);
   const menus = useMemo(() => {
     const ids = new Set(initialMenus.map((m) => m.id));
@@ -94,7 +94,7 @@ export function Builder({ init, outlets, menus: initialMenus }: { init: BuilderI
   }
 
   const preview = {
-    name, description: description || null, terms, price_idr: Number.isFinite(int(price)) ? int(price) : 0,
+    name, image, description: description || null, terms, price_idr: Number.isFinite(int(price)) ? int(price) : 0,
     duration_days: draft.duration_days !== null && Number.isFinite(draft.duration_days) ? draft.duration_days : null,
     outlets: outletIds.map((id) => outlets.find((o) => o.id === id)?.name ?? "?"),
     blocks: draft.blocks.map((b) => ({
