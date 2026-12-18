@@ -42,7 +42,11 @@ export default async function PaketPage() {
             const quota = benefits.find((b) => b.quota)?.quota ?? null;
             return (
               <li key={r.id}>
-                <Link href={`/paket/${r.id}`} className="samsara-card flex h-full flex-col gap-3 p-4">
+                <Link href={`/paket/${r.id}`} className="samsara-card flex h-full flex-col gap-3 overflow-hidden p-4">
+                  {details.get(r.id)?.image && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={details.get(r.id)!.image!} alt="" loading="lazy" className="-mx-4 -mt-4 aspect-[3/2] w-[calc(100%+2rem)] max-w-none object-cover" />
+                  )}
                   <div className="flex items-start justify-between gap-3">
                     <span className="grid size-10 place-items-center rounded-xl bg-pine-soft text-pine">
                       <Icon className="size-5" strokeWidth={1.7} aria-hidden="true" />
