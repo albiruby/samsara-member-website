@@ -37,7 +37,7 @@ export default async function PaketPage({ params }: PageProps<"/paket/[id]">) {
           <Link href="/beranda" className="samsara-mono-label inline-flex min-h-10 w-fit items-center gap-1.5 text-muted hover:text-pine">← Beranda</Link>
           <p className="samsara-mono-label flex flex-wrap items-center gap-2 text-brass">
             <span className={`size-1.5 rounded-full ${live ? "bg-emerald-600" : "bg-brass"}`} aria-hidden="true" />
-            {STATUS_LABEL[p.status] ?? p.status} · versi {p.version}
+            {STATUS_LABEL[p.status] ?? p.status}
           </p>
           <h1 className="page-title md:!text-[44px]">{p.name}</h1>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
