@@ -47,20 +47,20 @@ export default async function PaketPage({ params }: PageProps<"/paket/[id]">) {
         </div>
       </section>
 
-      <div className="grid gap-6 md:gap-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start">
+      <div className="grid gap-6 md:gap-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-stretch">
         <section aria-labelledby="benefit" className="flex flex-col gap-4">
           <h2 id="benefit" className="section-title">Benefit</h2>
           {p.membershipExpired && (
             <p role="alert" className="alert">Keanggotaan kamu sudah berakhir. Benefit paket tidak bisa dipakai sampai outlet memperpanjang masa keanggotaan.</p>
           )}
           {p.description && <p className="lead">{p.description}</p>}
-          <ul className="flex flex-col gap-3 md:gap-4">
+          <ul className="flex flex-col gap-3 md:gap-4 lg:flex-1 lg:[&>li:last-child]:flex-1">
             {p.blocks.map((b) => <BlockCard key={b.id} b={b} />)}
           </ul>
           {!live && p.status === "active" && <p className="text-sm text-on-surface-variant">Benefit bisa dipakai mulai {fmtDate(p.start)}.</p>}
         </section>
 
-        <aside className="m-card flex flex-col gap-6 lg:sticky lg:top-24">
+        <aside className="m-card flex flex-col gap-6">
           <section aria-labelledby="outlet" className="flex flex-col gap-1">
             <h2 id="outlet" className="label label-accent">Berlaku di</h2>
             <ul className="lined">
