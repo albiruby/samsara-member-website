@@ -34,7 +34,7 @@ export default async function PaketPage({ params }: PageProps<"/paket/[id]">) {
           <img src={p.image} alt="" className="max-h-[280px] w-full object-cover" />
         )}
         <div className="flex flex-col gap-3 p-5 md:p-8">
-          <Link href="/beranda" className="samsara-mono-label inline-flex min-h-10 w-fit items-center gap-1.5 text-muted hover:text-pine">← Beranda</Link>
+          <Link href="/paket" className="samsara-mono-label inline-flex min-h-11 w-fit items-center gap-1.5 text-muted hover:text-pine">← Paket</Link>
           <p className="samsara-mono-label flex flex-wrap items-center gap-2 text-brass">
             <span className={`size-1.5 rounded-full ${live ? "bg-emerald-600" : "bg-brass"}`} aria-hidden="true" />
             {STATUS_LABEL[p.status] ?? p.status}
@@ -90,7 +90,7 @@ export default async function PaketPage({ params }: PageProps<"/paket/[id]">) {
         <section aria-labelledby="pakai" className="m-card flex flex-col gap-4 lg:col-span-2">
           <div className="flex items-baseline justify-between gap-4">
             <h2 id="pakai" className="section-title">Riwayat paket ini</h2>
-            <Link href="/riwayat" className="text-link">Semua riwayat</Link>
+            <Link href="/riwayat" className="text-link shrink-0 whitespace-nowrap">Semua riwayat</Link>
           </div>
           <UsageList items={p.usage} showPackage={false} empty="Belum ada pemakaian untuk paket ini." />
         </section>

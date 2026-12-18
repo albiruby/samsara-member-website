@@ -10,6 +10,10 @@ import { usageStats, whenShort } from "@/lib/usage-stats";
 export const metadata: Metadata = { title: "Paket · Samsara Membership" };
 export const instant = false;
 
+// Tempat paket berlaku (dari versi paket), bukan outlet yang meng-assign.
+const place = (outlets: string[] | undefined, r: PackageRow) =>
+  !outlets?.length ? r.outlets.name : outlets.length > 2 ? `Berlaku di ${outlets.length} outlet` : outlets.join(", ");
+
 export default async function PaketPage() {
   const m = await requireMember();
   const [{ data, error }, { usage, past }] = await Promise.all([
@@ -57,7 +61,7 @@ export default async function PaketPage() {
                   </div>
                   <div>
                     <p className="font-display text-base font-bold">{r.packages.name}</p>
-                    <p className="mt-0.5 text-xs text-muted">{r.outlets.name}{r.outlets.city ? ` ${r.outlets.city}` : ""} · {packageStatus(r)}</p>
+                    <p className="mt-0.5 text-xs text-muted">{place(details.get(r.id)?.outlets, r)} · {packageStatus(r)}</p>
                     <p className="mt-0.5 text-xs text-muted">{fmtDate(r.start_date)}{r.end_date ? ` – ${fmtDate(r.end_date)}` : " · tanpa batas waktu"}</p>
                   </div>
                   {benefits.length > 0 && (

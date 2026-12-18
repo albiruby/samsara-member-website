@@ -12,7 +12,11 @@ export async function uploadImage(bucket: "media" | "feedback-photos" | "profile
   if (!ext) return { error: "Gambar harus JPG, PNG, atau WEBP." };
   if (file.size > maxMb * 1024 * 1024) return { error: `Gambar maksimal ${maxMb} MB.` };
   const path = `${prefix}/${randomUUID()}.${ext}`;
-  const { error } = await adminClient().storage.from(bucket).upload(path, file, { contentType: file.type });
+  const { error } = await adminClient().storage.from(bucket).upload(path, file, {
+    contentType: file.type,
+    // Nama file acak dan tidak pernah ditimpa, jadi gambar publik aman disimpan browser selama setahun.
+    ...(bucket === "media" ? { cacheControl: "31536000" } : {}),
+  });
   if (error) { console.error("unggah gambar gagal", error); return { error: "Gambar belum terunggah. Coba lagi." }; }
   return { path };
 }

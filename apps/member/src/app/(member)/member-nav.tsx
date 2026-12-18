@@ -267,7 +267,9 @@ export function MemberBottomNav() {
           return (
             <li key={href}>
               <Link href={href} data-tab data-hot={hot === i ? "" : undefined} aria-current={on ? "page" : undefined}
-                draggable={false} className="m-tab">
+                draggable={false} className="m-tab"
+                // Pil langsung pindah saat disentuh, tidak menunggu halaman tujuan selesai dimuat.
+                onClick={(e) => { if (i !== routeActive && !e.metaKey && !e.ctrlKey && !e.shiftKey) setPending({ idx: i, from: path }); }}>
                 <Icon className="size-[18px]" strokeWidth={on || hot === i ? 2 : 1.6} aria-hidden="true" />
                 <span>{label}</span>
               </Link>

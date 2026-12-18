@@ -179,7 +179,7 @@ async function HomeBody() {
         <section className="samsara-card col-span-2 p-4 md:col-span-1 " aria-labelledby="manfaat">
           <div className="mb-1 flex items-center justify-between">
             <h2 id="manfaat" className="font-display text-sm font-bold">Ringkasan Manfaat</h2>
-            <Link href="/paket" className="inline-flex min-h-10 items-center text-xs font-semibold text-brass">Lihat semua →</Link>
+            <Link href="/paket" className="inline-flex min-h-11 items-center text-xs font-semibold text-brass">Lihat semua →</Link>
           </div>
           {rows.length ? (
             <ul className="divide-y divide-hairline">
@@ -215,7 +215,7 @@ async function HomeBody() {
         <section className="samsara-card col-span-2 md:col-span-1 " aria-labelledby="riwayat">
           <div className="flex items-center justify-between px-4 pt-3">
             <h2 id="riwayat" className="font-display text-sm font-bold">Riwayat Terbaru</h2>
-            <Link href="/riwayat" className="inline-flex min-h-10 items-center text-xs font-semibold text-brass">Lihat semua →</Link>
+            <Link href="/riwayat" className="inline-flex min-h-11 items-center text-xs font-semibold text-brass">Lihat semua →</Link>
           </div>
           {usage.length
             ? <UsageRows items={usage.slice(0, 3)} />
@@ -226,7 +226,7 @@ async function HomeBody() {
         <section className="samsara-card col-span-2 p-4" aria-labelledby="kabar">
           <div className="mb-1 flex items-center justify-between">
             <h2 id="kabar" className="font-display text-sm font-bold">Pengumuman</h2>
-            <Link href="/pengumuman" className="inline-flex min-h-10 items-center text-xs font-semibold text-brass">Lihat semua →</Link>
+            <Link href="/pengumuman" className="inline-flex min-h-11 items-center text-xs font-semibold text-brass">Lihat semua →</Link>
           </div>
           <ul className="divide-y divide-hairline">
             {(news ?? []).map((n) => (

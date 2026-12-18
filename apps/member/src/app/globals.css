@@ -187,8 +187,8 @@ h1, h2, h3 { font-weight: 700; overflow-wrap: anywhere; }
 .glass-logo { align-self: center; display: inline-flex; min-height: 44px; align-items: center; }
 .glass-logo img { width: 140px; height: auto; }
 .glass-card > header { align-items: center; text-align: center; }
-.glass-foot { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; margin-top: 18px; padding-inline: 12px; text-align: center; font-size: 13px; color: var(--on-surface-variant); }
-.glass-foot a { text-decoration: underline; text-underline-offset: 3px; }
+.glass-foot { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; margin-top: 8px; padding-inline: 12px; text-align: center; font-size: 13px; color: var(--on-surface-variant); }
+.glass-foot a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; text-underline-offset: 3px; }
 @media (hover: hover) { .glass-foot a:hover { color: var(--on-surface); } }
 
 /* Isi kartu */
@@ -230,7 +230,7 @@ h1, h2, h3 { font-weight: 700; overflow-wrap: anywhere; }
 .glass-eye { position: absolute; right: -10px; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 999px; color: var(--on-surface); }
 @media (hover: hover) { .glass-eye:hover { background: rgba(22, 38, 31, .06); } }
 .glass-forgot { margin-top: -10px; font-size: 14px; color: var(--on-surface-variant); }
-.glass-forgot summary { display: flex; justify-content: flex-end; min-height: 40px; align-items: center; cursor: pointer; list-style: none; }
+.glass-forgot summary { display: flex; justify-content: flex-end; min-height: 44px; align-items: center; cursor: pointer; list-style: none; }
 .glass-forgot summary::-webkit-details-marker { display: none; }
 @media (hover: hover) { .glass-forgot summary:hover { color: var(--on-surface); } }
 .glass-forgot p { margin-top: 2px; padding: 12px 14px; border-radius: 14px; background: var(--surface-container); line-height: 1.5; }

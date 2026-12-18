@@ -57,7 +57,7 @@ export default async function RiwayatPage({ searchParams }: PageProps<"/riwayat"
     return qs ? `/riwayat?${qs}` : "/riwayat";
   };
   const chip = (active: boolean) =>
-    `inline-flex min-h-9 shrink-0 items-center rounded-full px-4 text-xs font-semibold transition-colors ${active ? "bg-pine text-white" : "border border-hairline bg-white text-pine"}`;
+    `inline-flex min-h-11 shrink-0 items-center rounded-full px-4 text-xs font-semibold transition-colors ${active ? "bg-pine text-white" : "border border-hairline bg-white text-pine"}`;
 
   return (
     <>

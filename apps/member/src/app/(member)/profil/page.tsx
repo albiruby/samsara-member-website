@@ -23,7 +23,7 @@ export default async function ProfilPage() {
   const prefs = (pr?.notif_prefs ?? {}) as Record<string, boolean>;
   const photo = await signedUrl("profile-photos", m.photo_path);
   return (
-    <div className="m-wrap grid gap-6 pb-12 pt-5 md:pt-8 lg:grid-cols-2 lg:items-start">
+    <div className="m-wrap grid grid-cols-1 gap-6 pb-12 pt-5 md:pt-8 lg:grid-cols-2 lg:items-start">
       <header className="flex items-center gap-5 lg:col-span-2">
         <Avatar name={m.name} url={photo} size={88} />
         <div className="flex min-w-0 flex-col gap-2">
@@ -44,10 +44,12 @@ export default async function ProfilPage() {
             {[["Nama", m.name], ["Nomor HP", formatPhone(m.phone)]].map(([k, v]) => (
               <div key={k} className="flex min-h-14 items-center gap-4 py-3">
                 <dt className="w-24 shrink-0 text-on-surface-variant">{k}</dt>
-                <dd className="min-w-0 flex-1 truncate font-semibold">{v}</dd>
+                <dd className="flex min-w-0 flex-1 items-center gap-4 font-semibold">
+                  <span className="min-w-0 flex-1 truncate">{v}</span>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-on-surface-variant" role="img" aria-label="Terkunci">
                   <rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" />
                 </svg>
+                </dd>
               </div>
             ))}
           </dl>

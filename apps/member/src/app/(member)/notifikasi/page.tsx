@@ -48,7 +48,7 @@ export default async function NotifikasiPage({ searchParams }: PageProps<"/notif
       <nav aria-label="Saring pesan" className="m-wrap m-tabs flex gap-2 overflow-x-auto py-4">
         {FILTERS.map(([k, label]) => (
           <Link key={k} href={k ? `/notifikasi?f=${k}` : "/notifikasi"} aria-current={filter === k ? "page" : undefined}
-            className={`inline-flex min-h-9 shrink-0 items-center rounded-full px-4 text-xs font-semibold transition-colors ${filter === k ? "bg-pine text-white" : "border border-hairline bg-white text-pine"}`}>
+            className={`inline-flex min-h-11 shrink-0 items-center rounded-full px-4 text-xs font-semibold transition-colors ${filter === k ? "bg-pine text-white" : "border border-hairline bg-white text-pine"}`}>
             {label}{k === "baru" ? ` (${unread})` : ""}
           </Link>
         ))}

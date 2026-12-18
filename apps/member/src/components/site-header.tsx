@@ -7,7 +7,7 @@ import { usePathname } from "next/navigation";
 // di DOM, jadi selektor :has() bisa tertipu sisa halaman lama (mis. dasbor gelap setelah login).
 const OWN_CHROME = [
   "/admin", "/masuk", "/u", "/p",
-  "/beranda", "/kartu", "/paket", "/profil", "/riwayat", "/notifikasi", "/pengumuman", "/undangan", "/masukan",
+  "/beranda", "/kartu", "/paket", "/profil", "/riwayat", "/notifikasi", "/pengumuman", "/undangan", "/masukan", "/mulai", "/e",
 ];
 
 // Bilah atas kaca untuk halaman umum (privasi, kasir, halaman tidak ditemukan).
